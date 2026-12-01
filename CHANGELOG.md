@@ -7,6 +7,22 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-01
+
+Packaging patch. It brings what `[0.9.2]` describes, because `0.9.2` was published with the
+`dist/` of the `0.9.1` build: the tarball does not export `HISTORY_ENTRY_WITHOUT_ACTION` and its
+`dist/index.js` still says `VERSION = "0.9.0"`. No change in `src/` apart from `VERSION`, and none
+in the `exports` map or in behavior (#290).
+
+### Fixed
+
+- `npm publish` now builds before packing: `package.json` gets
+  `"prepublishOnly": "npm run build"`. Before, it packed whatever `dist/` was in the folder, which
+  is how `0.9.2` went out with the previous build. `0.9.1` was fine only because it was built
+  right before publishing.
+- `0.9.3` exports `HISTORY_ENTRY_WITHOUT_ACTION` from `sabre-client` and reports
+  `VERSION = '0.9.3'`, as `[0.9.2]` intended. Use `0.9.3` instead of `0.9.2`.
+
 ## [0.9.2] - 2026-12-01
 
 Export patch. The only changes are the two fixes below: no change to the `exports` map or to the

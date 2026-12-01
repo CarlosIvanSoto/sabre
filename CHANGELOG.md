@@ -7,6 +7,22 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-01
+
+Export patch. The only changes are the two fixes below: no change to the `exports` map or to the
+behavior of the history.
+
+### Fixed
+
+- `VERSION` (exported from `src/index.ts`) reported `'0.9.0'` in `0.9.0` and also in `0.9.1`; it
+  now reports `'0.9.2'`. `test/index.test.ts` compares it with the `version` of `package.json`
+  instead of a fixed value, so it cannot fall behind again (#288).
+- `HISTORY_ENTRY_WITHOUT_ACTION` is now exported from the public entry
+  (`import { HISTORY_ENTRY_WITHOUT_ACTION } from 'sabre-client'`), like `MAX_COMMAND_LENGTH`. In
+  `0.9.1` the constant lived in `src/reservation/reservation-history.ts` but only the types of the
+  history were re-exported, so it was missing from `dist/index.js` and `dist/index.d.ts`. Its value
+  does not change: the `code` of the `SabreWarning` is still `'HISTORY_ENTRY_WITHOUT_ACTION'` (#288).
+
 ## [0.9.1] - 2026-11-26
 
 Package metadata and README (#283), plus the fix and the additions of #285 that were waiting

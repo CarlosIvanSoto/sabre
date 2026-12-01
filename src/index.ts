@@ -1,4 +1,4 @@
-export const VERSION = '0.9.0';
+export const VERSION = '0.9.2';
 
 export { Sabre } from './sabre.js';
 export { SabreLegacy } from './sabre-legacy.js';
@@ -57,6 +57,7 @@ export type {
   DailySalesTotal,
   DailySalesTransaction,
 } from './reporting/daily-sales-summary.js';
+export { HISTORY_ENTRY_WITHOUT_ACTION } from './reservation/reservation-history.js';
 export type {
   ReservationHistoryAccounting,
   ReservationHistoryFlightSegment,

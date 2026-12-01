@@ -54,6 +54,10 @@ describe.skipIf(dist === undefined || testing === undefined)('build ESM de sabre
     expect(dist!.sabreCommandLength('¥A')).toBe(3);
   });
 
+  it('dist/index.js exporta HISTORY_ENTRY_WITHOUT_ACTION (#288)', () => {
+    expect(dist!.HISTORY_ENTRY_WITHOUT_ACTION).toBe('HISTORY_ENTRY_WITHOUT_ACTION');
+  });
+
   it('dist/testing.js exporta la anonimización y queueFakePnrs, y el bundle principal no', () => {
     expect(testing!.createAnonymizer().anonymize('<UniqueID ID="QWERTY"/>')).toBe('<UniqueID ID="AAAAAA"/>');
     expect(testing!.isSafeHostLine('REMARKS')).toBe(true);

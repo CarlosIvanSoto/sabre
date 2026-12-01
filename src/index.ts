@@ -57,6 +57,7 @@ export type {
   DailySalesTotal,
   DailySalesTransaction,
 } from './reporting/daily-sales-summary.js';
+export { HISTORY_ENTRY_WITHOUT_ACTION } from './reservation/reservation-history.js';
 export type {
   ReservationHistoryAccounting,
   ReservationHistoryFlightSegment,

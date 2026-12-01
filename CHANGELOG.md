@@ -9,10 +9,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [0.9.2] - 2026-12-01
 
-Export patch. No code, `exports` map or behavior changes beyond the one below.
+Export patch. The only changes are the two fixes below: no change to the `exports` map or to the
+behavior of the history.
 
 ### Fixed
 
+- `VERSION` (exported from `src/index.ts`) reported `'0.9.0'` in `0.9.0` and also in `0.9.1`; it
+  now reports `'0.9.2'`. `test/index.test.ts` compares it with the `version` of `package.json`
+  instead of a fixed value, so it cannot fall behind again (#288).
 - `HISTORY_ENTRY_WITHOUT_ACTION` is now exported from the public entry
   (`import { HISTORY_ENTRY_WITHOUT_ACTION } from 'sabre-client'`), like `MAX_COMMAND_LENGTH`. In
   `0.9.1` the constant lived in `src/reservation/reservation-history.ts` but only the types of the

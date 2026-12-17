@@ -733,6 +733,7 @@ const SINE_TEXT = new Set(['CreationAgentID', 'UpdateAgentID', 'AgentSine', 'Age
 const MESSAGE_ID_TEXT = new Set(['MessageId', 'RefToMessageId']);
 /** La forma de un `MessageId`: el número de la respuesta o `mid:` y el UUID del request. Lo demás no se registra. */
 const MESSAGE_ID = /^(?:\d{15,20}|mid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Un número de vuelo: hasta cuatro dígitos y, a veces, un sufijo operativo. */
 const FLIGHT_NUMBER = /^\d{1,4}[A-Z]?$/;
 /** Elementos con datos de personas: además de enmascararse, se vigila que su valor no quede (`leaks`). */
@@ -906,6 +907,28 @@ export function createScrubber({ aliasOf, secrets = [] }) {
       }
     }
   };
+  /**
+   * `identityDocuments[].itemId` de Get Booking es una cadena opaca derivada del documento: pasa a un
+   * valor falso del mismo largo, el mismo en `travelers[]` y en `flights[]`. El resto de los `itemId`
+   * (el de `flights[]`, Q-140) queda tal cual.
+   */
+  const documentIds = new Map();
+  const documentId = (value) => {
+    watch('identityDocuments.itemId', value, true);
+    if (!documentIds.has(value)) documentIds.set(value, String(documentIds.size + 1).padStart(value.length, '0'));
+    return documentIds.get(value);
+  };
+  const isDocumentId = (key, holderKey, value) => key === 'itemId' && holderKey === 'identityDocuments' && typeof value === 'string' && value !== '';
+  /**
+   * El UUID de `OpenReservationElement@id` es un id interno ligable al PNR: pasa a un UUID falso, el
+   * mismo en toda la grabación. `finish` lo reemplaza también donde se repite (`elementId="pnr-or-…"`).
+   */
+  const openElementIds = new Map();
+  const openElementId = (value) => {
+    watch('OpenReservationElement@id', value, true);
+    if (!openElementIds.has(value)) openElementIds.set(value, `00000000-0000-4000-8000-${String(openElementIds.size + 1).padStart(12, '0')}`);
+    return openElementIds.get(value);
+  };
   const airlineRef = (value) => {
     const star = value.lastIndexOf('*');
     return star === -1 ? alias(value) : `${value.slice(0, star + 1)}${alias(value.slice(star + 1))}`;
@@ -926,6 +949,8 @@ export function createScrubber({ aliasOf, secrets = [] }) {
     for (const [id, placeholder] of [...messageIds].sort(([a], [b]) => b.length - a.length)) result = result.replace(bounded(id, 'gu'), placeholder);
     for (const locator of [...locators].sort((a, b) => b.length - a.length)) result = result.split(locator).join(aliasOf(locator));
     for (const secret of realSecrets) result = result.split(secret).join('XXXX');
+    // El UUID no tiene metacaracteres de RegExp; la copia puede venir en otra caja.
+    for (const [id, placeholder] of openElementIds) result = result.replace(new RegExp(id, 'gi'), placeholder);
     return result;
   };
 
@@ -940,7 +965,8 @@ export function createScrubber({ aliasOf, secrets = [] }) {
       const [, space, name, double, single] = match;
       const value = decode(double ?? single);
       let result;
-      if (name.startsWith('xmlns') || SAFE_ATTRS.has(name)) result = value;
+      if (name === 'id' && element === 'OpenReservationElement' && UUID.test(value)) result = openElementId(value);
+      else if (name.startsWith('xmlns') || SAFE_ATTRS.has(name)) result = value;
       else if (name === 'Name' && SAFE_NAME_ATTR_ELEMENTS.has(element)) result = value;
       else if (name === 'ID' && element === 'UniqueID') result = alias(value);
       else if (PCC_ATTRS.has(name)) result = value === '' ? '' : 'XXXX';
@@ -1018,7 +1044,12 @@ export function createScrubber({ aliasOf, secrets = [] }) {
   function walk(value, key, holderKey) {
     if (Array.isArray(value)) return value.map((item) => walk(item, key, key));
     if (value !== null && typeof value === 'object')
-      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, isFlightNumberOf(k, value, holderKey, v) ? v : walk(v, k, undefined)]));
+      return Object.fromEntries(
+        Object.entries(value).map(([k, v]) => {
+          if (isDocumentId(k, holderKey, v)) return [k, documentId(v)];
+          return [k, isFlightNumberOf(k, value, holderKey, v) ? v : walk(v, k, undefined)];
+        }),
+      );
     if (typeof value === 'number') {
       if (key !== undefined && SAFE_JSON_KEYS.has(key)) return value;
       watch(key ?? '(json)', String(value), key !== undefined && PERSON_JSON_KEYS.has(key));

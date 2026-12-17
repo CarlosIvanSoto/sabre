@@ -21,6 +21,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   dump, the message of the `SabreWarning` (and of the `SabreUncertainOutcomeError` of a void) now
   reads `value (code)` for each message. Any other text is kept as it is, `code` and `raw` do not
   change, and neither does when the error is thrown. (#273)
+- Docs of `removeAirSegments`, no change in behavior: in production, deleting `UN` segments also
+  removed the `TKNE` SSRs linked to them and the PNR's `TicketingRequest` entries, and neither
+  `changed` nor `warnings` reports it. Deleting `UN` segments is now proven in production; `HX` is
+  still untested (#272).
 
 ### Documentation
 

@@ -14,8 +14,8 @@ import {
 } from './booking-errors.js';
 import type { Booking } from './create-booking.js';
 import type { BookingSource } from './get-booking.js';
-import { rawHooks, type SabreRawRequest, type SabreRawRequestCallback } from '../http/raw-request.js';
-import { uncertainInFlight } from '../tickets/fulfill-tickets.js';
+import { rawHooks, type SabreRawRequestCallback } from '../http/raw-request.js';
+import { uncertainInFlight, VERIFY_VOID } from '../tickets/fulfill-tickets.js';
 
 export const CANCEL_BOOKING_SERVICE = 'cancelBooking';
 const CANCEL_BOOKING_OPERATION = 'booking.cancel';
@@ -99,6 +99,12 @@ export interface CancelBookingRequest {
 }
 
 export interface CancelBookingOptions {
+  /**
+   * Con `flightTicketOperation: 'VOID'`, abortar **después** de mandar el request no deshace el
+   * void: lanza `SabreUncertainOutcomeError` con `reason: 'ABORTED'` y el motivo del `signal` en
+   * `cause`, sea un `AbortError`, el `TimeoutError` de `AbortSignal.timeout(ms)` o uno propio.
+   * Antes de mandarlo, y siempre sin `VOID`, el motivo se propaga tal cual.
+   */
   signal?: AbortSignal;
   /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
@@ -141,8 +147,9 @@ export interface CancelBookingResponse {
  * que el gateway rechaza antes de llegar al proveedor.
  *
  * Con `flightTicketOperation: 'VOID'` sigue ADR-031: lo que pudo haber llegado a Sabre sin una
- * respuesta legible (red, 5xx, cuerpo ilegible, abort en vuelo) y `END_TRANSACTION_PROBLEM` lanzan
- * `SabreUncertainOutcomeError`, porque el void es irreversible.
+ * respuesta legible (red, 5xx, cuerpo ilegible o cortado, abort o timeout en vuelo) y
+ * `END_TRANSACTION_PROBLEM`, solo o con otro error, lanzan `SabreUncertainOutcomeError`, porque el
+ * void es irreversible.
  */
 export async function cancelBooking(
   transport: RestTransport,
@@ -152,19 +159,10 @@ export async function cancelBooking(
   validateCancelBookingRequest(request);
   const voiding = request.flightTicketOperation === 'VOID';
   let sent = false;
-  const hooks = voiding
-    ? rawHooks(
-        {
-          onRawResponse: options.onRawResponse,
-          // `onRawRequest` llega si algún intento llamó a `fetch`: así se sabe si el void salió.
-          onRawRequest: (raw: SabreRawRequest) => {
-            sent = true;
-            options.onRawRequest?.(raw);
-          },
-        },
-        CANCEL_BOOKING_OPERATION,
-      )
-    : rawHooks(options, CANCEL_BOOKING_OPERATION);
+  const beforeSend = () => {
+    options.signal?.throwIfAborted();
+    sent = true;
+  };
   let body: RawCancelBookingResponse;
   try {
     body = await transport.request<RawCancelBookingResponse>({
@@ -174,39 +172,41 @@ export async function cancelBooking(
       idempotent: false,
       body: request,
       classify: voiding ? (parsed) => classifyVoid(parsed, request.confirmationId) : classifyCancelBooking,
+      ...(voiding ? { beforeSend } : {}),
       ...(options.signal === undefined ? {} : { signal: options.signal }),
-      ...hooks,
+      ...rawHooks(options, CANCEL_BOOKING_OPERATION),
     });
   } catch (error) {
     if (!voiding) throw error;
-    throw uncertainInFlight(error, sent, request.confirmationId, CANCEL_BOOKING_OPERATION, CANCEL_BOOKING_SERVICE);
+    throw uncertainInFlight(error, sent, request.confirmationId, CANCEL_BOOKING_OPERATION, CANCEL_BOOKING_SERVICE, options.signal);
   }
   return toCancelBookingResponse(body);
 }
 
 /**
  * El void: como `classifyCancelBooking`, más dos inciertos. Un 2xx que no es un objeto, y
- * `END_TRANSACTION_PROBLEM` («Confirmation is pending»), que sin `VOID` es solo un aviso.
+ * `END_TRANSACTION_PROBLEM` («Confirmation is pending»), que sin `VOID` es solo un aviso. Este va
+ * primero, en cualquier categoría: si llega con otro error, el `SabreBusinessError` queda en `cause`.
  */
 function classifyVoid(body: unknown, confirmationId: string): SabreError | undefined {
-  const voidUncertain = (reason: 'UNPARSEABLE' | 'END_TRANSACTION_PROBLEM', detail: string, warnings: SabreWarning[] = []) =>
-    new SabreUncertainOutcomeError(`${CANCEL_BOOKING_SERVICE}: no se sabe si el void se hizo (${reason}: ${detail}). Verifica con tickets.verify o booking.get antes de reintentar.`, {
+  const voidUncertain = (reason: 'UNPARSEABLE' | 'END_TRANSACTION_PROBLEM', detail: string, warnings: SabreWarning[] = [], cause?: SabreError) =>
+    new SabreUncertainOutcomeError(`${CANCEL_BOOKING_SERVICE}: no se sabe si el void se hizo (${reason}: ${detail}). Verifica con ${VERIFY_VOID} antes de reintentar.`, {
       operation: CANCEL_BOOKING_OPERATION,
       confirmationId,
       reason,
       tickets: isObject(body) ? voidedOf(body as RawCancelBookingResponse).map((number) => ({ number })) : [],
       warnings,
       raw: body,
+      ...(cause === undefined ? {} : { cause }),
     });
   if (!isObject(body)) return voidUncertain('UNPARSEABLE', 'respuesta 2xx sin un objeto JSON');
   const failure = classifyCancelBooking(body);
-  if (failure !== undefined) return failure;
   const items = responseErrors(body as RawCancelBookingResponse);
   const pending = items.find((item) => item.type === END_TRANSACTION_PROBLEM);
   if (pending !== undefined) {
-    return voidUncertain('END_TRANSACTION_PROBLEM', readableDescription(pending.description) ?? 'Confirmation is pending', items.filter(isWarning).map(warningOf));
+    return voidUncertain('END_TRANSACTION_PROBLEM', readableDescription(pending.description) ?? 'Confirmation is pending', items.filter(isWarning).map(warningOf), failure);
   }
-  return undefined;
+  return failure;
 }
 
 function voidedOf(body: RawCancelBookingResponse): string[] {

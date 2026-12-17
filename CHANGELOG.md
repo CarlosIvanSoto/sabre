@@ -26,6 +26,31 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `changed` nor `warnings` reports it. Deleting `UN` segments is now proven in production; `HX` is
   still untested (#272).
 
+### Fixed
+
+- **Behavior change** in `tickets.fulfill` and in `booking.cancel` with
+  `flightTicketOperation: 'VOID'`: cases where Sabre may have issued or voided came out as a raw
+  error or as a rejection, since `0.7.0`. They now throw `SabreUncertainOutcomeError`, as
+  documented (#296):
+  - A timeout or an abort with its own reason, after the request was sent, gives
+    `reason: 'ABORTED'`. Before, `AbortSignal.timeout(ms)` threw the raw `TimeoutError` and
+    `controller.abort(reason)` threw `reason`. Both are now in `cause`. **If you catch
+    `TimeoutError` or your own reason around these two calls, catch
+    `SabreUncertainOutcomeError` too.**
+  - A connection cut while reading the body gives `reason: 'TRANSPORT'`, with the original error in
+    `cause`. Before, it threw the raw `TypeError`, the same class as the local validation.
+  - `booking.cancel` with `VOID`: `END_TRANSACTION_PROBLEM` gives the uncertain error also when it
+    comes with another error or with a category other than `WARNING`. Before, it threw
+    `SabreBusinessError`, which is now in `cause`.
+- `tickets.fulfill` and `booking.cancel` with `VOID`: if the `signal` is already aborted when the
+  request is about to be sent, nothing is sent and the signal's reason is thrown as is. Before, an
+  `AbortError` in that case gave `reason: 'ABORTED'`, and `onRawRequest` was called. (#296)
+- The message and the docs of an uncertain void pointed to `tickets.verify`, which tells whether a
+  ticket was issued. They now point to `booking.get` and `ticketStatusCode: 'TV'`. (#296)
+
+Reads, `booking.cancel` without `VOID` and the `SabreError`s that mean a rejection (`400`, `401`,
+`403`, `429`, business errors) do not change.
+
 ### Documentation
 
 - README: with `range`, the `totals` of `queue.count` are those of the range. (#273)

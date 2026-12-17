@@ -67,7 +67,7 @@ El paquete sigue en `0.x`: una versión minor puede traer cambios incompatibles,
 - **Un void que pudo no haberse hecho lanza.** Con `flightTicketOperation: 'VOID'`,
   `booking.cancel` ya no devuelve `END_TRANSACTION_PROBLEM` como aviso: lanza
   `SabreUncertainOutcomeError`, igual que con un fallo de red, un `5xx`, un cuerpo ilegible o un
-  abort con el request ya mandado. Atrápalo y verifica con `sabre.tickets.verify` antes de
+  abort con el request ya mandado. Atrápalo y verifica con `sabre.booking.get` antes de
   reintentar (ver [Anular](#anular)). Un cancel sin `VOID` no cambia.
 
 ### Actualizar desde la 0.4
@@ -353,9 +353,10 @@ Hay cuatro desenlaces:
 
 - **Incierto** cubre `UNABLE_TO_RETRIEVE_TICKETS`, `FULFILLMENT_NOT_CONFIRMED`,
   `INTERNAL_SERVER_TIMEOUT` (salvo que Sabre diga que no emitió boletos nuevos),
-  `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, un fallo de red, un `5xx`, un cuerpo ilegible y
-  un abort con el request ya mandado (`ABORTED`, con el `AbortError` en `cause`). Un abort antes
-  de mandarlo se propaga tal cual.
+  `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, un fallo de red, un `5xx`, un cuerpo ilegible o
+  cortado, y un abort con el request ya mandado (`ABORTED`, con el motivo del `signal` en `cause`:
+  el `AbortError`, el `TimeoutError` de `AbortSignal.timeout(ms)` o uno propio). Un abort antes de
+  mandarlo se propaga tal cual.
 - Con `reason: 'NOT_COMMITTED'`, `tickets` trae los boletos que Sabre devolvió con
   `isCommitted: false`. **Esos boletos existen**, aunque el PNR todavía no los muestre: no vuelvas
   a emitir.
@@ -394,10 +395,12 @@ const result = await sabre.booking.cancel({
 result.voidedTickets; // ['0060000000001']
 ```
 
-- **Un void no se puede deshacer.** Un fallo de red, un `5xx`, un cuerpo ilegible, un abort con
-  el request ya mandado o `END_TRANSACTION_PROBLEM` lanzan `SabreUncertainOutcomeError`
-  (`operation: 'booking.cancel'`): no se sabe si se anularon los boletos. Verifica con
-  `sabre.tickets.verify` (un boleto anulado queda en `TV`) o con `booking.get` antes de reintentar.
+- **Un void no se puede deshacer.** Un fallo de red, un `5xx`, un cuerpo ilegible o cortado, un
+  abort o un timeout con el request ya mandado, o `END_TRANSACTION_PROBLEM` (solo o con otro
+  error, que va en `cause`) lanzan `SabreUncertainOutcomeError` (`operation: 'booking.cancel'`):
+  no se sabe si se anularon los boletos. Verifica con `sabre.booking.get` antes de reintentar: en
+  `flightTickets`, un boleto anulado tiene `ticketStatusCode: 'TV'`. No uses `tickets.verify`, que
+  responde si se emitió.
 - **`SabreUncertainOutcomeError` solo sale con `flightTicketOperation: 'VOID'`.** Un cancel sin
   `VOID` sigue como antes: `END_TRANSACTION_PROBLEM` llega como `SabreWarning` en `warnings`, un
   `5xx` o un fallo de red lanzan `SabreGatewayError`, y un abort lanza el `AbortError` tal cual,

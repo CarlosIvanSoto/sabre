@@ -44,6 +44,11 @@ export interface RestRequest {
   onRawResponse?: SabreRawResponseCallback;
   /** No se llama si `auth` es `false` (la request de token lleva la credencial). */
   onRawRequest?: SabreRawRequestCallback;
+  /**
+   * Se llama en cada intento, justo antes de `fetch`. Si lanza, el request no sale y el error se
+   * propaga tal cual. Lo usan la emisión y el void para saber si algo pudo llegar a Sabre (ADR-031).
+   */
+  beforeSend?: () => void;
 }
 
 /**
@@ -207,6 +212,7 @@ export class RestTransport {
 
     let response: Response;
     const body = request.body === undefined ? undefined : form ? String(request.body) : JSON.stringify(request.body);
+    request.beforeSend?.();
     if (capture !== undefined) {
       capture.attempts++;
       if (request.onRawRequest !== undefined && request.auth !== false) {

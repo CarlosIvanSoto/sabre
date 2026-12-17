@@ -69,6 +69,42 @@ describe('booking.cancel con VOID: incierto (ADR-031)', () => {
     expect(thrown.warnings.map((warning) => warning.code)).toEqual(['END_TRANSACTION_PROBLEM']);
   });
 
+  const unableToVoid = { category: 'CANCELLATION_ERROR', type: 'UNABLE_TO_VOID_TICKET', description: 'Unable to void ticket.' };
+  const nothingCancelled = { category: 'WARNING', type: 'NO_ITEMS_CANCELLED', description: 'No items cancelled.' };
+  it.each([
+    ['con otro error', [pending, unableToVoid], 'UNABLE_TO_VOID_TICKET'],
+    ['después de otro error', [unableToVoid, pending], 'UNABLE_TO_VOID_TICKET'],
+    ['con NO_ITEMS_CANCELLED', [nothingCancelled, unableToVoid, pending], 'NO_ITEMS_CANCELLED'],
+    ['con una categoría que no es WARNING', [{ ...pending, category: 'APPLICATION_ERROR' }], 'END_TRANSACTION_PROBLEM'],
+  ])('END_TRANSACTION_PROBLEM %s es incierto, con el SabreBusinessError en cause (#296)', async (_, errors, code) => {
+    const thrown = (await rejection(cancel(router([json(200, { errors })]), voidAll))) as SabreUncertainOutcomeError;
+
+    expect(thrown).toBeInstanceOf(SabreUncertainOutcomeError);
+    expect(thrown).toMatchObject({ reason: 'END_TRANSACTION_PROBLEM', operation: 'booking.cancel', confirmationId: 'ABCDEF' });
+    expect(thrown.cause).toBeInstanceOf(SabreBusinessError);
+    expect(thrown.cause).toMatchObject({ code });
+  });
+
+  it('sin otro error, el incierto no trae cause', async () => {
+    const thrown = (await rejection(cancel(router([json(200, { errors: [pending] })]), voidAll))) as SabreUncertainOutcomeError;
+    expect(thrown.cause).toBeUndefined();
+  });
+
+  it('sin VOID, END_TRANSACTION_PROBLEM con otro error sigue saliendo como SabreBusinessError', async () => {
+    const thrown = await rejection(cancel(router([json(200, { errors: [pending, unableToVoid] })]), { confirmationId: 'ABCDEF', cancelAll: true }));
+    expect(thrown).toBeInstanceOf(SabreBusinessError);
+    expect(thrown).toMatchObject({ code: 'UNABLE_TO_VOID_TICKET' });
+  });
+
+  it('el mensaje manda a booking.get y al TV, no a tickets.verify (#296)', async () => {
+    for (const reply of [json(200, { errors: [pending] }), new Response('oops', { status: 200 }), new TypeError('fetch failed'), json(503, {})]) {
+      const thrown = (await rejection(cancel(router([reply]), voidAll))) as SabreUncertainOutcomeError;
+      expect(thrown.message).toContain('booking.get');
+      expect(thrown.message).toContain('TV');
+      expect(thrown.message).not.toContain('tickets.verify');
+    }
+  });
+
   it('sin VOID, END_TRANSACTION_PROBLEM sigue siendo un aviso', async () => {
     const result = await cancel(router([json(200, { errors: [pending] })]), { confirmationId: 'ABCDEF', cancelAll: true });
     expect(result.warnings.map((warning) => warning.code)).toEqual(['END_TRANSACTION_PROBLEM']);

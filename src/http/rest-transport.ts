@@ -44,6 +44,11 @@ export interface RestRequest {
   onRawResponse?: SabreRawResponseCallback;
   /** No se llama si `auth` es `false` (la request de token lleva la credencial). */
   onRawRequest?: SabreRawRequestCallback;
+  /**
+   * Se llama en cada intento, justo antes de `fetch`. Si lanza, el request no sale y el error se
+   * propaga tal cual. Lo usan la emisión y el void para saber si algo pudo llegar a Sabre (ADR-031).
+   */
+  beforeSend?: () => void;
 }
 
 /**
@@ -124,7 +129,8 @@ export class RestTransport {
       } catch (error) {
         // Refresco reactivo: un solo reintento con token nuevo, fuera del presupuesto genérico.
         // Aplica también a escrituras: el 401 del gateway rechaza la request antes del proveedor.
-        if (authorization !== undefined && !reauthorized && isUnauthorized(error)) {
+        // El motivo de un abort no cuenta: puede ser el 401 de otra operación del consumidor.
+        if (authorization !== undefined && !reauthorized && isUnauthorized(error) && !isAbortReason(error, request.signal)) {
           reauthorized = true;
           this.#authorization?.invalidate(authorization);
           this.#log.emit('warn', 'sabre.request.retry', {
@@ -207,6 +213,7 @@ export class RestTransport {
 
     let response: Response;
     const body = request.body === undefined ? undefined : form ? String(request.body) : JSON.stringify(request.body);
+    request.beforeSend?.();
     if (capture !== undefined) {
       capture.attempts++;
       if (request.onRawRequest !== undefined && request.auth !== false) {
@@ -322,6 +329,11 @@ function firstErrorField(body: unknown, key: string): string | undefined {
 
 function isUnauthorized(error: unknown): boolean {
   return error instanceof SabreGatewayError && error.protocol === 'rest' && error.status === 401;
+}
+
+/** El error es el motivo con el que el consumidor abortó el `signal`, no una respuesta de Sabre. */
+function isAbortReason(error: unknown, signal: AbortSignal | undefined): boolean {
+  return signal?.aborted === true && error === signal.reason;
 }
 
 function isAbort(error: unknown, signal: AbortSignal | undefined): boolean {

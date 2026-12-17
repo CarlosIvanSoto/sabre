@@ -200,16 +200,23 @@ export interface SabreUncertainOutcomeErrorOptions extends Omit<SabreErrorOption
 /**
  * La emisión, el void o el cambio de segmentos de un PNR (`reservation.confirmAirSegments`,
  * `reservation.removeAirSegments`, ADR-034) pudieron haberse hecho, o no: el SDK no lo sabe
- * (ADR-031). **No se reintenta**, ni automáticamente ni a ciegas: primero se verifica. En la
- * emisión y el void, con `sabre.tickets.verify` (o Get Booking), pasando los `tickets` de este
- * error como `expectedTickets`. En `reservation.*` no hay boletos que verificar: se cierra la
- * sesión y se relee el PNR (`sabre.booking.get` o `GetReservationRQ`) en una sesión nueva.
+ * (ADR-031). **No se reintenta**, ni automáticamente ni a ciegas: primero se verifica.
+ *
+ * - Emisión (`tickets.fulfill`): con `sabre.tickets.verify`, pasando los `tickets` de este error
+ *   como `expectedTickets`.
+ * - Void (`booking.cancel` con `VOID`): con `sabre.booking.get`, por el `ticketStatusCode` de
+ *   `flightTickets` (`TV` es anulado). No con `tickets.verify`, que responde si se emitió.
+ * - `reservation.*`: no hay boletos que verificar. Se cierra la sesión y se relee el PNR
+ *   (`sabre.booking.get` o `GetReservationRQ`) en una sesión nueva.
+ *
+ * Además, según `reason`:
  *
  * - Con `reason: 'NOT_COMMITTED'`, `tickets` trae siempre los boletos que Sabre devolvió con
  *   `isCommitted: false`: **esos boletos están emitidos**, aunque todavía no aparezcan en el PNR.
  *   No se vuelve a emitir.
- * - Con `reason: 'ABORTED'`, el `signal` se abortó con el request ya mandado; el `AbortError` va
- *   en `cause`. Es la única excepción a que un abort se propague tal cual (ADR-011).
+ * - Con `reason: 'ABORTED'`, el `signal` se abortó con el request ya mandado; su motivo va en
+ *   `cause` (el `AbortError`, el `TimeoutError` de `AbortSignal.timeout` o uno propio). Es
+ *   la única excepción a que un abort se propague tal cual (ADR-011).
  */
 export class SabreUncertainOutcomeError extends SabreError {
   override name = 'SabreUncertainOutcomeError';

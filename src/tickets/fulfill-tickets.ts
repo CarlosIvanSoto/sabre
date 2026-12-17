@@ -12,7 +12,7 @@ import {
 import type { BookingTotalValues } from '../booking/booking-types.js';
 import { type BookingResponseError, isObject, isWarning, nonEmpty, responseErrors, toBusinessError, toWarning } from '../booking/booking-errors.js';
 import type { BookingSource } from '../booking/get-booking.js';
-import { rawHooks, type SabreRawRequest, type SabreRawRequestCallback } from '../http/raw-request.js';
+import { rawHooks, type SabreRawRequestCallback } from '../http/raw-request.js';
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';
 
@@ -22,6 +22,11 @@ const PATH = '/v1/trip/orders/fulfillFlightTickets';
 /** El texto con el que Sabre dice que no emitió, en `INTERNAL_SERVER_TIMEOUT` y otros. */
 const NO_NEW_TICKETS = /no new tickets have been issued/i;
 const GATEWAY_5XX = new Set([500, 502, 503, 504]);
+/**
+ * Cómo se verifica un void: `tickets.verify` responde si se emitió, no si se anuló.
+ * @internal
+ */
+export const VERIFY_VOID = 'booking.get (un boleto anulado tiene ticketStatusCode TV)';
 
 /** `PriceQuoteHandlingMethodEnum` del spec v1.33. */
 export type PriceQuoteHandlingMethod = 'Reprice' | 'Override' | 'Quit';
@@ -149,8 +154,9 @@ export interface FulfillTicketsRequest {
 export interface FulfillTicketsOptions {
   /**
    * Abortar **después** de mandar el request no deshace la emisión: lanza
-   * `SabreUncertainOutcomeError` con `reason: 'ABORTED'`. Antes de mandarlo, el `AbortError` se
-   * propaga tal cual.
+   * `SabreUncertainOutcomeError` con `reason: 'ABORTED'` y el motivo del `signal` en `cause`, sea
+   * un `AbortError`, el `TimeoutError` de `AbortSignal.timeout(ms)` o uno propio. Antes de
+   * mandarlo, el motivo se propaga tal cual y no se emite nada.
    */
   signal?: AbortSignal;
   /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */
@@ -244,18 +250,6 @@ export async function fulfillTickets(
   const { confirmationId } = request;
   const body: FulfillTicketsRequest = { acceptPriceChanges: false, priceQuoteExpirationMethod: 'Quit', ...request };
   let sent = false;
-  const userOnRawRequest = options.onRawRequest;
-  const hooks = rawHooks(
-    {
-      onRawResponse: options.onRawResponse,
-      // `onRawRequest` llega si algún intento llamó a `fetch`: así se sabe si el request salió.
-      onRawRequest: (raw: SabreRawRequest) => {
-        sent = true;
-        userOnRawRequest?.(raw);
-      },
-    },
-    FULFILL_TICKETS_OPERATION,
-  );
   let response: RawFulfillTicketsResponse;
   try {
     response = await transport.request<RawFulfillTicketsResponse>({
@@ -266,35 +260,61 @@ export async function fulfillTickets(
       retry: { maxRetries: 0 },
       body,
       classify: (parsed) => classifyFulfillTickets(parsed, confirmationId),
+      beforeSend: () => {
+        options.signal?.throwIfAborted();
+        sent = true;
+      },
       ...(options.signal === undefined ? {} : { signal: options.signal }),
-      ...hooks,
+      ...rawHooks(options, FULFILL_TICKETS_OPERATION),
     });
   } catch (error) {
-    throw uncertainInFlight(error, sent, confirmationId, FULFILL_TICKETS_OPERATION, FULFILL_TICKETS_SERVICE);
+    throw uncertainInFlight(error, sent, confirmationId, FULFILL_TICKETS_OPERATION, FULFILL_TICKETS_SERVICE, options.signal);
   }
   return toFulfillTicketsResponse(response, confirmationId);
 }
 
 /**
- * Lo que pudo haber llegado a Sabre sin una respuesta legible pasa a incierto: un fallo de red,
- * un 5xx del gateway o un abort con el request ya mandado. El resto sale tal cual.
+ * Lo que pudo haber llegado a Sabre sin una respuesta legible pasa a incierto (ADR-031):
+ *
+ * - `ABORTED`: el `signal` se abortó con el request ya mandado, con cualquier motivo.
+ * - `TRANSPORT`: un fallo de red, o cualquier error que no es un `SabreError` con el request ya
+ *   mandado (p. ej. la conexión se corta al leer el cuerpo).
+ * - `GATEWAY_5XX`: un 5xx del gateway.
+ *
+ * El resto sale tal cual: los demás `SabreError`, y todo error ajeno al SDK antes de mandar.
  * @internal Lo usa también el void de `booking.cancel`.
  */
-export function uncertainInFlight(error: unknown, sent: boolean, confirmationId: string, operation: string, service: string): unknown {
-  if (error instanceof SabreUncertainOutcomeError) return error;
+export function uncertainInFlight(
+  error: unknown,
+  sent: boolean,
+  confirmationId: string,
+  operation: string,
+  service: string,
+  signal?: AbortSignal,
+): unknown {
+  const verify = operation === FULFILL_TICKETS_OPERATION ? 'tickets.verify' : VERIFY_VOID;
   const make = (reason: SabreUncertainOutcomeReason, detail: string) =>
-    new SabreUncertainOutcomeError(`${service}: no se sabe si se hizo (${detail}). Verifica antes de reintentar.`, {
+    new SabreUncertainOutcomeError(`${service}: no se sabe si se hizo (${detail}). Verifica con ${verify} antes de reintentar.`, {
       operation,
       confirmationId,
       reason,
       cause: error,
     });
-  if (error instanceof Error && error.name === 'AbortError') return sent ? make('ABORTED', 'abort con el request ya mandado') : error;
+  const aborted = () => make('ABORTED', 'abort con el request ya mandado');
+  // Antes que nada: el motivo del consumidor puede ser un `SabreError` de otra operación.
+  if (signal?.aborted === true && error === signal.reason) return sent ? aborted() : error;
   if (error instanceof SabreGatewayError && error.protocol === 'rest') {
     if (error.status === undefined) return make('TRANSPORT', 'fallo de red sin respuesta');
     if (GATEWAY_5XX.has(error.status)) return make('GATEWAY_5XX', `HTTP ${error.status} del gateway`);
   }
-  return error;
+  if (error instanceof SabreError || !sent) return error;
+  if (signal?.aborted === true || isAbortLike(error)) return aborted();
+  return make('TRANSPORT', 'fallo sin una respuesta legible, con el request ya mandado');
+}
+
+/** El `AbortError` de un abort o el `TimeoutError` de `AbortSignal.timeout`. */
+function isAbortLike(error: unknown): boolean {
+  return error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
 }
 
 /**

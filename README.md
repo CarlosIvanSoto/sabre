@@ -67,8 +67,8 @@ The package is still `0.x`: a minor version may include breaking changes, and th
 - **A void that may not have happened throws.** With `flightTicketOperation: 'VOID'`,
   `booking.cancel` no longer returns `END_TRANSACTION_PROBLEM` as a warning: it throws
   `SabreUncertainOutcomeError`, and so do a network failure, a `5xx`, an unreadable body and an
-  abort after the request was sent. Catch it and check with `sabre.tickets.verify` before
-  retrying (see [Voiding](#voiding)). A cancel without `VOID` is unchanged.
+  abort after the request was sent. Catch it and check with `sabre.booking.get` before retrying
+  (see [Voiding](#voiding)). A cancel without `VOID` is unchanged.
 
 ### Upgrading from 0.4
 
@@ -352,9 +352,10 @@ There are four outcomes:
 
 - **Uncertain** covers `UNABLE_TO_RETRIEVE_TICKETS`, `FULFILLMENT_NOT_CONFIRMED`,
   `INTERNAL_SERVER_TIMEOUT` (unless Sabre says no new tickets were issued),
-  `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, a network failure, a `5xx`, an unreadable body
-  and an abort after the request was sent (`ABORTED`, with the `AbortError` in `cause`). An abort
-  before sending propagates as is.
+  `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, a network failure, a `5xx`, an unreadable or
+  cut-off body, and an abort after the request was sent (`ABORTED`, with the signal's reason in
+  `cause`: the `AbortError`, the `TimeoutError` of `AbortSignal.timeout(ms)` or your own). An
+  abort before sending propagates as is.
 - With `reason: 'NOT_COMMITTED'`, `tickets` holds the tickets Sabre returned with
   `isCommitted: false`. **Those tickets exist**, even if the PNR does not show them yet: do not
   issue again.
@@ -393,10 +394,12 @@ const result = await sabre.booking.cancel({
 result.voidedTickets; // ['0060000000001']
 ```
 
-- **A void cannot be undone.** A network failure, a `5xx`, an unreadable body, an abort after the
-  request was sent or `END_TRANSACTION_PROBLEM` throw `SabreUncertainOutcomeError`
+- **A void cannot be undone.** A network failure, a `5xx`, an unreadable or cut-off body, an
+  abort or a timeout after the request was sent, or `END_TRANSACTION_PROBLEM` (alone or with
+  another error, which goes in `cause`) throw `SabreUncertainOutcomeError`
   (`operation: 'booking.cancel'`): it is not known whether the tickets were voided. Check with
-  `sabre.tickets.verify` (a voided ticket is `TV`) or `booking.get` before retrying.
+  `sabre.booking.get` before retrying: in `flightTickets`, a voided ticket has
+  `ticketStatusCode: 'TV'`. Do not use `tickets.verify`, which tells whether a ticket was issued.
 - **`SabreUncertainOutcomeError` only comes with `flightTicketOperation: 'VOID'`.** A cancel without
   `VOID` behaves as before: `END_TRANSACTION_PROBLEM` arrives as a `SabreWarning` in `warnings`, a
   `5xx` or a network failure throws `SabreGatewayError`, and an abort throws the `AbortError` as

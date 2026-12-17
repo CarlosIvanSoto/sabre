@@ -699,7 +699,8 @@ const result = await legacy.withSession((session) =>
 - **`signal`:** an abort before the update is sent rethrows the `AbortError` as it is; once the
   update is out, it throws `SabreUncertainOutcomeError` with `reason: 'ABORTED'`.
 - `receivedFrom` goes in the update as `<ReceivedFrom><Name>…</Name></ReceivedFrom>`, as in
-  Sabre's example (Q-141, to be confirmed with the first real call).
+  Sabre's example. Production has accepted it with a 3-character value, and when the call changes
+  something it stays in the PNR history. Its maximum length is still unknown (Q-141).
 - An error from Sabre (`Errors/Error`, or `stl:ApplicationResults/Error`) sends
   `IgnoreTransaction` and throws `SabreReservationUpdateError` (`service: 'updateReservation'`,
   `reason: 'SABRE_ERROR'`, Sabre's `code`, text and `severity`): nothing was written. The same
@@ -754,9 +755,10 @@ const result = await legacy.withSession((session) =>
 - **`allowedStatuses` defaults to `['UN', 'HX']`** (`DEFAULT_REMOVABLE_STATUSES`): an `HK`
   segment is never deleted by default. Passing the list replaces the default (it is not added to
   it), and the statuses are uppercased and deduplicated; an empty list throws a `TypeError`.
-- **Deleting an `UN` segment also deletes its `TKNE` SSR:** Sabre removes from the PNR the `TKNE`
-  SSRs linked to the deleted segment. Neither `changed` nor `warnings` says so: they only compare
-  air segments.
+- **Deleting `UN` segments also removed `TKNE` SSRs and `TicketingRequest`:** this is what was
+  observed in production. Along with the segments, the PNR lost the `TKNE` SSRs linked to them and
+  its `TicketingRequest` entries. Neither `changed` nor `warnings` says so: they only compare air
+  segments.
 - **Proven in production with `UN`; untested with `HX` (Q-140):** Sabre's example of `op="D"`
   deletes an `HK` segment, and that it deletes `HX` the same way is an assumption. The `Product@id`
   check of step 2 keeps a mismatch between the two ids from deleting another segment.

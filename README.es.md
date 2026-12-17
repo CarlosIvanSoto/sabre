@@ -699,7 +699,8 @@ const result = await legacy.withSession((session) =>
 - **`signal`:** un abort antes de mandar el Update relanza el `AbortError` tal cual; con el
   Update ya mandado, lanza `SabreUncertainOutcomeError` con `reason: 'ABORTED'`.
 - `receivedFrom` va en el Update como `<ReceivedFrom><Name>…</Name></ReceivedFrom>`, igual que en
-  el ejemplo de Sabre (Q-141, por confirmar con la primera llamada real).
+  el ejemplo de Sabre. Producción ya lo aceptó con un valor de 3 caracteres, y cuando la llamada
+  cambia algo queda en el historial del PNR. Falta saber su largo máximo (Q-141).
 - Un error de Sabre (`Errors/Error`, o `stl:ApplicationResults/Error`) manda `IgnoreTransaction`
   y lanza `SabreReservationUpdateError` (`service: 'updateReservation'`, `reason: 'SABRE_ERROR'`,
   con el `code`, el texto y la `severity` de Sabre): no se escribió nada. El mismo error en la
@@ -756,8 +757,9 @@ const result = await legacy.withSession((session) =>
 - **`allowedStatuses` vale `['UN', 'HX']` por defecto** (`DEFAULT_REMOVABLE_STATUSES`): un `HK`
   nunca se borra con el default. Si pasas la lista, reemplaza el default (no se suma a él), y los
   estados se pasan a mayúsculas y sin repetidos; una lista vacía lanza `TypeError`.
-- **Borrar un `UN` también borra su SSR `TKNE`:** Sabre quita del PNR los `TKNE` ligados al
-  segmento borrado. `changed` y `warnings` no lo dicen: solo comparan segmentos aéreos.
+- **Al borrar segmentos `UN` también se fueron SSR `TKNE` y `TicketingRequest`:** es lo observado
+  en producción. Junto con los segmentos, el PNR perdió los SSR `TKNE` ligados a ellos y sus
+  `TicketingRequest`. `changed` y `warnings` no lo dicen: solo comparan segmentos aéreos.
 - **Probado en producción con `UN`; con `HX`, sin probar (Q-140):** el ejemplo de Sabre de
   `op="D"` borra un `HK`, y que borre igual un `HX` es un supuesto. El chequeo de `Product@id` del
   paso 2 evita que una diferencia entre los dos ids borre otro segmento.

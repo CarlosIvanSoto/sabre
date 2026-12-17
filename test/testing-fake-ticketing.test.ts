@@ -166,7 +166,7 @@ describe('tickets.fulfill: desenlaces forzados', () => {
 });
 
 describe('booking.cancel con VOID: desenlaces forzados', () => {
-  it.each(['END_TRANSACTION_PROBLEM', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED'] as const)('%s lanza incierto, y por defecto el void se hizo', async (reason) => {
+  it.each(['END_TRANSACTION_PROBLEM', 'INTERNAL_SERVER_TIMEOUT', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED'] as const)('%s lanza incierto, y por defecto el void se hizo', async (reason) => {
     const { sabre } = client({ bookings: { ABCDEF: { tickets: [{ number: '0010000000001' }] } }, ticketing: { void: [{ uncertain: reason }] } });
     const thrown = await rejection(sabre.booking.cancel(voidAll('ABCDEF')));
 
@@ -181,6 +181,22 @@ describe('booking.cancel con VOID: desenlaces forzados', () => {
   });
 });
 
+describe('booking.cancel con VOID: PARTIALLY_APPLIED forzado (#298)', () => {
+  it('anula solo el primer boleto, no cancela la reserva y responde un error', async () => {
+    const { sabre } = client({
+      bookings: { ABCDEF: { tickets: [{ number: '0010000000001' }, { number: '0010000000002' }] } },
+      ticketing: { void: [{ uncertain: 'PARTIALLY_APPLIED' }] },
+    });
+    const thrown = (await rejection(sabre.booking.cancel(voidAll('ABCDEF')))) as Error;
+
+    expect(thrown).toMatchObject({ name: 'SabreUncertainOutcomeError', reason: 'PARTIALLY_APPLIED', operation: 'booking.cancel', tickets: [{ number: '0010000000001' }] });
+    expect(thrown.cause).toMatchObject({ name: 'SabreBusinessError', code: 'UNABLE_TO_VOID_TICKET' });
+    const booking = await sabre.booking.get({ confirmationId: 'ABCDEF' });
+    expect(booking.flightTickets?.map((ticket) => ticket.ticketStatusCode)).toEqual(['TV', 'TE']);
+    expect(booking.flights).toHaveLength(1);
+  });
+});
+
 describe('siembra inválida', () => {
   it.each([
     [{ bookings: { abc: {} } }, 'localizador'],
@@ -191,6 +207,7 @@ describe('siembra inválida', () => {
     [{ ticketing: { fulfill: [{ uncertain: 'END_TRANSACTION_PROBLEM' }] } }, 'uncertain'],
     [{ ticketing: { fulfill: [{ downline: 'X' }] } }, 'downline'],
     [{ ticketing: { void: [{ uncertain: 'NOT_COMMITTED' }] } }, 'ticketing.void[0]'],
+    [{ ticketing: { void: [{ uncertain: 'PARTIALLY_APPLIED', voided: false }] } }, 'ticketing.void[0].voided'],
   ])('%j falla al crear el fake', (options, message) => {
     expect(() => createQueueFake(options as never)).toThrow(message);
   });

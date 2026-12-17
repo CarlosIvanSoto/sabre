@@ -15,7 +15,7 @@ import { checkRemovableSegments, validateRemoveAirSegmentsRequest } from '../src
 import getFixture from './fixtures/get-reservation.synthetic-guide.json';
 import updateFixture from './fixtures/update-reservation.synthetic-guide.json';
 import { mockFetch } from './helpers.js';
-import { entry, fault, legacyClient, rejection, sentBody, sentTag, sessionOpened, soap, xml } from './soap-helpers.js';
+import { cutXml, entry, fault, legacyClient, rejection, sentBody, sentTag, sessionOpened, soap, xml } from './soap-helpers.js';
 
 type Fixture = { responses: { label: string; status: number; body: string }[] };
 const bodyOf = (fixture: Fixture, label: string) => {
@@ -412,6 +412,28 @@ describe('reservation.removeAirSegments: inciertos', () => {
     expect(actions(fetch)).toEqual(['GetReservationRQ', 'UpdateReservationRQ']);
     expect(fetch.mock.calls.filter((_call, index) => /<UpdateReservationRQ /.test(sentBody(fetch, index)))).toHaveLength(1);
     expect(calls.some(([, event]) => event === 'sabre.request.retry')).toBe(false);
+  });
+
+  it.each([
+    ['un TypeError', 200, new TypeError('terminated')],
+    ['un TypeError a mitad de un 500', 500, new TypeError('terminated')],
+    ['un TimeoutError del propio fetch, sin signal', 200, new DOMException('The operation timed out.', 'TimeoutError')],
+  ])('la conexión se corta al leer el UpdateReservationRS (%s): TRANSPORT, con el original en cause (#298)', async (_case, status, cut) => {
+    const { fetch, session } = await openWith(get('tk-un'), cutXml(cut, status));
+    const error = await rejection(session.reservation.removeAirSegments(REQUEST));
+
+    expect(error).toBeInstanceOf(SabreUncertainOutcomeError);
+    expect(error).toMatchObject({ reason: 'TRANSPORT', operation: 'reservation.removeAirSegments', confirmationId: 'AAAAAA', retryable: false });
+    expect((error as Error).cause).toBe(cut);
+    expect(actions(fetch)).toEqual(['GetReservationRQ', 'UpdateReservationRQ']);
+  });
+
+  it('un corte al leer el GetReservationRS sale tal cual: no se escribió nada (#298)', async () => {
+    const cut = new TypeError('terminated');
+    const { fetch, session } = await openWith(cutXml(cut));
+
+    expect(await rejection(session.reservation.removeAirSegments(REQUEST))).toBe(cut);
+    expect(actions(fetch)).toEqual(['GetReservationRQ']);
   });
 
   it('un abort con el Update ya mandado da ABORTED', async () => {

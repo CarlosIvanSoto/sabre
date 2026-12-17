@@ -48,7 +48,9 @@ export type QueueFakeFulfillOutcome =
 export type QueueFakeVoidOutcome =
   | 'voided'
   /** Fuerza un incierto. `voided` dice si el void se hizo de verdad; por defecto, sí. */
-  | { uncertain: 'END_TRANSACTION_PROBLEM' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED'; voided?: boolean };
+  | { uncertain: 'END_TRANSACTION_PROBLEM' | 'INTERNAL_SERVER_TIMEOUT' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED'; voided?: boolean }
+  /** Anula el primer boleto vigente, no cancela la reserva y responde un error junto con `voidedTickets`. */
+  | { uncertain: 'PARTIALLY_APPLIED' };
 
 /** Desenlaces forzados, en orden: cada llamada consume el primero que quede. */
 export interface QueueFakeTicketing {
@@ -86,7 +88,7 @@ const FULFILL_REASONS = new Set<string>([
   'ABORTED',
 ]);
 const ISSUES_BY_DEFAULT = new Set(['UNABLE_TO_RETRIEVE_TICKETS', 'INTERNAL_SERVER_TIMEOUT', 'NOT_COMMITTED', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED']);
-const VOID_REASONS = new Set<string>(['END_TRANSACTION_PROBLEM', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED']);
+const VOID_REASONS = new Set<string>(['END_TRANSACTION_PROBLEM', 'INTERNAL_SERVER_TIMEOUT', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED', 'PARTIALLY_APPLIED']);
 const DOWNLINE_TEXT: Readonly<Record<QueueFakeDownlineCause, string>> = {
   INVALID_TICKET_STOCK: 'The AirTicketRQ service returned an error: (DesignatePrinterLLSRQ: INVALID TICKET STOCK-0096).',
   COMMISSION_REQUIRED:
@@ -138,6 +140,8 @@ function validateVoidOutcome(value: unknown, label: string): QueueFakeVoidOutcom
   if (typeof value !== 'object' || value === null || !VOID_REASONS.has(String((value as { uncertain?: unknown }).uncertain))) {
     fail(`${label} debe ser 'voided' o { uncertain: ${[...VOID_REASONS].join(' | ')} }`);
   }
+  const { uncertain, voided } = value as { uncertain: string; voided?: unknown };
+  if (uncertain === 'PARTIALLY_APPLIED' && voided !== undefined) fail(`${label}.voided no aplica a PARTIALLY_APPLIED: siempre anula el primer boleto`);
   return value as QueueFakeVoidOutcome;
 }
 
@@ -283,6 +287,14 @@ export function createBookingHandler(
         });
       }
       const outcome = voidQueue.shift() ?? 'voided';
+      if (outcome !== 'voided' && outcome.uncertain === 'PARTIALLY_APPLIED') {
+        live[0]!.ticketStatusCode = 'TV';
+        return json(200, {
+          request: echo,
+          voidedTickets: [live[0]!.number],
+          errors: [appError('UNABLE_TO_VOID_TICKET', 'Unable to void ticket.', 'CANCELLATION_ERROR')],
+        });
+      }
       const voids = outcome === 'voided' || outcome.voided !== false;
       if (voids) {
         for (const ticket of live) ticket.ticketStatusCode = 'TV';
@@ -299,6 +311,8 @@ export function createBookingHandler(
             return json(503, { errorCode: 'ERR.2SG.PROVIDER.ERROR', message: 'sabre-client/testing: 503 forzado' });
           case 'UNPARSEABLE':
             return new Response('<html>sabre-client/testing: cuerpo ilegible forzado</html>', { status: 200 });
+          case 'INTERNAL_SERVER_TIMEOUT':
+            return json(200, { request: echo, errors: [appError('INTERNAL_SERVER_TIMEOUT', 'The service exceeded its processing time and the request timed out.')] });
           case 'END_TRANSACTION_PROBLEM':
             return json(200, { request: echo, voidedTickets, errors: [appError('END_TRANSACTION_PROBLEM', 'Confirmation is pending. Redisplay the booking', 'WARNING')] });
         }

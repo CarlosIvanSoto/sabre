@@ -59,8 +59,11 @@ export class BookingManagement {
    * **Void** (`flightTicketOperation: 'VOID'`, ADR-031): anula los boletos y es **irreversible**.
    * Con `cancelAll` y `HALT_ON_ERROR`, una sola llamada anula y cancela la reserva; `voidedTickets`
    * trae los números anulados (CERT, 2026-11-13). Un fallo de red, un 5xx, un cuerpo ilegible o
-   * cortado, un abort o un timeout con el request ya mandado, o `END_TRANSACTION_PROBLEM` (solo o
-   * con otro error, que va en `cause`) lanzan `SabreUncertainOutcomeError`: no se sabe si se anuló.
+   * cortado, un abort o un timeout con el request ya mandado, `END_TRANSACTION_PROBLEM` o
+   * `INTERNAL_SERVER_TIMEOUT` (solos o con otro error, que va en `cause`), un error junto con
+   * `voidedTickets` (`PARTIALLY_APPLIED`, con los anulados en `tickets`) o un 200 sin
+   * `voidedTickets` ni errores reconocibles (`UNPARSEABLE`) lanzan `SabreUncertainOutcomeError`: no
+   * se sabe si se anuló, o si se anuló todo.
    * Verifica con `get` antes de reintentar: en `flightTickets`, un boleto anulado tiene
    * `ticketStatusCode: 'TV'`. No sirve `sabre.tickets.verify`, que responde si se emitió.
    *

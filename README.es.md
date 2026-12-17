@@ -396,11 +396,16 @@ result.voidedTickets; // ['0060000000001']
 ```
 
 - **Un void no se puede deshacer.** Un fallo de red, un `5xx`, un cuerpo ilegible o cortado, un
-  abort o un timeout con el request ya mandado, o `END_TRANSACTION_PROBLEM` (solo o con otro
-  error, que va en `cause`) lanzan `SabreUncertainOutcomeError` (`operation: 'booking.cancel'`):
-  no se sabe si se anularon los boletos. Verifica con `sabre.booking.get` antes de reintentar: en
-  `flightTickets`, un boleto anulado tiene `ticketStatusCode: 'TV'`. No uses `tickets.verify`, que
-  responde si se emitió.
+  abort o un timeout con el request ya mandado, y un `200` que no lo aclara (abajo) lanzan
+  `SabreUncertainOutcomeError` (`operation: 'booking.cancel'`): no se sabe si se anularon los
+  boletos. Verifica con `sabre.booking.get` antes de reintentar: en `flightTickets`, un boleto
+  anulado tiene `ticketStatusCode: 'TV'`. No uses `tickets.verify`, que responde si se emitió.
+- Un `200` no aclara el void en estos casos:
+  - `END_TRANSACTION_PROBLEM` o `INTERNAL_SERVER_TIMEOUT`, solos o con otro error. Si hay un error
+    de Sabre, va en `cause` como `SabreBusinessError`;
+  - un error junto con `voidedTickets`: `PARTIALLY_APPLIED`. **Los boletos de `tickets` están
+    anulados**, y el error va en `cause`;
+  - sin `voidedTickets` ni un error reconocible, aunque traiga avisos: `UNPARSEABLE`.
 - **`SabreUncertainOutcomeError` solo sale con `flightTicketOperation: 'VOID'`.** Un cancel sin
   `VOID` sigue como antes: `END_TRANSACTION_PROBLEM` llega como `SabreWarning` en `warnings`, un
   `5xx` o un fallo de red lanzan `SabreGatewayError`, y un abort lanza el `AbortError` tal cual,
@@ -710,9 +715,9 @@ const result = await legacy.withSession((session) =>
   lectura lanza igual, sin `IgnoreTransaction`.
 - Lo que pudo haber llegado a Sabre sin una respuesta clara lanza `SabreUncertainOutcomeError`
   con `operation: 'reservation.confirmAirSegments'` y el localizador en `confirmationId`:
-  `TRANSPORT` (fallo de red), `GATEWAY_5XX` (cualquier SOAP fault, o un `5xx`), `UNPARSEABLE` (un
-  body ilegible), `ABORTED` (un abort con el Update ya mandado), `END_TRANSACTION_PROBLEM`
-  (`Success` junto con `Errors`), `PREVIOUS_ENTRY_ACTIVE` (Sabre agotó sus reintentos y una
+  `TRANSPORT` (fallo de red, o un corte al leer la respuesta), `GATEWAY_5XX` (cualquier SOAP
+  fault, o un `5xx`), `UNPARSEABLE` (un body ilegible), `ABORTED` (un abort con el Update ya
+  mandado), `END_TRANSACTION_PROBLEM` (`Success` junto con `Errors`), `PREVIOUS_ENTRY_ACTIVE` (Sabre agotó sus reintentos y una
   entrada del Update puede seguir en curso) o `PARTIALLY_APPLIED` (`Errors`, pero algún
   `UpdateResult` dice `SUCCESS`). No se manda `IgnoreTransaction`. **Cierra la sesión
   y relee el PNR en una nueva antes de reintentar**: el cambio incierto puede seguir pendiente en
@@ -1193,7 +1198,8 @@ await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: el boleto
   - `{ downline }`, para los cuatro `DOWNLINE_SERVICE_ERROR` vistos en CERT, con su texto real:
     `INVALID_TICKET_STOCK`, `COMMISSION_REQUIRED`, `HARDCOPY_PRINTER` y `SECURE_FLIGHT`;
   - `{ error, description? }`, para cualquier otro error de Fulfill, como `PRICE_MISMATCH`;
-  - para el void, `'voided'` o `{ uncertain, voided? }`.
+  - para el void, `'voided'`, `{ uncertain, voided? }` o `{ uncertain: 'PARTIALLY_APPLIED' }`, que
+    anula el primer boleto vigente, conserva la reserva y responde con un error.
 - `fake.calls` registra `token`, `createBooking`, `getBooking`, `cancelBooking` y `fulfill`, con el
   localizador.
 - **No se simula**: el itinerario, las tarifas ni los pasajeros (Get Booking devuelve una reserva

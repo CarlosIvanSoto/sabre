@@ -140,7 +140,8 @@ export class SessionReservation {
    *   no se escribió. En el Update va después de un `IgnoreTransaction`.
    * - Lo que pudo haber llegado a Sabre sin una respuesta clara lanza
    *   `SabreUncertainOutcomeError` (`operation: 'reservation.confirmAirSegments'`,
-   *   `confirmationId`: el localizador; `reason`: `TRANSPORT`, `GATEWAY_5XX` (cualquier SOAP
+   *   `confirmationId`: el localizador; `reason`: `TRANSPORT` (también un corte al leer
+   *   la respuesta), `GATEWAY_5XX` (cualquier SOAP
    *   fault o un 5xx), `UNPARSEABLE`, `ABORTED`, `END_TRANSACTION_PROBLEM`,
    *   `PREVIOUS_ENTRY_ACTIVE` o `PARTIALLY_APPLIED`: `Errors` con algún `UpdateResult`
    *   `SUCCESS`), sin `IgnoreTransaction`. **Cierra la sesión y relee el PNR en una
@@ -194,7 +195,8 @@ export class SessionReservation {
    *   `IgnoreTransaction`.
    * - Lo que pudo haber llegado a Sabre sin una respuesta clara lanza
    *   `SabreUncertainOutcomeError` (`operation: 'reservation.removeAirSegments'`,
-   *   `confirmationId`: el localizador; `reason`: `TRANSPORT`, `GATEWAY_5XX` (cualquier SOAP
+   *   `confirmationId`: el localizador; `reason`: `TRANSPORT` (también un corte al leer
+   *   la respuesta), `GATEWAY_5XX` (cualquier SOAP
    *   fault o un 5xx), `UNPARSEABLE`, `ABORTED`, `END_TRANSACTION_PROBLEM`,
    *   `PREVIOUS_ENTRY_ACTIVE` o `PARTIALLY_APPLIED`), sin `IgnoreTransaction`. **Cierra la sesión y relee el PNR en una
    *   nueva antes de reintentar**: el cambio puede seguir pendiente en el AAA de esta sesión, y un

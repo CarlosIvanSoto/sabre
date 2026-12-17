@@ -129,6 +129,69 @@ describe('booking.cancel con VOID: incierto (ADR-031)', () => {
     await expect(cancel(router([new Response('oops', { status: 200 })]), voidAll)).rejects.toMatchObject({ reason: 'UNPARSEABLE' });
   });
 
+  it.each([
+    ['{}', {}],
+    ['[]', []],
+    ['solo el eco y el timestamp', { timestamp: '2026-11-13T12:00:00', request: voidAll }],
+    ['voidedTickets vacío', { voidedTickets: [] }],
+    ['voidedTickets con otra forma', { voidedTickets: [{ number: '0060000000001' }] }],
+    ['errors que no es una lista', { errors: { message: 'oops' } }],
+    ['errors con textos', { errors: ['oops'] }],
+    ['errors sin category ni type', { errors: [{ code: '305', descriptionText: 'oops' }] }],
+    ['solo un aviso', { errors: [{ category: 'WARNING', type: 'UNABLE_TO_RETRIEVE_BOOKING' }] }],
+  ])('un 200 sin voidedTickets ni errores reconocibles (%s) da UNPARSEABLE, no éxito (#298)', async (_, body) => {
+    const thrown = await rejection(cancel(router([json(200, body)]), voidAll));
+
+    expect(thrown).toBeInstanceOf(SabreUncertainOutcomeError);
+    expect(thrown).toMatchObject({ reason: 'UNPARSEABLE', operation: 'booking.cancel', confirmationId: 'ABCDEF', tickets: [], raw: body });
+  });
+
+  it('sin voidedTickets y solo con un aviso, el aviso va en warnings (#298)', async () => {
+    const errors = [{ category: 'WARNING', type: 'UNABLE_TO_RETRIEVE_BOOKING' }];
+    const thrown = (await rejection(cancel(router([json(200, { errors })]), voidAll))) as SabreUncertainOutcomeError;
+    expect(thrown.warnings.map((warning) => warning.code)).toEqual(['UNABLE_TO_RETRIEVE_BOOKING']);
+  });
+
+  it.each([
+    ['un error', [unableToVoid], 'UNABLE_TO_VOID_TICKET'],
+    ['NO_ITEMS_CANCELLED', [nothingCancelled, unableToVoid], 'NO_ITEMS_CANCELLED'],
+  ])('%s junto con voidedTickets da PARTIALLY_APPLIED, con los anulados y el SabreBusinessError en cause (#298)', async (_, errors, code) => {
+    const thrown = (await rejection(cancel(router([json(200, { voidedTickets: ['0060000000001'], errors })]), voidAll))) as SabreUncertainOutcomeError;
+
+    expect(thrown).toBeInstanceOf(SabreUncertainOutcomeError);
+    expect(thrown).toMatchObject({ reason: 'PARTIALLY_APPLIED', operation: 'booking.cancel', confirmationId: 'ABCDEF' });
+    expect(thrown.tickets).toEqual([{ number: '0060000000001' }]);
+    expect(thrown.cause).toBeInstanceOf(SabreBusinessError);
+    expect(thrown.cause).toMatchObject({ code });
+  });
+
+  it('voidedTickets con un aviso sigue siendo éxito', async () => {
+    const errors = [{ category: 'WARNING', type: 'UNABLE_TO_RETRIEVE_BOOKING' }];
+    const result = await cancel(router([json(200, { voidedTickets: ['0060000000001'], errors })]), voidAll);
+    expect(result.voidedTickets).toEqual(['0060000000001']);
+    expect(result.warnings.map((warning) => warning.code)).toEqual(['UNABLE_TO_RETRIEVE_BOOKING']);
+  });
+
+  const timeout = { category: 'APPLICATION_ERROR', type: 'INTERNAL_SERVER_TIMEOUT', description: 'The service exceeded its processing time.' };
+  it.each([
+    ['solo', { errors: [timeout] }, [], 'INTERNAL_SERVER_TIMEOUT'],
+    ['con NO_ITEMS_CANCELLED', { errors: [nothingCancelled, timeout] }, [], 'NO_ITEMS_CANCELLED'],
+    ['con voidedTickets', { voidedTickets: ['0060000000001'], errors: [timeout] }, [{ number: '0060000000001' }], 'INTERNAL_SERVER_TIMEOUT'],
+  ])('INTERNAL_SERVER_TIMEOUT %s da incierto con esa reason (#298)', async (_, body, tickets, code) => {
+    const thrown = (await rejection(cancel(router([json(200, body)]), voidAll))) as SabreUncertainOutcomeError;
+
+    expect(thrown).toBeInstanceOf(SabreUncertainOutcomeError);
+    expect(thrown).toMatchObject({ reason: 'INTERNAL_SERVER_TIMEOUT', operation: 'booking.cancel', tickets });
+    expect(thrown.cause).toMatchObject({ name: 'SabreBusinessError', code });
+  });
+
+  it('sin VOID no cambia: un 200 sin boletos es éxito, y INTERNAL_SERVER_TIMEOUT es SabreBusinessError (#298)', async () => {
+    const plain = { confirmationId: 'ABCDEF', cancelAll: true };
+    await expect(cancel(router([json(200, {})]), plain)).resolves.toEqual({ warnings: [] });
+    const thrown = await rejection(cancel(router([json(200, { errors: [timeout] })]), plain));
+    expect(thrown).toBeInstanceOf(SabreBusinessError);
+  });
+
   it('un abort con el void mandado da ABORTED; el onRawRequest del consumidor se sigue llamando', async () => {
     const abort = new DOMException('The operation was aborted.', 'AbortError');
     const operations: string[] = [];

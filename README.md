@@ -395,11 +395,17 @@ result.voidedTickets; // ['0060000000001']
 ```
 
 - **A void cannot be undone.** A network failure, a `5xx`, an unreadable or cut-off body, an
-  abort or a timeout after the request was sent, or `END_TRANSACTION_PROBLEM` (alone or with
-  another error, which goes in `cause`) throw `SabreUncertainOutcomeError`
-  (`operation: 'booking.cancel'`): it is not known whether the tickets were voided. Check with
-  `sabre.booking.get` before retrying: in `flightTickets`, a voided ticket has
-  `ticketStatusCode: 'TV'`. Do not use `tickets.verify`, which tells whether a ticket was issued.
+  abort or a timeout after the request was sent, and a `200` that does not settle it (below) throw
+  `SabreUncertainOutcomeError` (`operation: 'booking.cancel'`): it is not known whether the tickets
+  were voided. Check with `sabre.booking.get` before retrying: in `flightTickets`, a voided ticket
+  has `ticketStatusCode: 'TV'`. Do not use `tickets.verify`, which tells whether a ticket was
+  issued.
+- A `200` does not settle the void in these cases:
+  - `END_TRANSACTION_PROBLEM` or `INTERNAL_SERVER_TIMEOUT`, alone or with another error. Any
+    Sabre error goes in `cause` as a `SabreBusinessError`;
+  - an error together with `voidedTickets`: `PARTIALLY_APPLIED`. **The tickets in `tickets` are
+    voided**, and the error is in `cause`;
+  - no `voidedTickets` and no recognizable error, even with warnings: `UNPARSEABLE`.
 - **`SabreUncertainOutcomeError` only comes with `flightTicketOperation: 'VOID'`.** A cancel without
   `VOID` behaves as before: `END_TRANSACTION_PROBLEM` arrives as a `SabreWarning` in `warnings`, a
   `5xx` or a network failure throws `SabreGatewayError`, and an abort throws the `AbortError` as
@@ -710,8 +716,9 @@ const result = await legacy.withSession((session) =>
   error in the read throws the same way, without `IgnoreTransaction`.
 - What may have reached Sabre without a clear answer throws `SabreUncertainOutcomeError` with
   `operation: 'reservation.confirmAirSegments'` and the locator in `confirmationId`:
-  `TRANSPORT` (network failure), `GATEWAY_5XX` (any SOAP fault, or a `5xx`), `UNPARSEABLE` (an
-  unreadable body), `ABORTED` (an abort after sending), `END_TRANSACTION_PROBLEM` (`Success`
+  `TRANSPORT` (network failure, or a connection cut while reading the response), `GATEWAY_5XX`
+  (any SOAP fault, or a `5xx`), `UNPARSEABLE` (an unreadable body), `ABORTED` (an abort after
+  sending), `END_TRANSACTION_PROBLEM` (`Success`
   together with `Errors`), `PREVIOUS_ENTRY_ACTIVE` (Sabre's own retries ran out while an entry
   of the update may still be running) or `PARTIALLY_APPLIED` (`Errors`, but some
   `UpdateResult` says `SUCCESS`). No `IgnoreTransaction` is sent. **Close the session and
@@ -1192,7 +1199,8 @@ await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: the ticke
   - `{ downline }` for the four `DOWNLINE_SERVICE_ERROR`s seen in CERT, with their real text:
     `INVALID_TICKET_STOCK`, `COMMISSION_REQUIRED`, `HARDCOPY_PRINTER` and `SECURE_FLIGHT`;
   - `{ error, description? }` for any other Fulfill error, such as `PRICE_MISMATCH`;
-  - for the void, `'voided'` or `{ uncertain, voided? }`.
+  - for the void, `'voided'`, `{ uncertain, voided? }` or `{ uncertain: 'PARTIALLY_APPLIED' }`,
+    which voids the first live ticket, keeps the booking and answers with an error.
 - `fake.calls` records `token`, `createBooking`, `getBooking`, `cancelBooking` and `fulfill`, with
   the locator.
 - **Not simulated**: the itinerary, fares and passengers (Get Booking returns a minimal booking),

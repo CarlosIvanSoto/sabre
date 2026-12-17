@@ -146,6 +146,15 @@ describe.each([
     expect(state.sent).toBe(1);
   });
 
+  it.each([[500], [501], [502], [503], [504], [520], [522], [524], [599]])('un %i del gateway: GATEWAY_5XX, sin reintento (#298)', async (status) => {
+    const { fetch, state } = network([() => json(status, { errorCode: 'ERR' })]);
+    const thrown = await rejection(call(fetch));
+
+    expect(thrown).toMatchObject({ name: 'SabreUncertainOutcomeError', reason: 'GATEWAY_5XX', operation, confirmationId: 'ABCDEF' });
+    expect((thrown as Error).cause).toMatchObject({ name: 'SabreGatewayError', status });
+    expect(state.sent).toBe(1);
+  });
+
   it.each([
     ['AbortError', undefined],
     ['TimeoutError', new DOMException('The operation timed out.', 'TimeoutError')],
@@ -191,7 +200,7 @@ describe.each([
     expect(onRawRequest).not.toHaveBeenCalled();
   });
 
-  it.each([[400], [401], [403], [429]])('un %i sigue saliendo como SabreGatewayError, aunque el signal se aborte al llegar', async (status) => {
+  it.each([[400], [401], [403], [408], [429], [499]])('un %i sigue saliendo como SabreGatewayError, aunque el signal se aborte al llegar', async (status) => {
     for (const abort of [false, true]) {
       const controller = new AbortController();
       const reply: Reply = () => json(status, { errorCode: 'ERR' });
@@ -247,6 +256,15 @@ describe('abort con el 401 de otra operación en el resto de REST (#296, ADR-011
 });
 
 describe('lo que no cambia (#296)', () => {
+
+  it.each([
+    ['booking.cancel sin VOID', cancelPlain],
+    ['booking.get', read],
+  ] as const)('%s: un 520 sigue saliendo como SabreGatewayError', async (_, call) => {
+    const thrown = await rejection(call(network([() => json(520, {})]).fetch));
+    expect(thrown).toBeInstanceOf(SabreGatewayError);
+    expect(thrown).toMatchObject({ status: 520 });
+  });
 
   it.each([
     ['booking.cancel sin VOID', cancelPlain],

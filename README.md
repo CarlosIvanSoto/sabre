@@ -355,7 +355,8 @@ There are four outcomes:
   `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, a network failure, a `5xx`, an unreadable or
   cut-off body, and an abort after the request was sent (`ABORTED`, with the signal's reason in
   `cause`: the `AbortError`, the `TimeoutError` of `AbortSignal.timeout(ms)` or your own). An
-  abort before sending propagates as is.
+  abort before sending propagates as is, and so does a `5xx` or a network failure of the token
+  request when the fulfill was never sent: nothing was issued.
 - With `reason: 'NOT_COMMITTED'`, `tickets` holds the tickets Sabre returned with
   `isCommitted: false`. **Those tickets exist**, even if the PNR does not show them yet: do not
   issue again.
@@ -405,7 +406,16 @@ result.voidedTickets; // ['0060000000001']
     Sabre error goes in `cause` as a `SabreBusinessError`;
   - an error together with `voidedTickets`: `PARTIALLY_APPLIED`. **The tickets in `tickets` are
     voided**, and the error is in `cause`;
-  - no `voidedTickets` and no recognizable error, even with warnings: `UNPARSEABLE`.
+  - no `voidedTickets` and anything that is not a rejection (next point):
+    `DOWNLINE_SERVICE_ERROR` with its own `reason`, and the rest `UNPARSEABLE`, with the Sabre
+    error in `cause` if there is one. This covers `UNABLE_TO_VOID_TICKET` alone (other tickets in
+    the booking may be voided), an empty `200` and one with only warnings.
+- Without `voidedTickets`, a `200` is a rejection (`SabreBusinessError`, nothing was voided) only
+  if Sabre says it did nothing (`NO_ITEMS_CANCELLED`, `NO_TICKETS_VOIDED`) or if every error has
+  category `BAD_REQUEST` or `RESOURCE_NOT_FOUND`. `SYSTEM_SLOW_DOWN` is **always** uncertain, even
+  with `NO_ITEMS_CANCELLED`: Sabre says the operation may be partially completed.
+- If the token request fails and the void was never sent, the original error is thrown
+  (`SabreGatewayError`, for example), not an uncertain one. The same goes for `tickets.fulfill`.
 - **With `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, check `warnings` even if it does not
   throw.** `voidedTickets` together with an `UNABLE_TO_VOID_TICKET` warning is returned as a
   success, and some tickets may still be live: `voidedTickets` lists only the voided ones.
@@ -1207,8 +1217,9 @@ await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: the ticke
     `PARTIALLY_APPLIED` needs two or more live tickets in the booking (seed them in `bookings`) and
     does not go with `ALLOW_PARTIAL_CANCEL`, where that error would be a warning: otherwise the
     fake answers a `400` `NOT_SIMULATED` that says why (`SabreGatewayError`), voids nothing and
-    leaves the outcome in the list. `UNPARSEABLE` answers HTML. An empty `200` (`{}`) or
-    one with only warnings cannot be forced, but they give the same class and `reason`.
+    leaves the outcome in the list. `UNPARSEABLE` answers HTML. An empty `200` (`{}`), one with
+    only warnings or an error such as `SYSTEM_SLOW_DOWN` cannot be forced, but they give the same
+    class and `reason`.
 - `fake.calls` records `token`, `createBooking`, `getBooking`, `cancelBooking` and `fulfill`, with
   the locator.
 - **Not simulated**: the itinerary, fares and passengers (Get Booking returns a minimal booking),

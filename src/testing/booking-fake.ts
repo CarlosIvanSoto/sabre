@@ -49,10 +49,10 @@ export type QueueFakeVoidOutcome =
   | 'voided'
   /**
    * Fuerza un incierto. `voided` dice si el void se hizo de verdad; por defecto, sí. `UNPARSEABLE`
-   * responde HTML: un 200 `{}` o uno solo con avisos no se pueden forzar, pero dan la misma clase y
-   * la misma `reason`.
+   * responde HTML: un 200 `{}`, uno solo con avisos o un error como `SYSTEM_SLOW_DOWN` no se pueden
+   * forzar, pero dan la misma clase y la misma `reason`.
    */
-  | { uncertain: 'END_TRANSACTION_PROBLEM' | 'INTERNAL_SERVER_TIMEOUT' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED'; voided?: boolean }
+  | { uncertain: 'END_TRANSACTION_PROBLEM' | 'INTERNAL_SERVER_TIMEOUT' | 'DOWNLINE_SERVICE_ERROR' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED'; voided?: boolean }
   /**
    * Anula el primer boleto vigente, no cancela la reserva y responde un error junto con
    * `voidedTickets`. Necesita dos o más boletos vigentes y no va con
@@ -98,7 +98,7 @@ const FULFILL_REASONS = new Set<string>([
   'ABORTED',
 ]);
 const ISSUES_BY_DEFAULT = new Set(['UNABLE_TO_RETRIEVE_TICKETS', 'INTERNAL_SERVER_TIMEOUT', 'NOT_COMMITTED', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED']);
-const VOID_REASONS = new Set<string>(['END_TRANSACTION_PROBLEM', 'INTERNAL_SERVER_TIMEOUT', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED', 'PARTIALLY_APPLIED']);
+const VOID_REASONS = new Set<string>(['END_TRANSACTION_PROBLEM', 'INTERNAL_SERVER_TIMEOUT', 'DOWNLINE_SERVICE_ERROR', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED', 'PARTIALLY_APPLIED']);
 const DOWNLINE_TEXT: Readonly<Record<QueueFakeDownlineCause, string>> = {
   INVALID_TICKET_STOCK: 'The AirTicketRQ service returned an error: (DesignatePrinterLLSRQ: INVALID TICKET STOCK-0096).',
   COMMISSION_REQUIRED:
@@ -330,6 +330,8 @@ export function createBookingHandler(
             return new Response('<html>sabre-client/testing: cuerpo ilegible forzado</html>', { status: 200 });
           case 'INTERNAL_SERVER_TIMEOUT':
             return json(200, { request: echo, errors: [appError('INTERNAL_SERVER_TIMEOUT', 'The service exceeded its processing time and the request timed out.')] });
+          case 'DOWNLINE_SERVICE_ERROR':
+            return json(200, { request: echo, errors: [appError('DOWNLINE_SERVICE_ERROR', 'sabre-client/testing: error del servicio downline forzado')] });
           case 'END_TRANSACTION_PROBLEM':
             return json(200, { request: echo, voidedTickets, errors: [appError('END_TRANSACTION_PROBLEM', 'Confirmation is pending. Redisplay the booking', 'WARNING')] });
         }

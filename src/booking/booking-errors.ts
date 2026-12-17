@@ -3,6 +3,14 @@
 import { SabreBusinessError, SabreWarning } from '../errors/index.js';
 
 const WARNING = 'WARNING';
+/** Sabre se quedó sin tiempo: la operación «can be potentially partially completed» (Q-155). */
+export const SYSTEM_SLOW_DOWN = 'SYSTEM_SLOW_DOWN';
+const DOWNLINE_SERVICE_ERROR = 'DOWNLINE_SERVICE_ERROR';
+const UNABLE_TO_VOID_TICKET = 'UNABLE_TO_VOID_TICKET';
+/** Sabre dice que no hizo nada, en Cancel Booking y en Void Flight Tickets. */
+const NOTHING_DONE = new Set(['NO_ITEMS_CANCELLED', 'NO_TICKETS_VOIDED']);
+/** Las únicas categorías de validación que nombra la regla. El catálogo trae otras: van como incierto. */
+const VALIDATION = new Set(['BAD_REQUEST', 'RESOURCE_NOT_FOUND']);
 
 /** Elemento de `errors[]` tal cual lo manda Sabre (`Error` del spec; los avisos comparten forma). */
 export interface BookingResponseError {
@@ -67,4 +75,36 @@ export function nonEmpty(value: unknown): value is string {
 
 export function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+/** `NO_ITEMS_CANCELLED` o `NO_TICKETS_VOIDED`, en cualquier categoría. */
+export function isNothingDone(item: BookingResponseError): boolean {
+  return NOTHING_DONE.has(item.type);
+}
+
+/**
+ * Qué significa un 200 **sin `voidedTickets`** de un void (ADR-031, «Qué cuenta como rechazo en el
+ * void», Q-155). Vale para Cancel Booking con `VOID` y para Void Flight Tickets. Es `'rejected'`
+ * (`SabreBusinessError`) solo si no trae `SYSTEM_SLOW_DOWN` y además:
+ *
+ * 1. Sabre dice que no hizo nada (`isNothingDone`), o
+ * 2. todos los errores son de validación (`BAD_REQUEST` o `RESOURCE_NOT_FOUND`), o
+ * 3. es `UNABLE_TO_VOID_TICKET` y se pidió un solo boleto por número (`singleTicket`). Cuenta
+ *    también como aviso, que es como llega con `ALLOW_PARTIAL_CANCEL`.
+ *
+ * Si no, devuelve la `reason` del incierto. `END_TRANSACTION_PROBLEM` e `INTERNAL_SERVER_TIMEOUT`
+ * tienen la suya y van antes: los mira quien llama.
+ * @internal
+ */
+export function voidFailureOutcome(
+  items: readonly BookingResponseError[],
+  { singleTicket = false }: { singleTicket?: boolean } = {},
+): 'rejected' | 'DOWNLINE_SERVICE_ERROR' | 'UNPARSEABLE' {
+  if (items.some((item) => item.type === SYSTEM_SLOW_DOWN)) return 'UNPARSEABLE';
+  if (items.some(isNothingDone)) return 'rejected';
+  const failures = items.filter((item) => !isWarning(item) || item.type === UNABLE_TO_VOID_TICKET);
+  const rejects = (item: BookingResponseError) =>
+    item.type === UNABLE_TO_VOID_TICKET ? singleTicket : typeof item.category === 'string' && VALIDATION.has(item.category.toUpperCase());
+  if (failures.length > 0 && failures.every(rejects)) return 'rejected';
+  return items.some((item) => item.type === DOWNLINE_SERVICE_ERROR) ? 'DOWNLINE_SERVICE_ERROR' : 'UNPARSEABLE';
 }

@@ -2,6 +2,7 @@
 // grabadas en CERT (#231).
 import { describe, expect, it, vi } from 'vitest';
 import { type CancelBookingRequest, Sabre, SabreBusinessError, SabreGatewayError, SabreUncertainOutcomeError } from '../src/index.js';
+import { voidFailureOutcome } from '../src/booking/booking-errors.js';
 import voided from './fixtures/w4.sandbox-void-by-cancel-cancel-void.json';
 import withoutTickets from './fixtures/w4.sandbox-cancel-void-without-tickets.json';
 import { config, json } from './helpers.js';
@@ -183,6 +184,57 @@ describe('booking.cancel con VOID: incierto (ADR-031)', () => {
     expect(thrown).toBeInstanceOf(SabreUncertainOutcomeError);
     expect(thrown).toMatchObject({ reason: 'INTERNAL_SERVER_TIMEOUT', operation: 'booking.cancel', tickets });
     expect(thrown.cause).toMatchObject({ name: 'SabreBusinessError', code });
+  });
+
+  const error = (category: string, type: string, description = 'oops') => ({ category, type, description });
+  const slowDown = error('APPLICATION_ERROR', 'SYSTEM_SLOW_DOWN', 'Operation aborted due to system slow down. VOID operation can be potentially partially completed. Please verify ticket(s) status.');
+
+  it.each([
+    ['NO_ITEMS_CANCELLED', [nothingCancelled], 'NO_ITEMS_CANCELLED'],
+    ['NO_ITEMS_CANCELLED con DOWNLINE_SERVICE_ERROR', [error('APPLICATION_ERROR', 'DOWNLINE_SERVICE_ERROR'), nothingCancelled], 'NO_ITEMS_CANCELLED'],
+    ['NO_TICKETS_VOIDED', [error('APPLICATION_ERROR', 'NO_TICKETS_VOIDED')], 'NO_TICKETS_VOIDED'],
+    ['NO_TICKETS_VOIDED como aviso', [error('WARNING', 'NO_TICKETS_VOIDED')], 'NO_TICKETS_VOIDED'],
+    ['BAD_REQUEST', [error('BAD_REQUEST', 'CANCEL_DATA_MISSING')], 'CANCEL_DATA_MISSING'],
+    ['RESOURCE_NOT_FOUND', [error('RESOURCE_NOT_FOUND', 'BOOKING_NOT_FOUND')], 'BOOKING_NOT_FOUND'],
+    ['RESOURCE_NOT_FOUND con un aviso', [error('RESOURCE_NOT_FOUND', 'TICKET_NOT_FOUND'), error('WARNING', 'CLOSE_SESSION_WARNING')], 'TICKET_NOT_FOUND'],
+  ])('sin voidedTickets, %s es un rechazo: SabreBusinessError (#298, Q-155)', async (_, errors, code) => {
+    const thrown = await rejection(cancel(router([json(200, { errors })]), voidAll));
+    expect(thrown).toBeInstanceOf(SabreBusinessError);
+    expect(thrown).toMatchObject({ code });
+  });
+
+  it.each([
+    ['UNABLE_TO_VOID_TICKET', [unableToVoid], 'UNPARSEABLE', 'UNABLE_TO_VOID_TICKET'],
+    ['UNABLE_TO_CANCEL', [error('CANCELLATION_ERROR', 'UNABLE_TO_CANCEL')], 'UNPARSEABLE', 'UNABLE_TO_CANCEL'],
+    ['INTERNAL_PROCESSING_TIMEOUT', [error('APPLICATION_ERROR', 'INTERNAL_PROCESSING_TIMEOUT')], 'UNPARSEABLE', 'INTERNAL_PROCESSING_TIMEOUT'],
+    ['DOWNLINE_SERVICE_ERROR', [error('APPLICATION_ERROR', 'DOWNLINE_SERVICE_ERROR')], 'DOWNLINE_SERVICE_ERROR', 'DOWNLINE_SERVICE_ERROR'],
+    ['uno de validación con otro que no lo es', [error('BAD_REQUEST', 'CANCEL_DATA_MISSING'), unableToVoid], 'UNPARSEABLE', 'CANCEL_DATA_MISSING'],
+    ['una categoría que la regla no nombra', [error('INVALID_DATA', 'SEGMENT_NOT_FOUND')], 'UNPARSEABLE', 'SEGMENT_NOT_FOUND'],
+    ['SYSTEM_SLOW_DOWN', [slowDown], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
+    ['SYSTEM_SLOW_DOWN sin «partially completed»', [{ ...slowDown, description: 'Operation aborted due to system slow down.' }], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
+    ['SYSTEM_SLOW_DOWN como aviso', [{ ...slowDown, category: 'WARNING' }], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
+    ['SYSTEM_SLOW_DOWN con NO_ITEMS_CANCELLED', [nothingCancelled, slowDown], 'UNPARSEABLE', 'NO_ITEMS_CANCELLED'],
+    ['SYSTEM_SLOW_DOWN con uno de validación', [error('BAD_REQUEST', 'CANCEL_DATA_MISSING'), slowDown], 'UNPARSEABLE', 'CANCEL_DATA_MISSING'],
+  ])('sin voidedTickets, %s es incierto, con el SabreBusinessError en cause (#298, Q-155)', async (_, errors, reason, code) => {
+    const thrown = (await rejection(cancel(router([json(200, { errors })]), voidAll))) as SabreUncertainOutcomeError;
+    expect(thrown).toBeInstanceOf(SabreUncertainOutcomeError);
+    expect(thrown).toMatchObject({ reason, operation: 'booking.cancel', confirmationId: 'ABCDEF', tickets: [] });
+    expect(thrown.cause).toBeInstanceOf(SabreBusinessError);
+    expect(thrown.cause).toMatchObject({ code });
+  });
+
+  it.each(['APPLICATION_ERROR', 'WARNING'])('SYSTEM_SLOW_DOWN (%s) con voidedTickets da PARTIALLY_APPLIED, nunca éxito (#298, Q-155)', async (category) => {
+    const body = { voidedTickets: ['0060000000001'], errors: [{ ...slowDown, category }] };
+    await expect(cancel(router([json(200, body)]), voidAll)).rejects.toMatchObject({ reason: 'PARTIALLY_APPLIED', tickets: [{ number: '0060000000001' }] });
+  });
+
+  it('UNABLE_TO_VOID_TICKET solo es rechazo si se pidió un solo boleto por número, sea error o aviso (Q-155)', () => {
+    for (const category of ['CANCELLATION_ERROR', 'WARNING']) {
+      const items = [{ ...unableToVoid, category }];
+      expect(voidFailureOutcome(items, { singleTicket: true })).toBe('rejected');
+      expect(voidFailureOutcome(items)).toBe('UNPARSEABLE');
+    }
+    expect(voidFailureOutcome([unableToVoid, slowDown], { singleTicket: true })).toBe('UNPARSEABLE');
   });
 
   it('sin VOID no cambia: un 200 sin boletos es éxito, y INTERNAL_SERVER_TIMEOUT es SabreBusinessError (#298)', async () => {

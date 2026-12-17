@@ -64,8 +64,24 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     in `tickets`. Before, it threw `SabreBusinessError`, which is now in `cause`.
   - `INTERNAL_SERVER_TIMEOUT`, alone or with another error: that same `reason`. Before, it threw
     `SabreBusinessError`, which is now in `cause`.
+  - Any other error without `voidedTickets`, unless it is a rejection:
+    `reason: 'DOWNLINE_SERVICE_ERROR'` for that error and `'UNPARSEABLE'` for the rest, such as
+    `UNABLE_TO_VOID_TICKET` alone or `UNABLE_TO_CANCEL`. Before, it threw `SabreBusinessError`,
+    which is now in `cause`. **If you catch `SabreBusinessError` around a void, catch
+    `SabreUncertainOutcomeError` too.**
+  - `SYSTEM_SLOW_DOWN`, always, even with `NO_ITEMS_CANCELLED` or as a warning: Sabre says the
+    operation may be partially completed. `reason: 'UNPARSEABLE'`, or `'PARTIALLY_APPLIED'` with
+    `voidedTickets`.
 
-  `VOID` on a booking without tickets still throws `SabreBusinessError` (`NO_ITEMS_CANCELLED`).
+  Without `voidedTickets`, it is a rejection (`SabreBusinessError`) only if Sabre says it did
+  nothing (`NO_ITEMS_CANCELLED`, as with `VOID` on a booking without tickets, or
+  `NO_TICKETS_VOIDED`) or if every error has category `BAD_REQUEST` or `RESOURCE_NOT_FOUND`.
+- **Behavior change** in `tickets.fulfill` and `booking.cancel` with `VOID`: if the token request
+  fails with a `5xx` or a network error and the issuance or the void was never sent, the original
+  error is thrown (`SabreGatewayError`). Before, it came out as `SabreUncertainOutcomeError`
+  (`GATEWAY_5XX` or `TRANSPORT`), although nothing had been issued or voided. If the request had
+  already been sent (a `401`, then a `5xx` or a network error when renewing the token), it is still
+  uncertain. (#298)
 - **Behavior change** in `tickets.fulfill` and `booking.cancel` with `VOID`: any HTTP status
   `>= 500` gives `reason: 'GATEWAY_5XX'`. Before, only `500`, `502`, `503` and `504` did, and
   others, such as a proxy's `520` or `524`, threw `SabreGatewayError`, which is now in `cause`.
@@ -77,17 +93,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   validation. A `TimeoutError` that does not come from your `signal` is another. An abort still
   gives `ABORTED`, and an error in the read before the update is still thrown as is: nothing was
   written. (#298)
-- `sabre-client/testing`: `ticketing.void` also forces `INTERNAL_SERVER_TIMEOUT` and
-  `PARTIALLY_APPLIED`. The latter needs two or more live tickets and does not go with
-  `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`: otherwise the fake answers a `400`
-  `NOT_SIMULATED` that says why (`SabreGatewayError`), voids nothing and leaves the outcome in the
-  list. (#298)
+- `sabre-client/testing`: `ticketing.void` also forces `INTERNAL_SERVER_TIMEOUT`,
+  `DOWNLINE_SERVICE_ERROR` and `PARTIALLY_APPLIED`. The last one needs two or more live tickets and
+  does not go with `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`: otherwise the fake answers a
+  `400` `NOT_SIMULATED` that says why (`SabreGatewayError`), voids nothing and leaves the outcome
+  in the list. (#298)
 
 Apart from that abort with a foreign `401`, reads and `booking.cancel` without `VOID` do not
 change. Neither do the `SabreError`s that mean a rejection (`400`, `401`, `403`, `429`, business
 errors), except the `SabreBusinessError`s of a void listed above, which are now in the `cause` of
-an uncertain error: those that come with `END_TRANSACTION_PROBLEM`, `INTERNAL_SERVER_TIMEOUT` or
-`voidedTickets`, and those without `type` or `category`.
+an uncertain error: all but those that say nothing was done and the validation ones.
 
 ### Documentation
 

@@ -166,7 +166,7 @@ describe('tickets.fulfill: desenlaces forzados', () => {
 });
 
 describe('booking.cancel con VOID: desenlaces forzados', () => {
-  it.each(['END_TRANSACTION_PROBLEM', 'INTERNAL_SERVER_TIMEOUT', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED'] as const)('%s lanza incierto, y por defecto el void se hizo', async (reason) => {
+  it.each(['END_TRANSACTION_PROBLEM', 'INTERNAL_SERVER_TIMEOUT', 'DOWNLINE_SERVICE_ERROR', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED'] as const)('%s lanza incierto, y por defecto el void se hizo', async (reason) => {
     const { sabre } = client({ bookings: { ABCDEF: { tickets: [{ number: '0010000000001' }] } }, ticketing: { void: [{ uncertain: reason }] } });
     const thrown = await rejection(sabre.booking.cancel(voidAll('ABCDEF')));
 

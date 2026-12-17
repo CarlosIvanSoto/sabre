@@ -356,7 +356,8 @@ Hay cuatro desenlaces:
   `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, un fallo de red, un `5xx`, un cuerpo ilegible o
   cortado, y un abort con el request ya mandado (`ABORTED`, con el motivo del `signal` en `cause`:
   el `AbortError`, el `TimeoutError` de `AbortSignal.timeout(ms)` o uno propio). Un abort antes de
-  mandarlo se propaga tal cual.
+  mandarlo se propaga tal cual, igual que un `5xx` o un fallo de red al pedir el token si el fulfill
+  nunca se mandó: no se emitió nada.
 - Con `reason: 'NOT_COMMITTED'`, `tickets` trae los boletos que Sabre devolvió con
   `isCommitted: false`. **Esos boletos existen**, aunque el PNR todavía no los muestre: no vuelvas
   a emitir.
@@ -405,7 +406,16 @@ result.voidedTickets; // ['0060000000001']
     de Sabre, va en `cause` como `SabreBusinessError`;
   - un error junto con `voidedTickets`: `PARTIALLY_APPLIED`. **Los boletos de `tickets` están
     anulados**, y el error va en `cause`;
-  - sin `voidedTickets` ni un error reconocible, aunque traiga avisos: `UNPARSEABLE`.
+  - sin `voidedTickets` y con cualquier cosa que no sea un rechazo (punto siguiente):
+    `DOWNLINE_SERVICE_ERROR` con su propia `reason`, y el resto `UNPARSEABLE`, con el error de Sabre
+    en `cause` si lo hay. Aquí entran `UNABLE_TO_VOID_TICKET` solo (otros boletos de la reserva
+    pudieron quedar anulados), un `200` vacío y uno solo con avisos.
+- Sin `voidedTickets`, un `200` es un rechazo (`SabreBusinessError`, no se anuló nada) solo si Sabre
+  dice que no hizo nada (`NO_ITEMS_CANCELLED`, `NO_TICKETS_VOIDED`) o si todos los errores son de
+  categoría `BAD_REQUEST` o `RESOURCE_NOT_FOUND`. `SYSTEM_SLOW_DOWN` es incierto **siempre**,
+  también con `NO_ITEMS_CANCELLED`: Sabre dice que la operación pudo completarse en parte.
+- Si falla la petición del token y el void nunca se mandó, sale el error original (por ejemplo,
+  `SabreGatewayError`), no un incierto. Lo mismo vale para `tickets.fulfill`.
 - **Con `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, revisa `warnings` aunque no lance.**
   `voidedTickets` junto con un aviso `UNABLE_TO_VOID_TICKET` se devuelve como éxito, y puede haber
   boletos todavía vigentes: `voidedTickets` solo trae los anulados.
@@ -1207,7 +1217,8 @@ await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: el boleto
     `bookings`) y no va con `ALLOW_PARTIAL_CANCEL`, donde ese error sería un aviso: si no se cumple,
     el fake responde un `400` `NOT_SIMULATED` que lo explica (`SabreGatewayError`), no anula nada y
     deja el desenlace en la lista. `UNPARSEABLE` responde HTML. Un `200` vacío
-    (`{}`) o uno solo con avisos no se pueden forzar, pero dan la misma clase y la misma `reason`.
+    (`{}`), uno solo con avisos o un error como `SYSTEM_SLOW_DOWN` no se pueden forzar, pero dan la
+    misma clase y la misma `reason`.
 - `fake.calls` registra `token`, `createBooking`, `getBooking`, `cancelBooking` y `fulfill`, con el
   localizador.
 - **No se simula**: el itinerario, las tarifas ni los pasajeros (Get Booking devuelve una reserva

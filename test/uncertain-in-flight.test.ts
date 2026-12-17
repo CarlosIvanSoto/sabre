@@ -74,10 +74,11 @@ interface CallOptions {
   signal?: AbortSignal;
   onRawRequest?: () => void;
 }
+// Sin reintentos: el token sí los tiene, y solo harían más lentos los tests en los que falla.
 const fulfill = (fetch: typeof globalThis.fetch, options: CallOptions = {}) =>
-  new Sabre(config({ fetch })).tickets.fulfill({ confirmationId: 'ABCDEF', fulfillments: [{}] }, options);
+  new Sabre(config({ fetch, retry: { maxRetries: 0 } })).tickets.fulfill({ confirmationId: 'ABCDEF', fulfillments: [{}] }, options);
 const cancelVoid = (fetch: typeof globalThis.fetch, options: CallOptions = {}) =>
-  new Sabre(config({ fetch })).booking.cancel({ confirmationId: 'ABCDEF', cancelAll: true, flightTicketOperation: 'VOID' }, options);
+  new Sabre(config({ fetch, retry: { maxRetries: 0 } })).booking.cancel({ confirmationId: 'ABCDEF', cancelAll: true, flightTicketOperation: 'VOID' }, options);
 const cancelPlain = (fetch: typeof globalThis.fetch, options: CallOptions = {}) =>
   new Sabre(config({ fetch })).booking.cancel({ confirmationId: 'ABCDEF', cancelAll: true }, options);
 
@@ -189,6 +190,34 @@ describe.each([
     expect(state).toEqual({ sent: 0, tokens: 1 });
   });
 
+  it.each([[401], [500], [503], [520]])('si el token falla con %i y el request nunca se mandó, sale el error original (#298, Q-156)', async (status) => {
+    const { fetch, state } = network([], () => json(status, { error: 'ERR' }));
+    const thrown = await rejection(call(fetch));
+
+    expect(thrown).toBeInstanceOf(SabreError);
+    expect(thrown).not.toBeInstanceOf(SabreUncertainOutcomeError);
+    expect(thrown).toMatchObject({ status });
+    expect(state.sent).toBe(0);
+  });
+
+  it('si la red falla al pedir el token, sale el SabreGatewayError original (#298, Q-156)', async () => {
+    const { fetch, state } = network([], () => {
+      throw new TypeError('fetch failed');
+    });
+    const thrown = await rejection(call(fetch));
+
+    expect(thrown).toBeInstanceOf(SabreGatewayError);
+    expect(state.sent).toBe(0);
+  });
+
+  it.each([[503], [520]])('con el request ya mandado, un 401 y un %i al renovar el token siguen dando incierto (#298, Q-156)', async (status) => {
+    const { fetch, state } = network([() => json(401, {})], secondTokenFails(status));
+    const thrown = await rejection(call(fetch));
+
+    expect(thrown).toMatchObject({ name: 'SabreUncertainOutcomeError', reason: 'GATEWAY_5XX', operation });
+    expect(state.sent).toBe(1);
+  });
+
   it('un abort mientras se pide el token sale tal cual, y no se manda nada', async () => {
     const controller = new AbortController();
     const reason = new Error('deadline');
@@ -215,7 +244,7 @@ describe.each([
   });
 
   it('un error de negocio sigue saliendo como SabreBusinessError', async () => {
-    const { fetch } = network([() => json(200, { errors: [{ category: 'APPLICATION_ERROR', type: 'BOOKING_NOT_FOUND' }] })]);
+    const { fetch } = network([() => json(200, { errors: [{ category: 'RESOURCE_NOT_FOUND', type: 'BOOKING_NOT_FOUND' }] })]);
     const thrown = await rejection(call(fetch, { signal: new AbortController().signal }));
 
     expect(thrown).toBeInstanceOf(SabreBusinessError);

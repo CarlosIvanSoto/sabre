@@ -406,6 +406,9 @@ result.voidedTickets; // ['0060000000001']
   - un error junto con `voidedTickets`: `PARTIALLY_APPLIED`. **Los boletos de `tickets` están
     anulados**, y el error va en `cause`;
   - sin `voidedTickets` ni un error reconocible, aunque traiga avisos: `UNPARSEABLE`.
+- **Con `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, revisa `warnings` aunque no lance.**
+  `voidedTickets` junto con un aviso `UNABLE_TO_VOID_TICKET` se devuelve como éxito, y puede haber
+  boletos todavía vigentes: `voidedTickets` solo trae los anulados.
 - **`SabreUncertainOutcomeError` solo sale con `flightTicketOperation: 'VOID'`.** Un cancel sin
   `VOID` sigue como antes: `END_TRANSACTION_PROBLEM` llega como `SabreWarning` en `warnings`, un
   `5xx` o un fallo de red lanzan `SabreGatewayError`, y un abort lanza el `AbortError` tal cual,
@@ -1200,6 +1203,11 @@ await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: el boleto
   - `{ error, description? }`, para cualquier otro error de Fulfill, como `PRICE_MISMATCH`;
   - para el void, `'voided'`, `{ uncertain, voided? }` o `{ uncertain: 'PARTIALLY_APPLIED' }`, que
     anula el primer boleto vigente, conserva la reserva y responde con un error.
+    `PARTIALLY_APPLIED` necesita dos o más boletos vigentes en la reserva (siémbralos en
+    `bookings`) y no va con `ALLOW_PARTIAL_CANCEL`, donde ese error sería un aviso: si no se cumple,
+    el fake responde un `400` que lo explica (`SabreGatewayError`) y no anula nada. `UNPARSEABLE`
+    responde HTML. Un `200` vacío (`{}`) o uno solo con avisos no se pueden forzar, pero dan la
+    misma clase y la misma `reason`.
 - `fake.calls` registra `token`, `createBooking`, `getBooking`, `cancelBooking` y `fulfill`, con el
   localizador.
 - **No se simula**: el itinerario, las tarifas ni los pasajeros (Get Booking devuelve una reserva

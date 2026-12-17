@@ -195,6 +195,23 @@ describe('booking.cancel con VOID: PARTIALLY_APPLIED forzado (#298)', () => {
     expect(booking.flightTickets?.map((ticket) => ticket.ticketStatusCode)).toEqual(['TV', 'TE']);
     expect(booking.flights).toHaveLength(1);
   });
+
+  it.each([
+    ['un solo boleto', [{ number: '0010000000001' }], {}, 'dos o más boletos vigentes', ['TE']],
+    ['dos boletos, uno ya anulado', [{ number: '0010000000001', ticketStatusCode: 'TV' }, { number: '0010000000002' }], {}, 'dos o más boletos vigentes', ['TV', 'TE']],
+    ['ALLOW_PARTIAL_CANCEL', [{ number: '0010000000001' }, { number: '0010000000002' }], { errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL' }, 'ALLOW_PARTIAL_CANCEL', ['TE', 'TE']],
+  ] as const)('con %s, rechaza con un mensaje claro y no anula nada', async (_case, tickets, extra, message, statuses) => {
+    const { sabre } = client({ bookings: { ABCDEF: { tickets } }, ticketing: { void: [{ uncertain: 'PARTIALLY_APPLIED' }] } });
+    const thrown = (await rejection(sabre.booking.cancel({ ...voidAll('ABCDEF'), ...extra }))) as Error;
+
+    // No es un incierto: se confundiría con un desenlace forzado.
+    expect(thrown).toMatchObject({ name: 'SabreGatewayError', status: 400, retryable: false });
+    expect(thrown.message).toContain('sabre-client/testing: PARTIALLY_APPLIED');
+    expect(thrown.message).toContain(message);
+    const booking = await sabre.booking.get({ confirmationId: 'ABCDEF' });
+    expect(booking.flightTickets?.map((ticket) => ticket.ticketStatusCode)).toEqual(statuses);
+    expect(booking.flights).toHaveLength(1);
+  });
 });
 
 describe('siembra inválida', () => {

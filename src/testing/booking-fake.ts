@@ -47,9 +47,18 @@ export type QueueFakeFulfillOutcome =
 /** El desenlace del siguiente `booking.cancel` con `VOID`. */
 export type QueueFakeVoidOutcome =
   | 'voided'
-  /** Fuerza un incierto. `voided` dice si el void se hizo de verdad; por defecto, sí. */
+  /**
+   * Fuerza un incierto. `voided` dice si el void se hizo de verdad; por defecto, sí. `UNPARSEABLE`
+   * responde HTML: un 200 `{}` o uno solo con avisos no se pueden forzar, pero dan la misma clase y
+   * la misma `reason`.
+   */
   | { uncertain: 'END_TRANSACTION_PROBLEM' | 'INTERNAL_SERVER_TIMEOUT' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED'; voided?: boolean }
-  /** Anula el primer boleto vigente, no cancela la reserva y responde un error junto con `voidedTickets`. */
+  /**
+   * Anula el primer boleto vigente, no cancela la reserva y responde un error junto con
+   * `voidedTickets`. Necesita dos o más boletos vigentes y no va con
+   * `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, con la que ese error sería un aviso: si no se
+   * cumple, el fake responde un 400 que lo explica (`SabreGatewayError`) y no anula nada.
+   */
   | { uncertain: 'PARTIALLY_APPLIED' };
 
 /** Desenlaces forzados, en orden: cada llamada consume el primero que quede. */
@@ -111,6 +120,11 @@ function fail(message: string): never {
 }
 
 const json = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+/**
+ * Un desenlace que no aplica a este request. Es un 400 y no un `fail()`: lo que lanza `fetch` sale como
+ * fallo de red, y con `VOID` eso es un incierto `TRANSPORT`, igual que un desenlace forzado.
+ */
+const misuse = (message: string): Response => json(400, { errors: [{ type: 'INVALID_FAKE_OUTCOME', description: `sabre-client/testing: ${message}` }] });
 const appError = (type: string, description: string, category = 'APPLICATION_ERROR') => ({ category, type, description });
 
 function toTicket(value: unknown, label: string, today: string): Ticket {
@@ -288,6 +302,12 @@ export function createBookingHandler(
       }
       const outcome = voidQueue.shift() ?? 'voided';
       if (outcome !== 'voided' && outcome.uncertain === 'PARTIALLY_APPLIED') {
+        if (request.errorHandlingPolicy === 'ALLOW_PARTIAL_CANCEL') {
+          return misuse("PARTIALLY_APPLIED no aplica con errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL', porque ahí UNABLE_TO_VOID_TICKET es un aviso; usa HALT_ON_ERROR");
+        }
+        if (live.length < 2) {
+          return misuse(`PARTIALLY_APPLIED necesita dos o más boletos vigentes en la reserva, y ${locator} tiene ${live.length}; siémbralos en bookings`);
+        }
         live[0]!.ticketStatusCode = 'TV';
         return json(200, {
           request: echo,

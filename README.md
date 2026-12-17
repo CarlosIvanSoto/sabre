@@ -406,6 +406,9 @@ result.voidedTickets; // ['0060000000001']
   - an error together with `voidedTickets`: `PARTIALLY_APPLIED`. **The tickets in `tickets` are
     voided**, and the error is in `cause`;
   - no `voidedTickets` and no recognizable error, even with warnings: `UNPARSEABLE`.
+- **With `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, check `warnings` even if it does not
+  throw.** `voidedTickets` together with an `UNABLE_TO_VOID_TICKET` warning is returned as a
+  success, and some tickets may still be live: `voidedTickets` lists only the voided ones.
 - **`SabreUncertainOutcomeError` only comes with `flightTicketOperation: 'VOID'`.** A cancel without
   `VOID` behaves as before: `END_TRANSACTION_PROBLEM` arrives as a `SabreWarning` in `warnings`, a
   `5xx` or a network failure throws `SabreGatewayError`, and an abort throws the `AbortError` as
@@ -1201,6 +1204,11 @@ await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: the ticke
   - `{ error, description? }` for any other Fulfill error, such as `PRICE_MISMATCH`;
   - for the void, `'voided'`, `{ uncertain, voided? }` or `{ uncertain: 'PARTIALLY_APPLIED' }`,
     which voids the first live ticket, keeps the booking and answers with an error.
+    `PARTIALLY_APPLIED` needs two or more live tickets in the booking (seed them in `bookings`) and
+    does not go with `ALLOW_PARTIAL_CANCEL`, where that error would be a warning: otherwise the
+    fake answers a `400` that says why (`SabreGatewayError`) and voids nothing. `UNPARSEABLE`
+    answers HTML. An empty `200` (`{}`) or one with only warnings cannot be forced, but they give
+    the same class and `reason`.
 - `fake.calls` records `token`, `createBooking`, `getBooking`, `cancelBooking` and `fulfill`, with
   the locator.
 - **Not simulated**: the itinerary, fares and passengers (Get Booking returns a minimal booking),

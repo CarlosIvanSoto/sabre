@@ -57,7 +57,8 @@ export type QueueFakeVoidOutcome =
    * Anula el primer boleto vigente, no cancela la reserva y responde un error junto con
    * `voidedTickets`. Necesita dos o más boletos vigentes y no va con
    * `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, con la que ese error sería un aviso: si no se
-   * cumple, el fake responde un 400 que lo explica (`SabreGatewayError`) y no anula nada.
+   * cumple, el fake responde un 400 `NOT_SIMULATED` que lo explica (`SabreGatewayError`), no anula
+   * nada y deja el desenlace en la lista.
    */
   | { uncertain: 'PARTIALLY_APPLIED' };
 
@@ -120,11 +121,6 @@ function fail(message: string): never {
 }
 
 const json = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-/**
- * Un desenlace que no aplica a este request. Es un 400 y no un `fail()`: lo que lanza `fetch` sale como
- * fallo de red, y con `VOID` eso es un incierto `TRANSPORT`, igual que un desenlace forzado.
- */
-const misuse = (message: string): Response => json(400, { errors: [{ type: 'INVALID_FAKE_OUTCOME', description: `sabre-client/testing: ${message}` }] });
 const appError = (type: string, description: string, category = 'APPLICATION_ERROR') => ({ category, type, description });
 
 function toTicket(value: unknown, label: string, today: string): Ticket {
@@ -300,14 +296,15 @@ export function createBookingHandler(
           ],
         });
       }
+      const next = voidQueue[0];
+      const partial = request.errorHandlingPolicy === 'ALLOW_PARTIAL_CANCEL';
+      if (next !== undefined && next !== 'voided' && next.uncertain === 'PARTIALLY_APPLIED' && (partial || live.length < 2)) {
+        // Un 400, y no un `throw` dentro de `fetch`: el SDK lo tomaría por un fallo de red incierto.
+        const reason = partial ? 'no se combina con ALLOW_PARTIAL_CANCEL' : 'necesita al menos dos boletos que anular';
+        return json(400, { errors: [{ code: 'NOT_SIMULATED', description: `sabre-client/testing: ticketing.void PARTIALLY_APPLIED ${reason}` }] });
+      }
       const outcome = voidQueue.shift() ?? 'voided';
       if (outcome !== 'voided' && outcome.uncertain === 'PARTIALLY_APPLIED') {
-        if (request.errorHandlingPolicy === 'ALLOW_PARTIAL_CANCEL') {
-          return misuse("PARTIALLY_APPLIED no aplica con errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL', porque ahí UNABLE_TO_VOID_TICKET es un aviso; usa HALT_ON_ERROR");
-        }
-        if (live.length < 2) {
-          return misuse(`PARTIALLY_APPLIED necesita dos o más boletos vigentes en la reserva, y ${locator} tiene ${live.length}; siémbralos en bookings`);
-        }
         live[0]!.ticketStatusCode = 'TV';
         return json(200, {
           request: echo,

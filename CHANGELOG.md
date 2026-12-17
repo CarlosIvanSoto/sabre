@@ -79,8 +79,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   written. (#298)
 - `sabre-client/testing`: `ticketing.void` also forces `INTERNAL_SERVER_TIMEOUT` and
   `PARTIALLY_APPLIED`. The latter needs two or more live tickets and does not go with
-  `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`: otherwise the fake answers a `400` that says why
-  (`SabreGatewayError`) and voids nothing. (#298)
+  `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`: otherwise the fake answers a `400`
+  `NOT_SIMULATED` that says why (`SabreGatewayError`), voids nothing and leaves the outcome in the
+  list. (#298)
 
 Apart from that abort with a foreign `401`, reads and `booking.cancel` without `VOID` do not
 change. Neither do the `SabreError`s that mean a rejection (`400`, `401`, `403`, `429`, business

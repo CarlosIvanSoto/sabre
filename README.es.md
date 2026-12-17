@@ -1205,8 +1205,8 @@ await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: el boleto
     anula el primer boleto vigente, conserva la reserva y responde con un error.
     `PARTIALLY_APPLIED` necesita dos o más boletos vigentes en la reserva (siémbralos en
     `bookings`) y no va con `ALLOW_PARTIAL_CANCEL`, donde ese error sería un aviso: si no se cumple,
-    el fake responde un `400` que lo explica (`SabreGatewayError`) y no anula nada. `UNPARSEABLE`
-    responde HTML. Un `200` vacío (`{}`) o uno solo con avisos no se pueden forzar, pero dan la
+    el fake responde un `400` `NOT_SIMULATED` que lo explica (`SabreGatewayError`), no anula nada y
+    deja el desenlace en la lista. `UNPARSEABLE` responde HTML. Un `200` vacío (`{}`) o uno solo con avisos no se pueden forzar, pero dan la
     misma clase y la misma `reason`.
 - `fake.calls` registra `token`, `createBooking`, `getBooking`, `cancelBooking` y `fulfill`, con el
   localizador.

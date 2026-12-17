@@ -14,7 +14,9 @@ import {
   createRecordingFetch,
   describePlan,
   maskForConsole,
+  MAX_CREATE_ATTEMPTS,
   parsePending,
+  pickOptions,
   resolvePlan,
   runCleanup,
   runTickets,
@@ -87,7 +89,7 @@ function setup(variant: string, options: QueueFakeOptions = {}, wrap: (inner: ty
     archived: () => archived,
     exchanges: recorder.exchanges,
     operations: () => fake.calls.map((call) => call.command).filter((command) => command !== 'token' && command !== 'getBooking'),
-    run: () => runTickets({ ...common, plan, createRequest: buildCreateRequest(plan, FLIGHTS) } as any),
+    run: (extra: object = {}) => runTickets({ ...common, plan, createRequest: buildCreateRequest(plan, FLIGHTS), ...extra } as any),
     cleanup: (state: State, close = false) => runCleanup({ ...common, state: structuredClone(state), close } as any),
   };
 }
@@ -129,6 +131,15 @@ describe('candados', () => {
     expect(resolvePlan({ ...env, SABRE_TICKETS_VOID: 'toString' }).error).toMatch(/tickets, cancel, partial/);
     expect(resolvePlan({ ...env, SABRE_TICKETS_PRINTER_PROFILE: '0' }).error).toMatch(/1 a 99/);
     expect(resolvePlan({ ...env, SABRE_TICKETS_COMMISSION_PERCENT: '5' }).error).toMatch(/0\.00/);
+    expect(resolvePlan({ ...env, SABRE_BOOKING_CARRIER: 'delta' }).error).toMatch(/SABRE_BOOKING_CARRIER/);
+    expect(resolvePlan({ ...env, SABRE_BOOKING_CARRIER: 'DL' })).toMatchObject({ carrier: 'DL' });
+    expect(resolvePlan(env)).toMatchObject({ carrier: undefined });
+  });
+
+  it('el plan dice la aerolínea y cuántos Create intenta', () => {
+    const text = describePlan(resolvePlan({ ...env, SABRE_BOOKING_CARRIER: 'DL' })).join('\n');
+    expect(text).toMatch(/solo vuelos DL/);
+    expect(text).toMatch(/hasta 3 intentos de Create/);
   });
 
   it('el plan dice cuántos boletos emite', () => {
@@ -432,6 +443,79 @@ describe('recorrido', () => {
     expect(t.operations()).toEqual(['createBooking']);
   });
 
+  describe('vuelo que no opera ese día', () => {
+    const SCHEDULE = 'UNABLE_TO_BOOK_FLIGHTS_CHECK_SCHEDULE';
+    /** Create rechaza con SCHEDULE las primeras `times` veces; luego va al fake. */
+    const scheduleFails = (times: number) => {
+      let failed = 0;
+      return (inner: typeof fetch): typeof fetch => async (input, init) => {
+        if (String(input).endsWith('createBooking') && failed < times) {
+          failed += 1;
+          return Response.json({ errors: [{ category: 'BAD_REQUEST', type: SCHEDULE, description: 'The flight does not operate on the given departure date' }] });
+        }
+        return inner(input, init);
+      };
+    };
+    const retries = () => {
+      const asked: number[] = [];
+      const nextCreateRequest = async () => {
+        asked.push(asked.length + 2);
+        return buildCreateRequest(resolvePlan(env) as any, { flights: [{ flightNumber: 1000 + asked.length, airlineCode: 'DL' }] });
+      };
+      return { asked, nextCreateRequest };
+    };
+    const creates = (t: ReturnType<typeof setup>) => t.exchanges.filter((e) => e.operation === 'createBooking');
+
+    it('prueba la siguiente opción de BFM y sigue con la que reserva', async () => {
+      const t = setup('cancel', {}, scheduleFails(2));
+      const { asked, nextCreateRequest } = retries();
+      await expect(t.run({ nextCreateRequest })).resolves.toEqual({ ok: true, clean: true });
+      expect(asked).toEqual([2, 3]);
+      expect(creates(t).map((e) => e.request.flightDetails.flights[0].flightNumber)).toEqual([948, 1001, 1002]);
+      expect(t.steps.filter(({ name }) => name.startsWith('create')).map(({ name, value }) => [name, value.ok])).toEqual([
+        ['create', false],
+        ['create-2', false],
+        ['create-3', true],
+      ]);
+      expect(t.operations()).toEqual(['createBooking', 'fulfill', 'cancelBooking']);
+      expect(t.file()).toBeUndefined();
+    });
+
+    it(`con ${MAX_CREATE_ATTEMPTS} rechazos se detiene sin dejar nada`, async () => {
+      const t = setup('cancel', {}, scheduleFails(9));
+      const { asked, nextCreateRequest } = retries();
+      await expect(t.run({ nextCreateRequest })).resolves.toEqual({ ok: false, clean: true });
+      expect(creates(t)).toHaveLength(MAX_CREATE_ATTEMPTS);
+      expect(asked).toEqual([2, 3]);
+      expect(t.operations()).toEqual([]);
+      expect(t.file()).toBeUndefined();
+    });
+
+    it('sin más opciones, o si Revalidate falla, se detiene sin dejar nada', async () => {
+      const none = setup('cancel', {}, scheduleFails(9));
+      await expect(none.run({ nextCreateRequest: async () => undefined })).resolves.toEqual({ ok: false, clean: true });
+      expect(creates(none)).toHaveLength(1);
+      expect(none.steps.at(-1)).toMatchObject({ name: 'sin-opciones' });
+      const broken = setup('cancel', {}, scheduleFails(9));
+      const failing = async () => {
+        throw new Error('Revalidate no devolvió el itinerario');
+      };
+      await expect(broken.run({ nextCreateRequest: failing })).resolves.toEqual({ ok: false, clean: true });
+      expect(creates(broken)).toHaveLength(1);
+      expect(broken.steps.at(-1)).toMatchObject({ name: 'error', value: { message: 'Revalidate no devolvió el itinerario' } });
+    });
+
+    it('cualquier otro error de Create sigue como antes: no reintenta', async () => {
+      const t = setup('cancel', {}, createFails('INVALID_VALUE', 'BAD_REQUEST'));
+      const { asked, nextCreateRequest } = retries();
+      await expect(t.run({ nextCreateRequest })).resolves.toEqual({ ok: false, clean: true });
+      expect(asked).toEqual([]);
+      const halfway = setup('cancel', {}, createFails('INTERNAL_SERVER_TIMEOUT'));
+      await expect(halfway.run(retries())).resolves.toEqual({ ok: false, clean: false });
+      expect(creates(halfway)).toHaveLength(1);
+    });
+  });
+
   it('un corte de red en Create avisa que pudo quedar una reserva', async () => {
     const t = setup('tickets', {}, (inner) => async (input, init) => {
       if (String(input).endsWith('createBooking')) throw new TypeError('fetch failed');
@@ -439,6 +523,24 @@ describe('recorrido', () => {
     });
     await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
     expect(t.steps.at(-1)).toMatchObject({ name: 'aviso' });
+  });
+});
+
+describe('opciones de BFM', () => {
+  const schedule = (marketing: string) => ({ carrier: { marketing, marketingFlightNumber: 1 } });
+  const itinerary = (id: number, ...carriers: string[]) => ({ id, legs: [{ schedules: carriers.map(schedule) }] });
+  const found = { itineraryGroups: [{ itineraries: [itinerary(1, 'AA'), itinerary(2, 'DL')] }, { itineraries: [itinerary(3, 'DL', 'AA'), itinerary(4, 'DL', 'DL')] }] };
+  const ids = (options: Array<{ itinerary: { id: number } }>) => options.map((option) => option.itinerary.id);
+
+  it('sin aerolínea, todas en el orden de BFM, con su grupo', () => {
+    const options = pickOptions(found as any);
+    expect(ids(options)).toEqual([1, 2, 3, 4]);
+    expect(options[2]!.group).toBe(found.itineraryGroups[1]);
+  });
+
+  it('con aerolínea, solo las que vende ella en todos los vuelos', () => {
+    expect(ids(pickOptions(found as any, 'DL'))).toEqual([2, 4]);
+    expect(pickOptions(found as any, 'UA')).toEqual([]);
   });
 });
 

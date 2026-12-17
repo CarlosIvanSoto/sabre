@@ -17,6 +17,13 @@
 //
 // Otras variables: SABRE_TICKETS_PRINTER_PROFILE (1), SABRE_TICKETS_COMMISSION_PERCENT (0.00),
 // SABRE_BOOKING_ORIGIN (DFW) y SABRE_BOOKING_DESTINATION (LAX), más las de lib/env-credentials.mjs.
+// SABRE_BOOKING_CARRIER (opcional, p. ej. DL) pide a BFM solo esa aerolínea (VendorPref) y se queda
+// con las opciones que ella vende en todos los vuelos.
+//
+// En CERT, BFM ofrece vuelos que Create da por inexistentes (UNABLE_TO_BOOK_FLIGHTS_CHECK_SCHEDULE).
+// Ese rechazo no crea nada: se revalida y reserva la siguiente opción, hasta 3 Create en total. Cada
+// intento queda como paso (create, create-2, create-3) y en la fixture. Otro error de Create no se
+// reintenta.
 // Los requisitos de emisión en CERT están en wiki/concepts/emision-de-boletos.md, S8.
 //
 // Si se corta: .sabre-sandbox-tickets.json (en .gitignore) se reserva antes de Create y guarda el
@@ -63,6 +70,7 @@ import {
   maskForConsole,
   missingTickets,
   parsePending,
+  pickOptions,
   resolvePlan,
   runCleanup,
   runTickets,
@@ -146,9 +154,13 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
 
 // --- antes de Create: si algo falla aquí, no quedó nada en CERT ---
 let createRequest;
+let nextCreateRequest;
 if (plan.step === 'run') {
   try {
-    createRequest = buildCreateRequest(plan, await shop());
+    const { search, candidates } = await shop();
+    let next = 0;
+    nextCreateRequest = async () => (next < candidates.length ? buildCreateRequest(plan, await revalidate(search, candidates[next++])) : undefined);
+    createRequest = await nextCreateRequest();
     pending.reserve();
   } catch (error) {
     step('error', describeError(error));
@@ -162,7 +174,7 @@ try {
   result =
     plan.step === 'cleanup'
       ? await runCleanup({ sabre, state: pending.state, close: plan.close, pending, step, sleep })
-      : await runTickets({ sabre, plan, createRequest, pending, step, sleep });
+      : await runTickets({ sabre, plan, createRequest, nextCreateRequest, pending, step, sleep });
 } catch (error) {
   step('error', describeError(error));
 }
@@ -179,7 +191,7 @@ if (result.closedUnseen) console.error(`CERRADO SIN VER ${result.closedUnseen} b
 console.log(`resultado: ${result.ok ? 'todo bien' : 'con fallos, revisa los pasos'}`);
 process.exit(left || !result.clean ? 3 : result.closedUnseen ? 4 : result.ok ? 0 : 1);
 
-/** BFM + Revalidate: el primer itinerario directo, a 30 días. Solo lecturas. */
+/** BFM: los itinerarios directos a 30 días, de SABRE_BOOKING_CARRIER si está. Solo lectura. */
 async function shop() {
   const departure = `${new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)}T10:00:00`;
   const search = {
@@ -187,15 +199,21 @@ async function shop() {
       Version: '5',
       POS: { Source: [{ PseudoCityCode: plan.targetPcc, RequestorID: { Type: '1', ID: '1', CompanyName: { Code: 'TN' } } }] },
       OriginDestinationInformation: [{ DepartureDateTime: departure, OriginLocation: { LocationCode: plan.origin }, DestinationLocation: { LocationCode: plan.destination } }],
-      TravelPreferences: { MaxStopsQuantity: 0 },
+      TravelPreferences: { MaxStopsQuantity: 0, ...(plan.carrier === undefined ? {} : { VendorPref: [{ Code: plan.carrier }] }) },
       TravelerInfoSummary: { AirTravelerAvail: [{ PassengerTypeQuantity: [{ Code: 'ADT', Quantity: plan.passengers }] }] },
       TPA_Extensions: { IntelliSellTransaction: { RequestType: { Name: '50ITINS' } } },
     },
   };
   const found = await sabre.air.bargainFinderMax(search);
-  const first = found.itineraryGroups.flatMap((group) => group.itineraries.map((itinerary) => ({ group, itinerary })))[0];
-  if (first === undefined) throw new Error('BFM no devolvió itinerarios');
-  const revalidated = await sabre.air.revalidateItinerary(buildRevalidateItineraryRequest({ search, ...first }));
+  const candidates = pickOptions(found, plan.carrier);
+  step('opciones', { bfm: pickOptions(found).length, ...(plan.carrier === undefined ? {} : { [plan.carrier]: candidates.length }) });
+  if (candidates.length === 0) throw new Error(`BFM no devolvió itinerarios${plan.carrier === undefined ? '' : ` de ${plan.carrier}`}`);
+  return { search, candidates };
+}
+
+/** Revalidate de una opción de BFM: los vuelos para Create. Solo lectura. */
+async function revalidate(search, option) {
+  const revalidated = await sabre.air.revalidateItinerary(buildRevalidateItineraryRequest({ search, ...option }));
   const group = revalidated.itineraryGroups[0];
   const itinerary = group?.itineraries[0];
   if (itinerary === undefined) throw new Error('Revalidate no devolvió el itinerario');

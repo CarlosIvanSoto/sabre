@@ -21,6 +21,12 @@ const PENDING_MARK = { script: 'validate-tickets', environment: 'sandbox' };
 const STAGES = ['reserva-creada', 'emision-enviada', 'emision-incierta', 'emitido', 'sin-emitir', 'anulado'];
 /** Con estos códigos Create Booking pudo terminar a medias: no prueban que no haya reserva. */
 const CREATE_UNCERTAIN = new Set(['INTERNAL_SERVER_TIMEOUT', 'DOWNLINE_SERVICE_ERROR', 'DOWNLINE_SERVICE_FAILURE', 'UNABLE_TO_END_TRANSACTION', 'SYSTEM_SLOW_DOWN']);
+/**
+ * En CERT, BFM ofrece vuelos que Create Booking da por inexistentes en esa fecha. Es un rechazo, no
+ * crea nada: se prueba la siguiente opción de BFM, hasta MAX_CREATE_ATTEMPTS Create en total.
+ */
+const SCHEDULE_REJECTED = 'UNABLE_TO_BOOK_FLIGHTS_CHECK_SCHEDULE';
+export const MAX_CREATE_ATTEMPTS = 3;
 /** El gateway los rechaza antes de llegar al servicio (ADR-031). */
 const GATEWAY_REJECTED = new Set([400, 401, 403, 429]);
 
@@ -65,8 +71,10 @@ export function resolvePlan(env, execArgv = []) {
   const origin = env.SABRE_BOOKING_ORIGIN || 'DFW';
   const destination = env.SABRE_BOOKING_DESTINATION || 'LAX';
   if (![origin, destination].every((code) => /^[A-Z]{3}$/.test(code))) return { error: 'SABRE_BOOKING_ORIGIN y SABRE_BOOKING_DESTINATION deben ser códigos de 3 letras mayúsculas' };
+  const carrier = env.SABRE_BOOKING_CARRIER || undefined;
+  if (carrier !== undefined && !/^[A-Z0-9]{2}$/.test(carrier)) return { error: 'SABRE_BOOKING_CARRIER debe ser un código de aerolínea de 2 caracteres, en mayúsculas' };
   const { passengers } = VARIANTS[variant];
-  return { step, confirmed, variant, passengers, targetPcc, agencyCustomerNumber, printerProfile, commissionPercentage, origin, destination };
+  return { step, confirmed, variant, passengers, targetPcc, agencyCustomerNumber, printerProfile, commissionPercentage, origin, destination, carrier };
 }
 
 /** Lo que va a hacer la corrida, para leerlo antes de confirmar. */
@@ -84,7 +92,8 @@ export function describePlan(plan) {
   }
   return [
     `CERT, corrida «${plan.variant}»:`,
-    `- crea 1 reserva ${plan.origin}-${plan.destination} a 30 días, con ${plan.passengers} pasajero(s) sintético(s)`,
+    `- crea 1 reserva ${plan.origin}-${plan.destination} a 30 días${plan.carrier === undefined ? '' : `, solo vuelos ${plan.carrier}`}, con ${plan.passengers} pasajero(s) sintético(s)`,
+    `- si Create dice que el vuelo no opera ese día, prueba la siguiente opción de BFM: hasta ${MAX_CREATE_ATTEMPTS} intentos de Create`,
     `- emite ${plan.passengers} boleto(s) con sabre.tickets.fulfill, CASH, en un solo intento`,
     '- verifica con sabre.tickets.verify',
     ...VARIANTS[plan.variant].describe.map((line) => `- ${line}`),
@@ -150,6 +159,16 @@ export function createPendingFile(path, report) {
       return to;
     },
   };
+}
+
+/**
+ * Las opciones de BFM en su orden, cada una con su grupo (Revalidate y Create lo necesitan). Con
+ * `carrier`, solo las que esa aerolínea vende (marketing) en todos los vuelos.
+ */
+export function pickOptions(found, carrier) {
+  const options = found.itineraryGroups.flatMap((group) => group.itineraries.map((itinerary) => ({ group, itinerary })));
+  if (carrier === undefined) return options;
+  return options.filter(({ itinerary }) => itinerary.legs.every((leg) => leg.schedules.every((schedule) => schedule.carrier.marketing === carrier)));
 }
 
 /** El request de Create Booking: pasajeros sintéticos con Secure Flight, que la ruta de EE. UU. exige. */
@@ -247,20 +266,41 @@ const options = () => ({ signal: AbortSignal.timeout(TIMEOUT_MS) });
  * conocen, y se borra solo cuando la reserva quedó sin vuelos y sin boletos vigentes o por aparecer.
  * Devuelve `ok` (emitió, anuló y canceló, cada cosa al primer intento) y `clean` (no queda nada en CERT).
  */
-export async function runTickets({ sabre, plan, createRequest, pending, step, sleep }) {
+export async function runTickets({ sabre, plan, createRequest, nextCreateRequest, pending, step, sleep }) {
   const attempt = createAttempt(step);
-  const created = await attempt('create', () => sabre.booking.create(createRequest, options()), (booking) => ({
-    warnings: codesOf(booking.warnings),
-    errors: codesOf(booking.errors),
-  }));
+  // Un rechazo no crea nada. Un corte o un timeout pudo crear la reserva, sin boleto y sin saber cuál es.
+  const createRejected = ({ name, code, warnings, status }) =>
+    name === 'TypeError' || (name === 'SabreBusinessError' && ![code, ...codesOf(warnings)].some((item) => CREATE_UNCERTAIN.has(item))) || gatewayRejected({ name, status });
+  // El archivo sigue en create-enviado entre intentos: cada uno es un Create más.
+  const stopClean = () => {
+    pending.clear();
+    return { ok: false, clean: true };
+  };
+  let request = createRequest;
+  let created;
+  for (let tries = 1; ; tries += 1) {
+    created = await attempt(tries === 1 ? 'create' : `create-${tries}`, () => sabre.booking.create(request, options()), (booking) => ({
+      warnings: codesOf(booking.warnings),
+      errors: codesOf(booking.errors),
+    }));
+    const { error } = created;
+    const retry = error !== undefined && error.code === SCHEDULE_REJECTED && createRejected(error) && nextCreateRequest !== undefined && tries < MAX_CREATE_ATTEMPTS;
+    if (!retry) break;
+    try {
+      request = await nextCreateRequest();
+    } catch (failure) {
+      step('error', describeError(failure));
+      return stopClean();
+    }
+    if (request === undefined) {
+      step('sin-opciones', 'BFM no tiene otra opción para probar');
+      return stopClean();
+    }
+  }
   if (created.error !== undefined) {
-    // Un rechazo no crea nada. Un corte o un timeout pudo crear la reserva, sin boleto y sin saber cuál es.
-    const { name, code, warnings } = created.error;
-    const halfway = [code, ...codesOf(warnings)].some((item) => CREATE_UNCERTAIN.has(item));
-    const rejected = name === 'TypeError' || (name === 'SabreBusinessError' && !halfway) || gatewayRejected(created.error);
-    if (rejected) pending.clear();
-    else step('aviso', 'la reserva pudo quedar creada, sin boleto y sin localizador conocido');
-    return { ok: false, clean: rejected };
+    if (createRejected(created.error)) return stopClean();
+    step('aviso', 'la reserva pudo quedar creada, sin boleto y sin localizador conocido');
+    return { ok: false, clean: false };
   }
   const state = { confirmationId: created.value.confirmationId, targetPcc: plan.targetPcc, passengers: plan.passengers, stage: 'reserva-creada', tickets: [], voided: [] };
   pending.save(state);

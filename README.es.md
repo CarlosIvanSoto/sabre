@@ -944,9 +944,9 @@ type QueueStep =
   0–191 o 200–254. Producción rechaza un `place` sin PIC, aunque el design lo dé como opcional.
 - **`QueueItem`** trae `locator`, el `placedAt` y el `placedBy` de `Line`, `primaryPassenger` y
   `group` cuando Sabre los manda, y `paragraph`: el PNR en formato de host, línea por línea y
-  sin tocar. `placedAt` es el texto que llegó, con o sin año. Dentro de una cola es la última
-  modificación del PNR, no su colocación en la cola: esa es el `placedAt` de `list`, y para un
-  mismo PNR no coinciden. `resolveHostDate` lo convierte en una
+  sin tocar. `placedAt` es el texto que llegó, con o sin año. Dentro de una cola es la
+  creación del PNR, no su colocación en la cola: esa es el `placedAt` de `list`, y son fechas
+  distintas. `resolveHostDate` lo convierte en una
   fecha completa.
 - `count` dentro de una cola no cuenta el PNR que está en pantalla.
 

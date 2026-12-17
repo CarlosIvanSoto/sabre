@@ -1,0 +1,533 @@
+{
+  "recordedAt": "2026-12-17",
+  "environment": "sandbox",
+  "scenario": "process",
+  "queue": 50,
+  "results": [
+    {
+      "step": "count antes",
+      "ok": true,
+      "queue": 50,
+      "count": 5
+    },
+    {
+      "step": "process con limit 1",
+      "ok": true,
+      "limit": 1,
+      "visited": 1,
+      "ended": "limit"
+    },
+    {
+      "step": "count después de process con limit 1",
+      "ok": true,
+      "queue": 50,
+      "count": 5
+    },
+    {
+      "step": "process hasta el final",
+      "ok": true,
+      "limit": 6,
+      "visited": 5,
+      "ended": "end-of-display"
+    },
+    {
+      "step": "count después de process hasta el final",
+      "ok": true,
+      "queue": 50,
+      "count": 5
+    },
+    {
+      "step": "close",
+      "ok": true
+    }
+  ],
+  "findings": {
+    "countBefore": 5,
+    "counts": [
+      5,
+      5,
+      5
+    ],
+    "walks": [
+      {
+        "limit": 1,
+        "visited": 1,
+        "ended": "limit",
+        "locators": [
+          "AAAAAA"
+        ]
+      },
+      {
+        "limit": 6,
+        "visited": 5,
+        "ended": "end-of-display",
+        "locators": [
+          "AAAAAA",
+          "AAAAAB",
+          "AAAAAC",
+          "AAAAAD",
+          "AAAAAE"
+        ]
+      }
+    ],
+    "sameFirstAfterExit": true,
+    "finalState": "outside",
+    "closed": true,
+    "problems": [],
+    "operations": [
+      "openSession",
+      "queue.count",
+      "queue.access",
+      "queue.ignore",
+      "queue.exit",
+      "queue.count",
+      "queue.access",
+      "queue.ignore",
+      "queue.ignore",
+      "queue.ignore",
+      "queue.ignore",
+      "queue.ignore",
+      "queue.count",
+      "close"
+    ]
+  },
+  "events": [
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "sessionCreate",
+        "action": "SessionCreateRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "sessionCreate",
+        "action": "SessionCreateRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 204,
+        "messageId": "1255767819921841060",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.session.open",
+      "context": {
+        "version": "2.0.0",
+        "pseudoCityCode": "XXXX"
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "queueCount",
+        "action": "QueueCountLLSRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "queueCount",
+        "action": "QueueCountLLSRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 243,
+        "messageId": "1256048819923400420",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 234,
+        "messageId": "1255583819925401830",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 213,
+        "messageId": "1256049819927760420",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 127,
+        "messageId": "1255772819929901060",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "queueCount",
+        "action": "QueueCountLLSRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "queueCount",
+        "action": "QueueCountLLSRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 172,
+        "messageId": "1255773819931171060",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 167,
+        "messageId": "1255588819932881830",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 231,
+        "messageId": "1256051819934600420",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 206,
+        "messageId": "1256054819936910420",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 185,
+        "messageId": "1256056819939010420",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 235,
+        "messageId": "1256057819940830420",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "queueAccess",
+        "action": "QueueAccessLLSRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 161,
+        "messageId": "1256058819943180420",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "queueCount",
+        "action": "QueueCountLLSRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "queueCount",
+        "action": "QueueCountLLSRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 120,
+        "messageId": "1255779819944791060",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "sessionClose",
+        "action": "SessionCloseRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "sessionClose",
+        "action": "SessionCloseRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 61,
+        "messageId": "1255593819946001830",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.session.close",
+      "context": {
+        "pseudoCityCode": "XXXX"
+      }
+    }
+  ],
+  "responses": [
+    {
+      "operation": "openSession",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service eb:type=\"sabreXML\">Session</eb:Service><eb:Action>SessionCreateRS</eb:Action><eb:MessageData><eb:MessageId>1255767819921841060</eb:MessageId><eb:Timestamp>2026-12-17T22:46:32</eb:Timestamp><eb:RefToMessageId>mid:c013c66f-81b8-43ea-853a-0a34d8d96e2a</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><SessionCreateRS xmlns=\"http://www.opentravel.org/OTA/2002/11\" version=\"2.0.0\" status=\"Approved\">\t<ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</ConversationId></SessionCreateRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "queue.count",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service>QueueCountLLSRQ</eb:Service><eb:Action>QueueCountLLSRS</eb:Action><eb:MessageData><eb:MessageId>1256048819923400420</eb:MessageId><eb:Timestamp>2026-12-17T22:46:32</eb:Timestamp><eb:RefToMessageId>mid:bf067e23-b76e-4d52-a35f-b61ea3a45af5</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><QueueCountRS xmlns=\"http://webservices.sabre.com/sabreXML/2011/10\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:stl=\"http://services.sabre.com/STL/v01\" Version=\"2.2.1\">\n <stl:ApplicationResults status=\"Complete\">\n  <stl:Success timeStamp=\"2026-12-17T22:46:32Z\"/>\n </stl:ApplicationResults>\n <QueueInfo DateTime=\"12-17T16:46\" PseudoCityCode=\"XXXX\">\n  <QueueIdentifier Count=\"1\" Number=\"S\"/>\n  <QueueIdentifier Count=\"1\" Number=\"1\"/>\n  <QueueIdentifier Count=\"5\" Number=\"50\"/>\n  <QueueIdentifier Count=\"1\" Number=\"401\"/>\n </QueueInfo>\n <Totals Count=\"1\" Type=\"MESSAGES\"/>\n <Totals Count=\"0\" Type=\"SPECIALS\"/>\n <Totals Count=\"7\" Type=\"PNRS\"/>\n</QueueCountRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "queue.access",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service>QueueAccessLLSRQ</eb:Service><eb:Action>QueueAccessLLSRS</eb:Action><eb:MessageData><eb:MessageId>1255583819925401830</eb:MessageId><eb:Timestamp>2026-12-17T22:46:32</eb:Timestamp><eb:RefToMessageId>mid:c3623f6a-fc1a-4bb7-b9e7-f62adac41869</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><QueueAccessRS xmlns=\"http://webservices.sabre.com/sabreXML/2011/10\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:stl=\"http://services.sabre.com/STL/v01\" Version=\"2.1.1\">\n <stl:ApplicationResults status=\"Complete\">\n  <stl:Success timeStamp=\"2026-12-17T22:46:32Z\"/>\n </stl:ApplicationResults>\n <Line>\n  <DateTime>2026-11-04T16:26</DateTime>\n  <POS>\n   <Source AgentSine=\"AAA\" PseudoCityCode=\"XXXX\"/>\n  </POS>\n  <UniqueID ID=\"AAAAAA\"/>\n </Line>\n <Paragraph>\n  <Text>011  SEE REMARKS</Text>\n  <Text>9.9XXXXXXXXX/XXXX</Text>\n  <Text>9 XX9999X 99XXX X XXXXXX XX9   999X  999X /XXXX*XXXXXX /X</Text>\n  <Text>TKT/TIME LIMIT</Text>\n  <Text>9.XXX/</Text>\n  <Text>PHONES</Text>\n  <Text>9.XXX9999999999</Text>\n  <Text>9.XXX9999999999-X-9.9</Text>\n  <Text>PASSENGER EMAIL DATA EXISTS  *PE TO DISPLAY ALL</Text>\n  <Text>XXXXX XXXXX XXXXXX XXXXXX - XXXXXX</Text>\n  <Text>AA FACTS</Text>\n  <Text>9.XXX XXXX 9X XX99 XX XXXX XXXXXX XX XX XXX XX 9999 99XXX XXX</Text>\n  <Text>RECEIVED FROM - XXXXXX XXXXXXX</Text>\n  <Text>X9XX.X9XX*XXX 9999/99XXX99 XXXXXX X X</Text>\n </Paragraph>\n</QueueAccessRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "queue.ignore",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service>QueueAccessLLSRQ</eb:Service><eb:Action>QueueAccessLLSRS</eb:Action><eb:MessageData><eb:MessageId>1256049819927760420</eb:MessageId><eb:Timestamp>2026-12-17T22:46:32</eb:Timestamp><eb:RefToMessageId>mid:44820609-31aa-4a34-aa1c-dfccd1c2457c</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><QueueAccessRS xmlns=\"http://webservices.sabre.com/sabreXML/2011/10\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:stl=\"http://services.sabre.com/STL/v01\" Version=\"2.1.1\">\n <stl:ApplicationResults status=\"Complete\">\n  <stl:Success timeStamp=\"2026-12-17T22:46:32Z\"/>\n </stl:ApplicationResults>\n <Line>\n  <DateTime>2026-11-04T17:01</DateTime>\n  <POS>\n   <Source AgentSine=\"AAA\" PseudoCityCode=\"XXXX\"/>\n  </POS>\n  <UniqueID ID=\"AAAAAB\"/>\n </Line>\n <Paragraph>\n  <Text>003  UNTICKETED PREPAID TICKET</Text>\n  <Text>9.9XXXX/XXXXXXXXX</Text>\n  <Text>NO ITIN</Text>\n  <Text>TKT/TIME LIMIT</Text>\n  <Text>9.XXX/</Text>\n  <Text>PHONES</Text>\n  <Text>9.XXX9999999999</Text>\n  <Text>PASSENGER EMAIL DATA EXISTS  *PE TO DISPLAY ALL</Text>\n  <Text>XXXXX XXXXX XXXXXX XXXXXX - XXXXXX</Text>\n  <Text>RECEIVED FROM - XXXXXX XXXXXXX</Text>\n  <Text>X9XX.X9XX*XXX 9999/99XXX99 AAAAAB H</Text>\n </Paragraph>\n</QueueAccessRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "queue.exit",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service>QueueAccessLLSRQ</eb:Service><eb:Action>QueueAccessLLSRS</eb:Action><eb:MessageData><eb:MessageId>1255772819929901060</eb:MessageId><eb:Timestamp>2026-12-17T22:46:33</eb:Timestamp><eb:RefToMessageId>mid:3ff1b815-c2d7-4bed-be37-fce90b3e6bb3</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><QueueAccessRS xmlns=\"http://webservices.sabre.com/sabreXML/2011/10\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:stl=\"http://services.sabre.com/STL/v01\" Version=\"2.1.1\">\n <stl:ApplicationResults status=\"Complete\">\n  <stl:Success timeStamp=\"2026-12-17T22:46:33Z\"/>\n </stl:ApplicationResults>\n <Paragraph>\n  <Text>XXX X9XX XXXXX 999</Text>\n </Paragraph>\n</QueueAccessRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "queue.count",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service>QueueCountLLSRQ</eb:Service><eb:Action>QueueCountLLSRS</eb:Action><eb:MessageData><eb:MessageId>1255773819931171060</eb:MessageId><eb:Timestamp>2026-12-17T22:46:33</eb:Timestamp><eb:RefToMessageId>mid:2be38bd4-4b33-4a41-b4e4-67a0063ba0e8</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><QueueCountRS xmlns=\"http://webservices.sabre.com/sabreXML/2011/10\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:stl=\"http://services.sabre.com/STL/v01\" Version=\"2.2.1\">\n <stl:ApplicationResults status=\"Complete\">\n  <stl:Success timeStamp=\"2026-12-17T22:46:33Z\"/>\n </stl:ApplicationResults>\n <QueueInfo DateTime=\"12-17T16:46\" PseudoCityCode=\"XXXX\">\n  <QueueIdentifier Count=\"1\" Number=\"S\"/>\n  <QueueIdentifier Count=\"1\" Number=\"1\"/>\n  <QueueIdentifier Count=\"5\" Number=\"50\"/>\n  <QueueIdentifier Count=\"1\" Number=\"401\"/>\n </QueueInfo>\n <Totals Count=\"1\" Type=\"MESSAGES\"/>\n <Totals Count=\"0\" Type=\"SPECIALS\"/>\n <Totals Count=\"7\" Type=\"PNRS\"/>\n</QueueCountRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "queue.access",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service>QueueAccessLLSRQ</eb:Service><eb:Action>QueueAccessLLSRS</eb:Action><eb:MessageData><eb:MessageId>1255588819932881830</eb:MessageId><eb:Timestamp>2026-12-17T22:46:33</eb:Timestamp><eb:RefToMessageId>mid:299ecbe2-a643-4951-9aed-7e9fdf6e1908</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><QueueAccessRS xmlns=\"http://webservices.sabre.com/sabreXML/2011/10\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:stl=\"http://services.sabre.com/STL/v01\" Version=\"2.1.1\">\n <stl:ApplicationResults status=\"Complete\">\n  <stl:Success timeStamp=\"2026-12-17T22:46:33Z\"/>\n </stl:ApplicationResults>\n <Line>\n  <DateTime>2026-11-04T16:26</DateTime>\n  <POS>\n   <Source AgentSine=\"AAA\" PseudoCityCode=\"XXXX\"/>\n  </POS>\n  <UniqueID ID=\"AAAAAA\"/>\n </Line>\n <Paragraph>\n  <Text>011  SEE REMARKS</Text>\n  <Text>9.9XXXXXXXXX/XXXX</Text>\n  <Text>9 XX9999X 99XXX X XXXXXX XX9   999X  999X /XXXX*XXXXXX /X</Text>\n  <Text>TKT/TIME LIMIT</Text>\n  <Text>9.XXX/</Text>\n  <Text>PHONES</Text>\n  <Text>9.XXX9999999999</Text>\n  <Text>9.XXX9999999999-X-9.9</Text>\n  <Text>PASSENGER EMAIL DATA EXISTS  *PE TO DISPLAY ALL</Text>\n  <Text>XXXXX XXXXX XXXXXX XXXXXX - XXXXXX</Text>\n  <Text>AA FACTS</Text>\n  <Text>9.XXX XXXX 9X XX99 XX XXXX XXXXXX XX XX XXX XX 9999 99XXX XXX</Text>\n  <Text>RECEIVED FROM - XXXXXX XXXXXXX</Text>\n  <Text>X9XX.X9XX*XXX 9999/99XXX99 XXXXXX X X</Text>\n </Paragraph>\n</QueueAccessRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "queue.ignore",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service>QueueAccessLLSRQ</eb:Service><eb:Action>QueueAccessLLSRS</eb:Action><eb:MessageData><eb:MessageId>1256051819934600420</eb:MessageId><eb:Timestamp>2026-12-17T22:46:33</eb:Timestamp><eb:RefToMessageId>mid:fdeab84c-5aa6-4767-8e46-c7ad71aaa48b</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><QueueAccessRS xmlns=\"http://webservices.sabre.com/sabreXML/2011/10\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:stl=\"http://services.sabre.com/STL/v01\" Version=\"2.1.1\">\n <stl:ApplicationResults status=\"Complete\">\n  <stl:Success timeStamp=\"2026-12-17T22:46:33Z\"/>\n </stl:ApplicationResults>\n <Line>\n  <DateTime>2026-11-04T17:01</DateTime>\n  <POS>\n   <Source AgentSine=\"AAA\" PseudoCityCode=\"XXXX\"/>\n  </POS>\n  <UniqueID ID=\"AAAAAB\"/>\n </Line>\n <Paragraph>\n  <Text>003  UNTICKETED PREPAID TICKET</Text>\n  <Text>9.9XXXX/XXXXXXXXX</Text>\n  <Text>NO ITIN</Text>\n  <Text>TKT/TIME LIMIT</Text>\n  <Text>9.XXX/</Text>\n  <Text>PHONES</Text>\n  <Text>9.XXX9999999999</Text>\n  <Text>PASSENGER EMAIL DATA EXISTS  *PE TO DISPLAY ALL</Text>\n  <Text>XXXXX XXXXX XXXXXX XXXXXX - XXXXXX</Text>\n  <Text>RECEIVED FROM - XXXXXX XXXXXXX</Text>\n  <Text>X9XX.X9XX*XXX 9999/99XXX99 AAAAAB H</Text>\n </Paragraph>\n</QueueAccessRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "queue.ignore",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service>QueueAccessLLSRQ</eb:Service><eb:Action>QueueAccessLLSRS</eb:Action><eb:MessageData><eb:MessageId>1256054819936910420</eb:MessageId><eb:Timestamp>2026-12-17T22:46:33</eb:Timestamp><eb:RefToMessageId>mid:4699f46b-11ee-4cbf-a38a-5f41f324e90e</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><QueueAccessRS xmlns=\"http://webservices.sabre.com/sabreXML/2011/10\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:stl=\"http://services.sabre.com/STL/v01\" Version=\"2.1.1\">\n <stl:ApplicationResults status=\"Complete\">\n  <stl:Success timeStamp=\"2026-12-17T22:46:33Z\"/>\n </stl:ApplicationResults>\n <Line>\n  <DateTime>2026-11-04T17:02</DateTime>\n  <POS>\n   <Source AgentSine=\"AAA\" PseudoCityCode=\"XXXX\"/>\n  </POS>\n  <UniqueID ID=\"AAAAAC\"/>\n </Line>\n <Paragraph>\n  <Text>004  COMPUTE RATE</Text>\n  <Text>9.9XXXX/XXXXXXXXX</Text>\n  <Text>NO ITIN</Text>\n  <Text>TKT/TIME LIMIT</Text>\n  <Text>9.XXX/</Text>\n  <Text>PHONES</Text>\n  <Text>9.XXX9999999999</Text>\n  <Text>PASSENGER EMAIL DATA EXISTS  *PE TO DISPLAY ALL</Text>\n  <Text>XXXXX XXXXX XXXXXX XXXXXX - XXXXXX</Text>\n  <Text>RECEIVED FROM - XXXXXX XXXXXXX</Text>\n  <Text>X9XX.X9XX*XXX 9999/99XXX99 AAAAAC H</Text>\n </Paragraph>\n</QueueAccessRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "queue.ignore",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service>QueueAccessLLSRQ</eb:Service><eb:Action>QueueAccessLLSRS</eb:Action><eb:MessageData><eb:MessageId>1256056819939010420</eb:MessageId><eb:Timestamp>2026-12-17T22:46:34</eb:Timestamp><eb:RefToMessageId>mid:40376f75-a872-4ac6-89ab-621be08188ac</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><QueueAccessRS xmlns=\"http://webservices.sabre.com/sabreXML/2011/10\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:stl=\"http://services.sabre.com/STL/v01\" Version=\"2.1.1\">\n <stl:ApplicationResults status=\"Complete\">\n  <stl:Success timeStamp=\"2026-12-17T22:46:34Z\"/>\n </stl:ApplicationResults>\n <Line>\n  <DateTime>2026-11-04T17:05</DateTime>\n  <POS>\n   <Source AgentSine=\"AAA\" PseudoCityCode=\"XXXX\"/>\n  </POS>\n  <UniqueID ID=\"AAAAAD\"/>\n </Line>\n <Paragraph>\n  <Text>005  ADVISE FLIGHT INFORMATION</Text>\n  <Text>9.9XXXX/XXXXXXXXX</Text>\n  <Text>NO ITIN</Text>\n  <Text>TKT/TIME LIMIT</Text>\n  <Text>9.XXX/</Text>\n  <Text>PHONES</Text>\n  <Text>9.XXX9999999999</Text>\n  <Text>PASSENGER EMAIL DATA EXISTS  *PE TO DISPLAY ALL</Text>\n  <Text>XXXXX XXXXX XXXXXX XXXXXX - XXXXXX</Text>\n  <Text>RECEIVED FROM - XXXXXX XXXXXXX</Text>\n  <Text>X9XX.X9XX*XXX 9999/99XXX99 AAAAAD H</Text>\n </Paragraph>\n</QueueAccessRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "queue.ignore",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service>QueueAccessLLSRQ</eb:Service><eb:Action>QueueAccessLLSRS</eb:Action><eb:MessageData><eb:MessageId>1256057819940830420</eb:MessageId><eb:Timestamp>2026-12-17T22:46:34</eb:Timestamp><eb:RefToMessageId>mid:b789ea35-cdeb-4d70-a4f9-202e693e4cf3</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><QueueAccessRS xmlns=\"http://webservices.sabre.com/sabreXML/2011/10\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:stl=\"http://services.sabre.com/STL/v01\" Version=\"2.1.1\">\n <stl:ApplicationResults status=\"Complete\">\n  <stl:Success timeStamp=\"2026-12-17T22:46:34Z\"/>\n </stl:ApplicationResults>\n <Line>\n  <DateTime>2026-11-04T20:10</DateTime>\n  <POS>\n   <Source AgentSine=\"AAA\" PseudoCityCode=\"XXXX\"/>\n  </POS>\n  <UniqueID ID=\"AAAAAE\"/>\n </Line>\n <Paragraph>\n  <Text>006  ADVISE SCHEDULE CHANGE</Text>\n  <Text>9.9XXXX/XXXXXXXXX</Text>\n  <Text>NO ITIN</Text>\n  <Text>TKT/TIME LIMIT</Text>\n  <Text>9.XXX/</Text>\n  <Text>PHONES</Text>\n  <Text>9.XXX9999999999</Text>\n  <Text>PASSENGER EMAIL DATA EXISTS  *PE TO DISPLAY ALL</Text>\n  <Text>XXXXX XXXXX XXXXXX XXXXXX - XXXXXX</Text>\n  <Text>RECEIVED FROM - XXXXXX XXXXXXX</Text>\n  <Text>X9XX.X9XX*XXX 9999/99XXX99 AAAAAE H</Text>\n </Paragraph>\n</QueueAccessRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "queue.ignore",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service>QueueAccessLLSRQ</eb:Service><eb:Action>QueueAccessLLSRS</eb:Action><eb:MessageData><eb:MessageId>1256058819943180420</eb:MessageId><eb:Timestamp>2026-12-17T22:46:34</eb:Timestamp><eb:RefToMessageId>mid:dc85bb6f-f6bf-432f-944d-c7570bdc6265</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><QueueAccessRS xmlns=\"http://webservices.sabre.com/sabreXML/2011/10\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:stl=\"http://services.sabre.com/STL/v01\" Version=\"2.1.1\">\n <stl:ApplicationResults status=\"Complete\">\n  <stl:Success timeStamp=\"2026-12-17T22:46:34Z\"/>\n </stl:ApplicationResults>\n <Paragraph>\n  <Text>END OF DISPLAY FOR REQUESTED DATA</Text>\n </Paragraph>\n</QueueAccessRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "queue.count",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service>QueueCountLLSRQ</eb:Service><eb:Action>QueueCountLLSRS</eb:Action><eb:MessageData><eb:MessageId>1255779819944791060</eb:MessageId><eb:Timestamp>2026-12-17T22:46:34</eb:Timestamp><eb:RefToMessageId>mid:997684f5-ddcc-4984-aafd-e8fea14d4a17</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><QueueCountRS xmlns=\"http://webservices.sabre.com/sabreXML/2011/10\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:stl=\"http://services.sabre.com/STL/v01\" Version=\"2.2.1\">\n <stl:ApplicationResults status=\"Complete\">\n  <stl:Success timeStamp=\"2026-12-17T22:46:34Z\"/>\n </stl:ApplicationResults>\n <QueueInfo DateTime=\"12-17T16:46\" PseudoCityCode=\"XXXX\">\n  <QueueIdentifier Count=\"1\" Number=\"S\"/>\n  <QueueIdentifier Count=\"1\" Number=\"1\"/>\n  <QueueIdentifier Count=\"5\" Number=\"50\"/>\n  <QueueIdentifier Count=\"1\" Number=\"401\"/>\n </QueueInfo>\n <Totals Count=\"1\" Type=\"MESSAGES\"/>\n <Totals Count=\"0\" Type=\"SPECIALS\"/>\n <Totals Count=\"7\" Type=\"PNRS\"/>\n</QueueCountRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "close",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>01346d53-851b-4f04-a1e6-09aceaeaa749</eb:ConversationId><eb:Service eb:type=\"sabreXML\">Session</eb:Service><eb:Action>SessionCloseRS</eb:Action><eb:MessageData><eb:MessageId>1255593819946001830</eb:MessageId><eb:Timestamp>2026-12-17T22:46:34</eb:Timestamp><eb:RefToMessageId>mid:f992d16e-67f0-47a0-ad62-3369ff365b83</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><SessionCloseRS xmlns=\"http://www.opentravel.org/OTA/2002/11\" version=\"1\" status=\"Approved\"/></soap-env:Body></soap-env:Envelope>"
+    }
+  ]
+}

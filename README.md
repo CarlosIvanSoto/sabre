@@ -1207,8 +1207,8 @@ await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: the ticke
     `PARTIALLY_APPLIED` needs two or more live tickets in the booking (seed them in `bookings`) and
     does not go with `ALLOW_PARTIAL_CANCEL`, where that error would be a warning: otherwise the
     fake answers a `400` `NOT_SIMULATED` that says why (`SabreGatewayError`), voids nothing and
-    leaves the outcome in the list. `UNPARSEABLE` answers HTML. An empty `200` (`{}`) or one with only warnings cannot be forced, but they give
-    the same class and `reason`.
+    leaves the outcome in the list. `UNPARSEABLE` answers HTML. An empty `200` (`{}`) or
+    one with only warnings cannot be forced, but they give the same class and `reason`.
 - `fake.calls` records `token`, `createBooking`, `getBooking`, `cancelBooking` and `fulfill`, with
   the locator.
 - **Not simulated**: the itinerary, fares and passengers (Get Booking returns a minimal booking),

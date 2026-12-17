@@ -948,8 +948,8 @@ type QueueStep =
 - **`QueueItem`** has `locator`, the `placedAt` and `placedBy` of `Line`, `primaryPassenger` and
   `group` when Sabre sends them, and `paragraph`: the PNR in host format, line by line and
   untouched. `placedAt` is the text that arrived, with or without the year. Inside a queue it is
-  the PNR's last change, not when it was placed on the queue: that one is the `placedAt` of
-  `list`, and the two differ for the same PNR. `resolveHostDate`
+  when the PNR was created, not when it was placed on the queue: that one is the `placedAt` of
+  `list`, and the two are different dates. `resolveHostDate`
   turns it into a full date.
 - `count` inside a queue does not count the PNR on screen.
 

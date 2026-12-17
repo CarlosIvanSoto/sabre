@@ -61,6 +61,9 @@ errors).
 ### Documentation
 
 - README: with `range`, the `totals` of `queue.count` are those of the range. (#273)
+- JSDoc and READMEs on `placedAt`, no change in API or behavior: in `access`, `ignore` and
+  `remove` it is when the PNR was created, not its last change. In `list` it is still when the PNR
+  was placed on the queue. Measured in production; no official source says it. (#222)
 
 ## [0.9.3] - 2026-12-01
 

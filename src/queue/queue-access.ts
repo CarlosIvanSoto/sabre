@@ -66,9 +66,13 @@ export interface QueueItem {
   locator: string;
   /**
    * `Line/DateTime`, tal cual llegó: con año en las respuestas reales (`"2024-05-15T13:24"`), sin
-   * año en el design (`"12-21T07:00"`). Al entrar a una cola (`access`, `ignore`, `remove`, `place`)
-   * es la **última modificación del PNR**, no la colocación en la cola: para un mismo PNR no
-   * coincide con el de `list`, que sí es la colocación (producción, #96 y #155). Se devuelve tal cual.
+   * año en el design (`"12-21T07:00"`). Qué fecha es depende de la operación:
+   *
+   * - en `access`, `ignore` y `remove`, la **creación del PNR** (Q-109, medido en producción, sin
+   *   fuente oficial);
+   * - en `list`, la **colocación en la cola** (producción, #155).
+   *
+   * `place` dentro de una cola no lo trae. Se devuelve tal cual.
    */
   placedAt?: string;
   /** `Line/POS/Source`: quién colocó el PNR. `agentSine` puede ser `SABRE`. */

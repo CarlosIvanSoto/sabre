@@ -16,7 +16,7 @@ const QUEUE_OPERATION = /^queue\.(list|access|ignore|remove|place)$/;
  *
  * - `placedAt`, `placedBy` y `primaryPassenger` salen del `Line` de `list`. Si el PNR no está en la
  *   lista, salen del `Line` del primer `access`, `ignore` o `remove` que lo trae (ahí `placedAt` es
- *   la última modificación del PNR, no su colocación en la cola).
+ *   la creación del PNR, no su colocación en la cola: Q-109).
  * - `primaryPassenger` solo sale si el `Line` trae `PassengerName`, y Sabre solo lo manda en un
  *   `list` con `primaryPassenger: true` (`/LN`). Las fixtures de `queueFixtures` se grabaron sin
  *   `/LN`, así que sus PNR van sin pasajero. Si el consumidor necesita uno, lo agrega con un

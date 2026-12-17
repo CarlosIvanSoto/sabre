@@ -46,8 +46,8 @@ export type QueueListOptions = RequestOptions;
 
 /**
  * Un PNR de la lista: los campos de su `Line`. Su `placedAt` es la **colocación en la cola**, la
- * fecha por la que filtra `QD`. No es la misma fecha que el `placedAt` de `access`, que es la última
- * modificación del PNR (producción, #155).
+ * fecha por la que filtra `QD` (producción, #155). No es la misma fecha que el `placedAt` de
+ * `access`, que es la **creación del PNR** (Q-109).
  */
 export interface QueueListEntry extends Omit<QueueItem, 'paragraph'> {
   /** `Line@Number`: la posición en la lista. */

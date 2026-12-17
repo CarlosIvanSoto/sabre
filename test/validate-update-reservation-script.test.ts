@@ -284,6 +284,20 @@ describe('createScrubber', () => {
     for (const real of ['GUTIÉRREZ', 'MARÍA', 'maria.g', '5512345678', 'ZQ7', '12345678', 'P8QA']) expect(text, real).not.toContain(real);
   });
 
+  it('identityDocuments[].itemId pasa a un valor falso del mismo largo, el mismo en travelers y en flights; el de flights[] no cambia', () => {
+    const { scrub } = scrubberFor();
+    const [first, second] = ['a1b2c3d4'.repeat(16), '9f8e7d6c'.repeat(16)];
+    const booking = scrub.json({
+      travelers: [{ identityDocuments: [{ itemId: first }] }, { identityDocuments: [{ itemId: second }] }],
+      flights: [{ itemId: '10', identityDocuments: [{ itemId: second }, { itemId: first }] }],
+    });
+    const [one, two] = [`${'0'.repeat(127)}1`, `${'0'.repeat(127)}2`];
+    expect(booking.travelers).toEqual([{ identityDocuments: [{ itemId: one }] }, { identityDocuments: [{ itemId: two }] }]);
+    expect(booking.flights).toEqual([{ itemId: '10', identityDocuments: [{ itemId: two }, { itemId: one }] }]);
+    expect(scrub.leaks(JSON.stringify(booking))).toEqual([]);
+    expect(scrub.leaks(`<a>${first}</a>`)).toEqual(['identityDocuments.itemId']);
+  });
+
   it('leaks avisa si un valor real quedó en el texto', () => {
     const { scrub } = scrubberFor();
     scrub.xml(realistic);

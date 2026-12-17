@@ -906,6 +906,18 @@ export function createScrubber({ aliasOf, secrets = [] }) {
       }
     }
   };
+  /**
+   * `identityDocuments[].itemId` de Get Booking es una cadena opaca derivada del documento: pasa a un
+   * valor falso del mismo largo, el mismo en `travelers[]` y en `flights[]`. El resto de los `itemId`
+   * (el de `flights[]`, Q-140) queda tal cual.
+   */
+  const documentIds = new Map();
+  const documentId = (value) => {
+    watch('identityDocuments.itemId', value, true);
+    if (!documentIds.has(value)) documentIds.set(value, String(documentIds.size + 1).padStart(value.length, '0'));
+    return documentIds.get(value);
+  };
+  const isDocumentId = (key, holderKey, value) => key === 'itemId' && holderKey === 'identityDocuments' && typeof value === 'string' && value !== '';
   const airlineRef = (value) => {
     const star = value.lastIndexOf('*');
     return star === -1 ? alias(value) : `${value.slice(0, star + 1)}${alias(value.slice(star + 1))}`;
@@ -1018,7 +1030,12 @@ export function createScrubber({ aliasOf, secrets = [] }) {
   function walk(value, key, holderKey) {
     if (Array.isArray(value)) return value.map((item) => walk(item, key, key));
     if (value !== null && typeof value === 'object')
-      return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, isFlightNumberOf(k, value, holderKey, v) ? v : walk(v, k, undefined)]));
+      return Object.fromEntries(
+        Object.entries(value).map(([k, v]) => {
+          if (isDocumentId(k, holderKey, v)) return [k, documentId(v)];
+          return [k, isFlightNumberOf(k, value, holderKey, v) ? v : walk(v, k, undefined)];
+        }),
+      );
     if (typeof value === 'number') {
       if (key !== undefined && SAFE_JSON_KEYS.has(key)) return value;
       watch(key ?? '(json)', String(value), key !== undefined && PERSON_JSON_KEYS.has(key));

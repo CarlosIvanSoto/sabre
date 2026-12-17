@@ -309,7 +309,7 @@ export function uncertainInFlight(
   }
   if (error instanceof SabreError || !sent) return error;
   if (signal?.aborted === true || isAbortLike(error)) return aborted();
-  return make('TRANSPORT', 'la respuesta no se pudo leer completa');
+  return make('TRANSPORT', 'fallo sin una respuesta legible, con el request ya mandado');
 }
 
 /** El `AbortError` de un abort o el `TimeoutError` de `AbortSignal.timeout`. */

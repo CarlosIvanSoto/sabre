@@ -9,13 +9,15 @@ type Reply = (signal: AbortSignal | undefined) => Response | Promise<Response>;
 
 const token = () => json(200, { access_token: 'T1', expires_in: 604800, token_type: 'bearer' });
 
-/** `sent` cuenta los requests del servicio que sí salieron: no los que ya venían abortados. */
-function network(replies: Reply[], onToken: () => void = () => {}) {
-  const state = { sent: 0 };
+/**
+ * `sent` cuenta los requests del servicio que sí salieron: no los que ya venían abortados. `tokens`,
+ * las peticiones de token; `onToken` recibe su número y puede devolver otra respuesta.
+ */
+function network(replies: Reply[], onToken: (count: number) => Response | void = () => {}) {
+  const state = { sent: 0, tokens: 0 };
   const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
     if (String(input).includes('/auth/token')) {
-      onToken();
-      return token();
+      return onToken(++state.tokens) ?? token();
     }
     const signal = init?.signal ?? undefined;
     signal?.throwIfAborted();
@@ -79,15 +81,23 @@ const cancelVoid = (fetch: typeof globalThis.fetch, options: CallOptions = {}) =
 const cancelPlain = (fetch: typeof globalThis.fetch, options: CallOptions = {}) =>
   new Sabre(config({ fetch })).booking.cancel({ confirmationId: 'ABCDEF', cancelAll: true }, options);
 
+/** El 401 de otra operación, con el que el consumidor aborta esta. */
+const foreign401 = () => new SabreGatewayError('otra operación', { protocol: 'rest', status: 401, retryable: false });
+/** El primer token sale bien; si se pide otro, falla con `status`. */
+const secondTokenFails = (status: number) => (count: number) => (count === 1 ? undefined : json(status, { error: 'invalid_client' }));
+
 /** Aborta con `reason` cuando el request ya salió. */
-function abortOnceSent(reply: Reply, reason: unknown) {
+function abortOnceSent(reply: Reply, reason: unknown, onToken?: (count: number) => Response | void) {
   const controller = new AbortController();
-  const { fetch, state } = network([
-    (signal) => {
-      setTimeout(() => controller.abort(reason), 0);
-      return reply(signal);
-    },
-  ]);
+  const { fetch, state } = network(
+    [
+      (signal) => {
+        setTimeout(() => controller.abort(reason), 0);
+        return reply(signal);
+      },
+    ],
+    onToken,
+  );
   return { fetch, state, signal: controller.signal };
 }
 
@@ -150,6 +160,26 @@ describe.each([
     expect(state.sent).toBe(0);
   });
 
+  it.each([[401], [403], [502]])('abort en vuelo con el 401 de otra operación: ABORTED, sin pedir otro token (que daría %i)', async (status) => {
+    for (const reply of [hang, hangBody]) {
+      const reason = foreign401();
+      const { fetch, state, signal } = abortOnceSent(reply, reason, secondTokenFails(status));
+      const thrown = await rejection(call(fetch, { signal }));
+
+      expect(thrown).toMatchObject({ name: 'SabreUncertainOutcomeError', reason: 'ABORTED', operation, confirmationId: 'ABCDEF' });
+      expect((thrown as Error).cause).toBe(reason);
+      expect(state).toEqual({ sent: 1, tokens: 1 });
+    }
+  });
+
+  it.each([[401], [403], [502]])('abortado antes de mandar con el 401 de otra operación: sale tal cual, sin pedir otro token (que daría %i)', async (status) => {
+    const reason = foreign401();
+    const { fetch, state } = network([], secondTokenFails(status));
+
+    expect(await rejection(call(fetch, { signal: AbortSignal.abort(reason) }))).toBe(reason);
+    expect(state).toEqual({ sent: 0, tokens: 1 });
+  });
+
   it('un abort mientras se pide el token sale tal cual, y no se manda nada', async () => {
     const controller = new AbortController();
     const reason = new Error('deadline');
@@ -194,8 +224,29 @@ describe.each([
   });
 });
 
+const read = (fetch: typeof globalThis.fetch, options: CallOptions = {}) => new Sabre(config({ fetch })).booking.get({ confirmationId: 'ABCDEF' }, options);
+
+describe('abort con el 401 de otra operación en el resto de REST (#296, ADR-011)', () => {
+  it.each([
+    ['booking.cancel sin VOID', cancelPlain],
+    ['booking.get', read],
+  ] as const)('%s: sale el motivo, sin pedir otro token', async (_, call) => {
+    const reason = foreign401();
+    const { fetch, state, signal } = abortOnceSent(hang, reason, secondTokenFails(401));
+
+    expect(await rejection(call(fetch, { signal }))).toBe(reason);
+    expect(state).toEqual({ sent: 1, tokens: 1 });
+  });
+
+  it('un 401 de esta petición sigue pidiendo otro token', async () => {
+    const { fetch, state } = network([() => json(401, {}), () => json(200, { bookingId: 'ABCDEF' })]);
+
+    await expect(read(fetch, { signal: new AbortController().signal })).resolves.toMatchObject({ bookingId: 'ABCDEF' });
+    expect(state).toEqual({ sent: 2, tokens: 2 });
+  });
+});
+
 describe('lo que no cambia (#296)', () => {
-  const read = (fetch: typeof globalThis.fetch, options: CallOptions = {}) => new Sabre(config({ fetch })).booking.get({ confirmationId: 'ABCDEF' }, options);
 
   it.each([
     ['booking.cancel sin VOID', cancelPlain],

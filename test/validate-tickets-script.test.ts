@@ -8,7 +8,9 @@ import getBooking from './fixtures/w4.sandbox-void-by-cancel-get-booking.json';
 import {
   buildCreateRequest,
   CONFIRM_CLEANUP,
+  CONFIRM_CLOSE,
   CONFIRM_RUN,
+  createPendingFile,
   createRecordingFetch,
   describePlan,
   maskForConsole,
@@ -20,15 +22,38 @@ import {
 } from '../scripts/lib/validate-tickets.mjs';
 import { config } from './helpers.js';
 
+// Sin tipos de Node en el typecheck: se importan por una ruta en variable, como en dist.test.ts.
+const [fsPath, osPath] = ['node:fs', 'node:os'];
+const { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } = (await import(/* @vite-ignore */ fsPath!)) as {
+  mkdtempSync: (prefix: string) => string;
+  readdirSync: (path: string) => string[];
+  readFileSync: (path: string, encoding: 'utf8') => string;
+  rmSync: (path: string, options: { recursive: boolean }) => void;
+  writeFileSync: (path: string, text: string) => void;
+};
+const { tmpdir } = (await import(/* @vite-ignore */ osPath!)) as { tmpdir: () => string };
+
+const MARK = { script: 'validate-tickets', environment: 'sandbox' };
 const env = { SABRE_TARGET_PCC: 'ZZ9Z', SABRE_AGENCY_CUSTOMER_NUMBER: '0000000000' };
 const FLIGHTS = { flights: [{ flightNumber: 948, airlineCode: 'DL' }] };
 
 interface State {
   confirmationId: string;
   targetPcc?: string;
+  passengers?: number;
   stage?: string;
   tickets: string[];
+  voided?: string[];
 }
+
+/** Cambia las respuestas de Get Booking; `edit` modifica el cuerpo. */
+const editGet = (edit: (body: any) => void) => (inner: typeof fetch): typeof fetch => async (input, init) => {
+  const response = await inner(input, init);
+  if (!String(input).endsWith('getBooking')) return response;
+  const body = await response.json();
+  edit(body);
+  return Response.json(body);
+};
 
 function setup(variant: string, options: QueueFakeOptions = {}, wrap: (inner: typeof fetch) => typeof fetch = (inner) => inner) {
   const fake = createQueueFake(options);
@@ -37,6 +62,7 @@ function setup(variant: string, options: QueueFakeOptions = {}, wrap: (inner: ty
   const steps: Array<{ name: string; value: any }> = [];
   const saved: State[] = [];
   let file: State | undefined;
+  let archived: State | undefined;
   const pending = {
     save: (state: State) => {
       file = structuredClone(state);
@@ -45,17 +71,23 @@ function setup(variant: string, options: QueueFakeOptions = {}, wrap: (inner: ty
     clear: () => {
       file = undefined;
     },
+    archive: () => {
+      archived = file;
+      file = undefined;
+    },
   };
   const plan = resolvePlan({ ...env, SABRE_TICKETS_VOID: variant }) as any;
   const common = { sabre, pending, step: (name: string, value: unknown) => void steps.push({ name, value }), sleep: async () => {} };
   return {
     steps,
     saved,
+    pending,
     file: () => file,
+    archived: () => archived,
     exchanges: recorder.exchanges,
     operations: () => fake.calls.map((call) => call.command).filter((command) => command !== 'token' && command !== 'getBooking'),
     run: () => runTickets({ ...common, plan, createRequest: buildCreateRequest(plan, FLIGHTS) } as any),
-    cleanup: (state: State) => runCleanup({ ...common, state } as any),
+    cleanup: (state: State, close = false) => runCleanup({ ...common, state: structuredClone(state), close } as any),
   };
 }
 
@@ -84,7 +116,10 @@ describe('candados', () => {
     expect(resolvePlan({ ...env, SABRE_TICKETS_CONFIRM: CONFIRM_RUN })).toMatchObject({ confirmed: true });
     expect(resolvePlan({ ...env, SABRE_TICKETS_CONFIRM: 'si' }).error).toMatch(/exactamente/);
     expect(resolvePlan({ SABRE_TICKETS_STEP: 'cleanup', SABRE_TICKETS_CONFIRM: CONFIRM_RUN }).error).toMatch(CONFIRM_CLEANUP);
-    expect(resolvePlan({ SABRE_TICKETS_STEP: 'cleanup', SABRE_TICKETS_CONFIRM: CONFIRM_CLEANUP })).toEqual({ step: 'cleanup', confirmed: true });
+    expect(resolvePlan({ SABRE_TICKETS_STEP: 'cleanup', SABRE_TICKETS_CONFIRM: CONFIRM_CLEANUP })).toEqual({ step: 'cleanup', confirmed: true, close: false });
+    expect(resolvePlan({ SABRE_TICKETS_STEP: 'cleanup', SABRE_TICKETS_CONFIRM: CONFIRM_CLOSE })).toEqual({ step: 'cleanup', confirmed: true, close: true });
+    expect(resolvePlan({ SABRE_TICKETS_STEP: 'cleanup' })).toEqual({ step: 'cleanup', confirmed: false, close: false });
+    expect(resolvePlan({ ...env, SABRE_TICKETS_CONFIRM: CONFIRM_CLOSE }).error).toMatch(CONFIRM_RUN);
   });
 
   it('exige el PCC emisor y el DK, y valida lo demás', () => {
@@ -100,14 +135,73 @@ describe('candados', () => {
     expect(describePlan({ step: 'cleanup' }).join('\n')).toMatch(/no crea reservas ni emite/);
   });
 
-  it('el PNR pendiente solo se acepta si es de CERT y está completo', () => {
-    const state = { environment: 'sandbox', confirmationId: 'ABCDEF', tickets: ['9990000000001'] };
+  it('el PNR pendiente solo se acepta si es de este script, de CERT y está completo', () => {
+    const state = { ...MARK, confirmationId: 'ABCDEF', passengers: 1, stage: 'emitido', tickets: ['9990000000001'], voided: [] };
+    const errorOf = (change: object) => parsePending(JSON.stringify({ ...state, ...change })).error;
     expect(parsePending(JSON.stringify(state))).toEqual(state);
-    expect(parsePending(JSON.stringify({ environment: 'sandbox', confirmationId: 'ABCDEF' }))).toMatchObject({ tickets: [] });
-    expect(parsePending(JSON.stringify({ ...state, environment: 'production' })).error).toMatch(/CERT/);
-    expect(parsePending(JSON.stringify({ ...state, tickets: ['1'] })).error).toMatch(/13/);
+    expect(errorOf({ environment: 'production' })).toMatch(/CERT/);
+    expect(errorOf({ tickets: ['1'] })).toMatch(/13/);
+    expect(errorOf({ tickets: undefined })).toMatch(/13/);
+    expect(errorOf({ voided: ['1'] })).toMatch(/13/);
+    expect(errorOf({ passengers: undefined })).toMatch(/pasajeros/);
+    expect(errorOf({ stage: 'otra' })).toMatch(/etapa/);
+    expect(errorOf({ confirmationId: 'x' })).toMatch(/localizador válido/);
     expect(parsePending('{').error).toMatch(/JSON/);
+    // El de record-w4-cert.mjs y compañía: la limpieza cancelaría una reserva ajena.
+    expect(parsePending(JSON.stringify({ environment: 'sandbox', confirmationId: 'ABCDEF' })).error).toMatch(/no es de este script/);
   });
+});
+
+describe('archivo pendiente', () => {
+  const state = { confirmationId: 'ABCDEF', targetPcc: 'ZZ9Z', passengers: 1, stage: 'emision-incierta', tickets: [], voided: [] };
+  function inTemp(test: (path: string, dir: string) => void) {
+    const dir = mkdtempSync(`${tmpdir()}/validate-tickets-`);
+    try {
+      test(`${dir}/pnr.json`, dir);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  }
+
+  it('se reserva antes de Create, una sola vez, y sin localizador manda a revisar CERT', () =>
+    inTemp((path) => {
+      const file = createPendingFile(path, () => {});
+      expect(file.exists()).toBe(false);
+      file.reserve();
+      expect(() => createPendingFile(path, () => {}).reserve()).toThrow(/EEXIST/);
+      expect(parsePending(readFileSync(path, 'utf8')).error).toMatch(/TEST\/PASSENGER/);
+    }));
+
+  it('guarda algo que parsePending acepta, sin dejar temporales, y se borra', () =>
+    inTemp((path, dir) => {
+      const file = createPendingFile(path, () => {});
+      file.reserve();
+      file.save(state);
+      expect(parsePending(readFileSync(path, 'utf8'))).toEqual({ ...MARK, ...state });
+      expect(readdirSync(dir)).toEqual(['pnr.json']);
+      file.clear();
+      expect(readdirSync(dir)).toEqual([]);
+    }));
+
+  it('al cerrar una emisión incierta conserva el localizador', () =>
+    inTemp((path, dir) => {
+      const file = createPendingFile(path, () => {});
+      file.save(state);
+      file.archive();
+      expect(readdirSync(dir)).toEqual(['pnr-cerrado-ABCDEF.json']);
+    }));
+
+  it('si no puede guardar, lanza y entrega el contenido completo para guardarlo a mano', () =>
+    inTemp((path, dir) => {
+      let reported = '';
+      writeFileSync(`${dir}/no-es-carpeta`, '');
+      const file = createPendingFile(`${dir}/no-es-carpeta/pnr.json`, (message: string) => {
+        reported = message;
+      });
+      expect(() => file.save(state)).toThrow();
+      expect(parsePending(reported.slice(reported.indexOf('{')))).toEqual({ ...MARK, ...state });
+      expect(file.state).toEqual(state);
+    }));
 });
 
 describe('recorrido', () => {
@@ -152,21 +246,44 @@ describe('recorrido', () => {
     expect(t.operations()).toEqual(['createBooking', 'fulfill', 'voidTickets', 'cancelBooking']);
   });
 
-  it('emisión incierta sin boleto visible: no cancela y deja el pendiente; la limpieza lo cierra', async () => {
-    const t = setup('tickets', { ticketing: { fulfill: [{ uncertain: 'FULFILLMENT_NOT_CONFIRMED' }] } });
+  it('emisión incierta sin boleto visible: ni la corrida ni la limpieza cancelan; cerrarla es aparte', async () => {
+    // Sabre sí emitió, pero el boleto no aparece en la reserva.
+    const t = setup('tickets', { ticketing: { fulfill: [{ uncertain: 'TRANSPORT' }] } }, editGet((body) => delete body.flightTickets));
     await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
-    expect(t.operations()).toEqual(['createBooking', 'fulfill']);
-    expect(t.file()).toMatchObject({ confirmationId: 'FAKEAA', targetPcc: 'ZZ9Z', stage: 'emision-incierta', tickets: [] });
+    expect(t.file()).toMatchObject({ confirmationId: 'FAKEAA', targetPcc: 'ZZ9Z', passengers: 1, stage: 'emision-incierta', tickets: [] });
 
-    await expect(t.cleanup(t.file()!)).resolves.toEqual({ ok: true, clean: true });
+    await expect(t.cleanup(t.file()!)).resolves.toEqual({ ok: false, clean: false });
+    expect(t.operations()).toEqual(['createBooking', 'fulfill']);
+    expect(t.file()).toMatchObject({ stage: 'emision-incierta' });
+
+    await expect(t.cleanup(t.file()!, true)).resolves.toEqual({ ok: true, clean: true });
     expect(t.operations()).toEqual(['createBooking', 'fulfill', 'cancelBooking']);
     expect(t.file()).toBeUndefined();
+    expect(t.archived()).toMatchObject({ confirmationId: 'FAKEAA' });
   });
 
-  it.each(['INVALID_TICKET_STOCK', 'COMMISSION_REQUIRED', 'HARDCOPY_PRINTER', 'SECURE_FLIGHT'] as const)('%s: Sabre dice que no emitió, cancela sin VOID', async (downline) => {
+  it('emisión incierta con el boleto que aparece tarde: la limpieza lo anula y cancela', async () => {
+    let hidden = true;
+    const t = setup('tickets', { ticketing: { fulfill: [{ uncertain: 'TRANSPORT' }] } }, editGet((body) => hidden && delete body.flightTickets));
+    await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
+    hidden = false;
+    await expect(t.cleanup(t.file()!)).resolves.toEqual({ ok: true, clean: true });
+    expect(t.operations()).toEqual(['createBooking', 'fulfill', 'voidTickets', 'cancelBooking']);
+    expect(t.archived()).toBeUndefined();
+  });
+
+  it.each(['INVALID_TICKET_STOCK', 'COMMISSION_REQUIRED', 'HARDCOPY_PRINTER', 'SECURE_FLIGHT'] as const)('%s: DOWNLINE_SERVICE_ERROR es incierto sin mirar el texto (ADR-031)', async (downline) => {
     const t = setup('cancel', { ticketing: { fulfill: [{ downline }] } });
-    await expect(t.run()).resolves.toEqual({ ok: false, clean: true });
-    expect(t.exchanges.find((e) => e.operation === 'cancelBooking')?.request).not.toHaveProperty('flightTicketOperation');
+    await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
+    expect(t.operations()).toEqual(['createBooking', 'fulfill']);
+    expect(t.file()).toMatchObject({ stage: 'emision-incierta' });
+  });
+
+  it('BOOKING_FULFILLED es incierto: la reserva ya tiene boletos', async () => {
+    const t = setup('tickets', { ticketing: { fulfill: [{ error: 'BOOKING_FULFILLED' }] } });
+    await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
+    expect(t.operations()).toEqual(['createBooking', 'fulfill']);
+    expect(t.steps.filter(({ name }) => name.startsWith('verify'))).toHaveLength(6);
   });
 
   it('un rechazo de la emisión cancela la reserva', async () => {
@@ -196,6 +313,77 @@ describe('recorrido', () => {
 
     await expect(t.cleanup(t.file()!)).resolves.toEqual({ ok: true, clean: true });
     expect(t.operations().slice(4)).toEqual(['voidTickets', 'cancelBooking']);
+  });
+
+  it('un boleto anulado que no está en la reserva no atasca la limpieza', async () => {
+    let cancels = 0;
+    const t = setup('tickets', { ticketing: { fulfill: [{ uncertain: 'NOT_COMMITTED' }] } }, (inner) => async (input, init) => {
+      if (String(input).endsWith('cancelBooking') && (cancels += 1) === 1) return new Response('{}', { status: 503 });
+      return inner(input, init);
+    });
+    await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
+    expect(t.file()).toMatchObject({ tickets: ['9990000000001'], voided: ['9990000000001'] });
+    await expect(t.cleanup(t.file()!)).resolves.toEqual({ ok: true, clean: true });
+    expect(t.operations()).toEqual(['createBooking', 'fulfill', 'voidTickets', 'cancelBooking']);
+  });
+
+  it('el número con sufijo /NN se guarda sin él, y la limpieza lo acepta', async () => {
+    const t = setup('tickets', {}, (inner) => async (input, init) => {
+      const response = await inner(input, init);
+      if (!String(input).endsWith('fulfillFlightTickets')) return response;
+      const body = await response.json();
+      for (const ticket of body.tickets) ticket.number += '/01';
+      return Response.json(body);
+    });
+    await expect(t.run()).resolves.toEqual({ ok: true, clean: true });
+    for (const state of t.saved) expect(parsePending(JSON.stringify({ ...MARK, ...state })).error).toBeUndefined();
+  });
+
+  it.each([
+    ['errors', { category: 'APPLICATION_ERROR', type: 'DOWNLINE_SERVICE_FAILURE', description: 'x' }],
+    ['un aviso', { category: 'WARNING', type: 'DOWNLINE_SERVICE_FAILURE', description: 'x' }],
+  ])('un Get parcial, sin flights y con %s, no vale como reserva cancelada', async (_, item) => {
+    const t = setup('tickets', {}, editGet((body) => {
+      delete body.flights;
+      body.errors = [item];
+    }));
+    await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
+    expect(t.file()).toMatchObject({ confirmationId: 'FAKEAA' });
+    expect(JSON.stringify(t.steps.find(({ name }) => name.startsWith('get-void'))?.value)).toContain('DOWNLINE_SERVICE_FAILURE');
+  });
+
+  it('cancela aunque el Get no traiga flights, y RESOURCE_UNAVAILABLE no estorba', async () => {
+    const t = setup('tickets', {}, editGet((body) => {
+      delete body.flights;
+      body.errors = [{ category: 'WARNING', type: 'RESOURCE_UNAVAILABLE', description: 'fare rules' }];
+    }));
+    await expect(t.run()).resolves.toEqual({ ok: true, clean: true });
+    expect(t.operations()).toEqual(['createBooking', 'fulfill', 'voidTickets', 'cancelBooking']);
+  });
+
+  const createFails = (type: string, category = 'APPLICATION_ERROR') => (inner: typeof fetch): typeof fetch => async (input, init) =>
+    String(input).endsWith('createBooking') ? Response.json({ errors: [{ category, type, description: 'x' }] }) : inner(input, init);
+
+  it.each(['INTERNAL_SERVER_TIMEOUT', 'DOWNLINE_SERVICE_ERROR', 'DOWNLINE_SERVICE_FAILURE', 'UNABLE_TO_END_TRANSACTION'])('Create con %s avisa que pudo quedar una reserva', async (type) => {
+    const t = setup('tickets', {}, createFails(type));
+    await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
+    expect(t.steps.at(-1)).toMatchObject({ name: 'aviso' });
+  });
+
+  it('Create con un rechazo de validación, o un 400, no deja nada', async () => {
+    const t = setup('tickets', {}, createFails('INVALID_VALUE', 'BAD_REQUEST'));
+    await expect(t.run()).resolves.toEqual({ ok: false, clean: true });
+    const other = setup('tickets', {}, (inner) => async (input, init) => (String(input).endsWith('createBooking') ? new Response('{}', { status: 400 }) : inner(input, init)));
+    await expect(other.run()).resolves.toEqual({ ok: false, clean: true });
+  });
+
+  it('si no se puede guardar el PNR recién creado, no emite', async () => {
+    const t = setup('tickets');
+    t.pending.save = () => {
+      throw new Error('ENOSPC');
+    };
+    await expect(t.run()).rejects.toThrow('ENOSPC');
+    expect(t.operations()).toEqual(['createBooking']);
   });
 
   it('un corte de red en Create avisa que pudo quedar una reserva', async () => {
@@ -252,6 +440,17 @@ describe('partial (Q-158)', () => {
     expect(t.steps.find(({ name }) => name === 'q158')?.value).toEqual({ reportadoComoAnulado: true, anuladoEnLaReserva: true });
   });
 
+  it('emisión incierta con 1 de 2 boletos: anula el conocido, no cancela y espera al otro', async () => {
+    const t = setup('partial', { ticketing: { fulfill: [{ uncertain: 'TRANSPORT' }] } });
+    await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
+    expect(t.operations()).toEqual(['createBooking', 'fulfill', 'voidTickets']);
+    expect(t.file()).toMatchObject({ passengers: 2, stage: 'emision-incierta', tickets: ['9990000000001'], voided: ['9990000000001'] });
+    expect(t.steps.filter(({ name }) => name.startsWith('verify ('))).toHaveLength(6);
+
+    await expect(t.cleanup(t.file()!)).resolves.toEqual({ ok: false, clean: false });
+    expect(t.operations()).toEqual(['createBooking', 'fulfill', 'voidTickets']);
+  });
+
   it('si solo se emitió un boleto, lo anula y lo dice', async () => {
     const t = setup('partial');
     await expect(t.run()).resolves.toEqual({ ok: false, clean: true });
@@ -278,7 +477,16 @@ describe('anonimización', () => {
     expect(JSON.parse(text).raw.afterFulfill.response.body.flights[0].flightNumber).toBe(raw.afterFulfill.response.body.flights[0].flightNumber);
   });
 
-  it('la consola no muestra boletos completos ni el localizador', () => {
-    expect(maskForConsole({ number: '0061234567890', id: 'QWERTY' }, 'QWERTY')).toBe('{"number":"…7890","id":"<PNR>"}');
+  it('tapa el DK aunque Sabre lo repita en un texto libre', () => {
+    const steps = [{ step: 'error', value: { message: 'Customer 7712345 not found at ZZ9Z' } }];
+    const { text, leaks } = scrubFixture({ steps }, { anonymizer: createAnonymizer({ secrets: ['ZZ9Z', '7712345'] }) });
+    expect(leaks).toEqual([]);
+    expect(text).not.toMatch(/7712345|ZZ9Z/);
+  });
+
+  it('la consola no muestra boletos completos, ni el localizador, ni el PCC, ni el DK', () => {
+    const anonymizer = createAnonymizer({ secrets: ['ZZ9Z', '7712345'] });
+    expect(maskForConsole({ number: '0061234567890', id: 'QWERTY' }, { anonymizer, confirmationId: 'QWERTY' })).toBe('{"number":"…7890","id":"<PNR>"}');
+    expect(maskForConsole('Customer 7712345 not found at ZZ9Z', { anonymizer, confirmationId: undefined })).toBe('Customer XXXX not found at XXXX');
   });
 });

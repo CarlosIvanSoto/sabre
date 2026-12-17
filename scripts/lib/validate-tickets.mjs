@@ -1,15 +1,25 @@
 // Lógica de scripts/validate-tickets.mjs (#260) que se puede probar sin Sabre: los candados, el
 // recorrido con la API pública del SDK, la limpieza y la anonimización. No importa el SDK: recibe el
 // cliente, y reconoce sus errores por `name`, para que los tests usen src/ y el script dist/.
+import { existsSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 
 export const CERT_HOST = 'api.cert.platform.sabre.com';
 export const CONFIRM_RUN = 'emitir-y-anular-en-cert';
 export const CONFIRM_CLEANUP = 'limpiar-en-cert';
+/** Cierra una emisión incierta a la que le faltan boletos, después de revisar el PNR a mano. */
+export const CONFIRM_CLOSE = 'limpiar-sin-boleto-en-cert';
 const RECEIVED_FROM = 'SABRE CLIENT TICKETS';
 /** El SDK no pone timeout. Fulfill tardó 8–9 s en CERT. */
 const TIMEOUT_MS = 180_000;
 const VERIFY_SECONDS = [0, 2, 5, 10, 20, 40];
 const VOID_SECONDS = [0, 2, 5, 10, 20];
+/** Distingue el archivo pendiente de los de otros scripts. */
+const PENDING_MARK = { script: 'validate-tickets', environment: 'sandbox' };
+const STAGES = ['reserva-creada', 'emision-enviada', 'emision-incierta', 'emitido', 'sin-emitir', 'anulado'];
+/** Con estos códigos Create Booking pudo terminar a medias: no prueban que no haya reserva. */
+const CREATE_UNCERTAIN = new Set(['INTERNAL_SERVER_TIMEOUT', 'DOWNLINE_SERVICE_ERROR', 'DOWNLINE_SERVICE_FAILURE', 'UNABLE_TO_END_TRANSACTION', 'SYSTEM_SLOW_DOWN']);
+/** El gateway los rechaza antes de llegar al servicio (ADR-031). */
+const GATEWAY_REJECTED = new Set([400, 401, 403, 429]);
 
 /** Cómo se anula en cada corrida. Una reserva y una emisión por corrida. */
 const VARIANTS = {
@@ -33,11 +43,11 @@ export function resolvePlan(env, execArgv = []) {
 
   const step = env.SABRE_TICKETS_STEP || 'run';
   if (step !== 'run' && step !== 'cleanup') return { error: 'SABRE_TICKETS_STEP debe ser run o cleanup' };
-  const expected = step === 'run' ? CONFIRM_RUN : CONFIRM_CLEANUP;
+  const expected = step === 'run' ? [CONFIRM_RUN] : [CONFIRM_CLEANUP, CONFIRM_CLOSE];
   const confirmation = env.SABRE_TICKETS_CONFIRM || undefined;
-  if (confirmation !== undefined && confirmation !== expected) return { error: `SABRE_TICKETS_CONFIRM debe ser exactamente ${expected} con SABRE_TICKETS_STEP=${step}` };
-  const confirmed = confirmation === expected;
-  if (step === 'cleanup') return { step, confirmed };
+  const confirmed = expected.includes(confirmation);
+  if (confirmation !== undefined && !confirmed) return { error: `SABRE_TICKETS_CONFIRM debe ser exactamente ${expected.join(' o ')} con SABRE_TICKETS_STEP=${step}` };
+  if (step === 'cleanup') return { step, confirmed, close: confirmation === CONFIRM_CLOSE };
 
   const variant = env.SABRE_TICKETS_VOID || 'tickets';
   if (!Object.hasOwn(VARIANTS, variant)) return { error: `SABRE_TICKETS_VOID debe ser ${Object.keys(VARIANTS).join(', ')}` };
@@ -63,6 +73,9 @@ export function describePlan(plan) {
       'CERT, limpieza del PNR pendiente:',
       '- lee la reserva y anula con sabre.tickets.void los boletos que sigan vigentes',
       '- si no queda ninguno, cancela la reserva sin VOID',
+      plan.close
+        ? '- CIERRA aunque falten boletos de una emisión incierta: solo después de revisar el PNR a mano'
+        : '- si faltan boletos de una emisión incierta, no cancela: la reserva queda viva',
       '- no crea reservas ni emite',
     ];
   }
@@ -75,7 +88,7 @@ export function describePlan(plan) {
   ];
 }
 
-/** El contenido de .sabre-sandbox-pnr.json, o `{ error }`. Solo acepta PNR de CERT. */
+/** El contenido del archivo pendiente, o `{ error }`. Solo acepta el de este script, en CERT y completo. */
 export function parsePending(text) {
   let value;
   try {
@@ -83,11 +96,49 @@ export function parsePending(text) {
   } catch {
     return { error: 'el archivo del PNR pendiente no es JSON' };
   }
-  if (value?.environment !== 'sandbox') return { error: 'el PNR pendiente no es de CERT (environment: sandbox)' };
-  if (!/^[A-Z0-9]{6}$/.test(value.confirmationId ?? '')) return { error: 'el PNR pendiente no tiene un localizador válido' };
-  const tickets = value.tickets ?? [];
-  if (!Array.isArray(tickets) || !tickets.every((number) => /^[0-9A-Z]{13}$/.test(number))) return { error: 'los boletos del PNR pendiente no son números de 13 caracteres' };
-  return { ...value, tickets };
+  const { script, environment, confirmationId, passengers, stage, tickets, voided = [] } = value ?? {};
+  if (script !== PENDING_MARK.script) return { error: 'el PNR pendiente no es de este script (script: validate-tickets)' };
+  if (environment !== PENDING_MARK.environment) return { error: 'el PNR pendiente no es de CERT (environment: sandbox)' };
+  if (confirmationId === undefined) return { error: 'no se conoce el localizador: Create Booking se cortó. Busca en CERT una reserva TEST/PASSENGER, cancélala y borra el archivo' };
+  if (!/^[A-Z0-9]{6}$/.test(confirmationId)) return { error: 'el PNR pendiente no tiene un localizador válido' };
+  if (!STAGES.includes(stage) || !Number.isInteger(passengers) || passengers < 1) return { error: 'el PNR pendiente no tiene una etapa y un número de pasajeros válidos' };
+  if (![tickets, voided].every((list) => Array.isArray(list) && list.every((number) => /^[0-9A-Z]{13}$/.test(number)))) return { error: 'los boletos del PNR pendiente no son números de 13 caracteres' };
+  return { ...value, voided };
+}
+
+/** Cuántos boletos faltan por ver de una emisión incierta. Con 0 no hay nada que esperar. */
+export function missingTickets({ stage, passengers, tickets }) {
+  return stage === 'emision-enviada' || stage === 'emision-incierta' ? Math.max(0, passengers - tickets.length) : 0;
+}
+
+/**
+ * El archivo del PNR pendiente. `state` es lo último que se quiso guardar; si guardar falla,
+ * `report` recibe el contenido completo, porque sin él se pierde el localizador.
+ */
+export function createPendingFile(path, report) {
+  const textOf = (state) => `${JSON.stringify({ ...PENDING_MARK, ...state }, null, 2)}\n`;
+  return {
+    state: undefined,
+    exists: () => existsSync(path),
+    /** Justo antes de Create. Lanza si el archivo ya existe: así dos corridas no se pisan. */
+    reserve: () => writeFileSync(path, textOf({ stage: 'create-enviado' }), { flag: 'wx', mode: 0o600 }),
+    /** A un temporal y luego `rename`: un corte a la mitad no deja un JSON truncado. */
+    save(state) {
+      this.state = state;
+      try {
+        writeFileSync(`${path}.tmp`, textOf(state), { mode: 0o600 });
+        renameSync(`${path}.tmp`, path);
+      } catch (error) {
+        report(`no se pudo guardar ${path}. Cópialo ahí a mano para poder limpiar:\n${textOf(state)}`);
+        throw error;
+      }
+    },
+    clear: () => rmSync(path, { force: true }),
+    /** Al cerrar sin haber visto todos los boletos: el localizador queda guardado. */
+    archive() {
+      renameSync(path, path.replace(/\.json$/, `-cerrado-${this.state.confirmationId}.json`));
+    },
+  };
 }
 
 /** El request de Create Booking: pasajeros sintéticos con Secure Flight, que la ruta de EE. UU. exige. */
@@ -166,34 +217,40 @@ export function describeError(error) {
   );
 }
 
-/** Para la consola: los boletos como `…1234` y el localizador tapado. */
-export function maskForConsole(value, confirmationId) {
+/** Para la consola: los boletos como `…1234`, el localizador tapado y los secretos del anonimizador. */
+export function maskForConsole(value, { anonymizer, confirmationId }) {
   const text = (typeof value === 'string' ? value : JSON.stringify(value)).replace(/(?<!\d)\d{9}(\d{4})(?!\d)/g, '…$1');
-  return confirmationId === undefined ? text : text.split(confirmationId).join('<PNR>');
+  return anonymizer.anonymize(confirmationId === undefined ? text : text.split(confirmationId).join('<PNR>'));
 }
 
 const union = (...lists) => [...new Set(lists.flat())];
 const isUncertain = (error) => error?.name === 'SabreUncertainOutcomeError';
+/** Sin el sufijo `/NN` que admite el void: es el mismo boleto. */
+const plainNumber = (number) => number.replace(/\/\d{2}$/, '');
+const codesOf = (items) => (items ?? []).map((item) => item.code);
 const options = () => ({ signal: AbortSignal.timeout(TIMEOUT_MS) });
 
 /**
- * El recorrido. `pending.save(state)` guarda el PNR y sus boletos apenas se conocen y
- * `pending.clear()` lo borra, solo cuando la reserva quedó sin vuelos y sin boletos vigentes.
+ * El recorrido. `pending` es `createPendingFile`, ya reservado: guarda el PNR y sus boletos apenas se
+ * conocen, y se borra solo cuando la reserva quedó sin vuelos y sin boletos vigentes o por aparecer.
  * Devuelve `ok` (emitió, anuló y canceló, cada cosa al primer intento) y `clean` (no queda nada en CERT).
  */
 export async function runTickets({ sabre, plan, createRequest, pending, step, sleep }) {
   const attempt = createAttempt(step);
   const created = await attempt('create', () => sabre.booking.create(createRequest, options()), (booking) => ({
-    warnings: booking.warnings.map((w) => w.code),
-    errors: booking.errors.map((e) => e.code),
+    warnings: codesOf(booking.warnings),
+    errors: codesOf(booking.errors),
   }));
   if (created.error !== undefined) {
-    // Un rechazo no crea nada. Un corte de red pudo crear la reserva, pero sin boleto y sin saber cuál es.
-    const rejected = created.error.name === 'SabreBusinessError' || created.error.name === 'TypeError';
-    if (!rejected) step('aviso', 'la reserva pudo quedar creada, sin boleto y sin localizador conocido');
+    // Un rechazo no crea nada. Un corte o un timeout pudo crear la reserva, sin boleto y sin saber cuál es.
+    const { name, code, status, warnings } = created.error;
+    const halfway = [code, ...codesOf(warnings)].some((item) => CREATE_UNCERTAIN.has(item));
+    const rejected = name === 'TypeError' || (name === 'SabreBusinessError' && !halfway) || (name === 'SabreGatewayError' && GATEWAY_REJECTED.has(status));
+    if (rejected) pending.clear();
+    else step('aviso', 'la reserva pudo quedar creada, sin boleto y sin localizador conocido');
     return { ok: false, clean: rejected };
   }
-  const state = { confirmationId: created.value.confirmationId, targetPcc: plan.targetPcc, stage: 'reserva-creada', tickets: [] };
+  const state = { confirmationId: created.value.confirmationId, targetPcc: plan.targetPcc, passengers: plan.passengers, stage: 'reserva-creada', tickets: [], voided: [] };
   pending.save(state);
   const flow = createFlow({ sabre, state, pending, step, sleep, attempt });
 
@@ -218,31 +275,23 @@ export async function runTickets({ sabre, plan, createRequest, pending, step, sl
     (result) => ({
       status: result.status,
       tickets: result.tickets.map(({ number, ticketStatusCode, isCommitted }) => ({ number, ticketStatusCode, isCommitted })),
-      warnings: result.warnings.map((w) => w.code),
-      errors: result.errors.map((e) => e.code),
+      warnings: codesOf(result.warnings),
+      errors: codesOf(result.errors),
     }),
   );
-  const uncertain = isUncertain(fulfilled.error);
+  // BOOKING_FULFILLED dice que la reserva ya tiene boletos: no es un «no emitió».
+  const uncertain = isUncertain(fulfilled.error) || fulfilled.error?.code === 'BOOKING_FULFILLED';
+  const rejected = fulfilled.error !== undefined && !uncertain;
+  state.stage = uncertain ? 'emision-incierta' : rejected ? 'sin-emitir' : 'emitido';
   flow.track((fulfilled.value?.tickets ?? fulfilled.error?.tickets ?? []).map((ticket) => ticket.number));
 
   // --- verificación: con un rechazo basta una lectura ---
-  const rejected = fulfilled.error !== undefined && !uncertain;
   const found = await flow.verify(rejected ? [0] : VERIFY_SECONDS);
-  if (state.tickets.length === 0 && uncertain && !saysNothingIssued(fulfilled.error)) {
-    state.stage = 'emision-incierta';
-    pending.save(state);
-    step('detenido', 'emisión incierta y sin boletos visibles: la reserva queda viva, sin cancelar, para no perder un boleto');
-    return { ok: false, clean: false };
-  }
-  if (state.tickets.length > 0) {
-    state.stage = 'emitido';
-    pending.save(state);
-  }
 
-  // --- void ---
+  // --- void: si falta un boleto, los conocidos van por número, porque la reserva no se cancela ---
   let voidOk = false;
   if (state.tickets.length === 0) step('void', { omitido: 'no hubo boletos' });
-  else if (plan.variant === 'cancel') voidOk = await flow.cancel({ withVoid: true });
+  else if (plan.variant === 'cancel' && missingTickets(state) === 0) voidOk = await flow.cancel({ withVoid: true });
   else if (plan.variant === 'partial' && state.tickets.length === 2) voidOk = await flow.partialVoid();
   else {
     if (plan.variant === 'partial') step('q158', { omitido: `hacen falta 2 boletos y hay ${state.tickets.length}` });
@@ -253,18 +302,15 @@ export async function runTickets({ sabre, plan, createRequest, pending, step, sl
   return { ok: clean && voidOk && found && fulfilled.error === undefined && !flow.usedPlanB(), clean };
 }
 
-/** Retoma un PNR pendiente: anula lo que siga vigente y cancela. Nunca emite. */
-export async function runCleanup({ sabre, state, pending, step, sleep }) {
+/**
+ * Retoma un PNR pendiente: anula lo que siga vigente y cancela. Nunca emite. Si faltan boletos de una
+ * emisión incierta no cancela, salvo con `close` (`CONFIRM_CLOSE`).
+ */
+export async function runCleanup({ sabre, state, close = false, pending, step, sleep }) {
   const flow = createFlow({ sabre, state, pending, step, sleep, attempt: createAttempt(step) });
-  // Si se cortó alrededor de la emisión, el boleto puede tardar en aparecer en la reserva.
-  if (state.stage === 'emision-enviada' || state.stage === 'emision-incierta') await flow.verify(VERIFY_SECONDS);
-  const clean = await flow.settle({ wait: [0] });
+  if (missingTickets(state) > 0) await flow.verify(VERIFY_SECONDS);
+  const clean = await flow.settle({ wait: [0], close });
   return { ok: clean, clean };
-}
-
-/** Sabre dice que no emitió, dentro del texto de un `DOWNLINE_SERVICE_ERROR` (CERT, 2026-11-12). */
-function saysNothingIssued(error) {
-  return error.reason === 'DOWNLINE_SERVICE_ERROR' && /no new tickets have been issued|invalid ticket stock/i.test(`${error.message} ${error.cause?.message ?? ''}`);
 }
 
 /** Corre una llamada, anota su resultado con `step` y devuelve `{ value }` o `{ error }`. */
@@ -284,29 +330,40 @@ function createAttempt(step) {
 
 function createFlow({ sabre, state, pending, step, sleep, attempt }) {
   const target = { confirmationId: state.confirmationId, ...(state.targetPcc === undefined ? {} : { targetPcc: state.targetPcc }) };
-  const voided = new Set();
   let planB = false;
+  let cancelled = false;
 
   const track = (numbers) => {
-    state.tickets = union(state.tickets, numbers);
+    state.tickets = union(state.tickets, numbers.map(plainNumber));
+    pending.save(state);
+  };
+  const trackVoided = (numbers) => {
+    state.voided = union(state.voided, numbers.map(plainNumber));
     pending.save(state);
   };
 
-  /** Lee la reserva. Un boleto sin `TV` cuenta como pendiente; uno que no está en la reserva, si Sabre no confirmó su void. */
+  /**
+   * Lee la reserva. Un boleto sin `TV` cuenta como pendiente; uno que no está en la reserva, si Sabre
+   * no confirmó su void. Con errores o avisos desconocidos pueden faltar secciones (`complete: false`):
+   * esa lectura no sirve para dar algo por cerrado.
+   */
   const read = async (name) => {
     const { value: booking } = await attempt(name, () => sabre.booking.get(target, options()), (b) => ({
       flights: (b.flights ?? []).length,
       isTicketed: b.isTicketed ?? null,
       tickets: (b.flightTickets ?? []).map((t) => ({ number: t.number, code: t.ticketStatusCode ?? null, name: t.ticketStatusName ?? null })),
+      warnings: codesOf(b.warnings),
+      errors: codesOf(b.errors),
     }));
     if (booking === undefined) return undefined;
-    const codes = new Map((booking.flightTickets ?? []).map((t) => [t.number, t.ticketStatusCode]));
+    const codes = new Map((booking.flightTickets ?? []).map((t) => [plainNumber(t.number), t.ticketStatusCode]));
     track([...codes.keys()]);
-    const live = state.tickets.filter((number) => (codes.has(number) ? codes.get(number) !== 'TV' : !voided.has(number)));
-    return { flights: (booking.flights ?? []).length, live };
+    const live = state.tickets.filter((number) => (codes.has(number) ? codes.get(number) !== 'TV' : !state.voided.includes(number)));
+    const complete = booking.errors.length === 0 && codesOf(booking.warnings).every((code) => code === 'RESOURCE_UNAVAILABLE');
+    return { flights: (booking.flights ?? []).length, live, complete };
   };
 
-  /** Lee hasta que `done(lectura)` o se acabe la espera. Devuelve la última lectura que salió bien. */
+  /** Lee hasta que una lectura completa cumpla `done` o se acabe la espera. Devuelve la última que salió bien. */
   const poll = async (name, seconds, done) => {
     let last;
     let elapsed = 0;
@@ -314,25 +371,25 @@ function createFlow({ sabre, state, pending, step, sleep, attempt }) {
       if (second > elapsed) await sleep((second - elapsed) * 1000);
       elapsed = second;
       last = (await read(`${name} (${second} s)`)) ?? last;
-      if (last !== undefined && done(last)) break;
+      if (last?.complete && done(last)) break;
     }
     return last;
   };
 
-  /** `sabre.tickets.verify` hasta ver todos los boletos esperados. */
+  /** `sabre.tickets.verify` hasta ver todos los boletos: los conocidos y, si la emisión fue incierta, uno por pasajero. */
   const verify = async (seconds) => {
     let elapsed = 0;
     for (const second of seconds) {
       if (second > elapsed) await sleep((second - elapsed) * 1000);
       elapsed = second;
-      const expectedTickets = state.tickets;
+      const expectedTickets = state.tickets.filter((number) => !state.voided.includes(number));
       const { value } = await attempt(`verify (${second} s)`, () => sabre.tickets.verify({ ...target, expectedTickets }, options()), (r) => ({
         status: r.status,
         tickets: r.tickets?.map((t) => ({ number: t.number, code: t.ticketStatusCode })),
         missing: r.missing,
       }));
       track((value?.tickets ?? []).map((t) => t.number));
-      if (value?.status === 'issued') return true;
+      if (value?.status === 'issued' && missingTickets(state) === 0) return true;
     }
     return false;
   };
@@ -342,10 +399,9 @@ function createFlow({ sabre, state, pending, step, sleep, attempt }) {
     const { value, error } = await attempt(
       name,
       () => sabre.tickets.void({ tickets, ...(state.targetPcc === undefined ? {} : { targetPcc: state.targetPcc }), receivedFrom: RECEIVED_FROM, ...extra }, options()),
-      (r) => ({ status: r.status, voidedTickets: r.voidedTickets, warnings: r.warnings.map((w) => w.code) }),
+      (r) => ({ status: r.status, voidedTickets: r.voidedTickets, warnings: codesOf(r.warnings) }),
     );
-    const done = value?.voidedTickets ?? (isUncertain(error) ? error.tickets.map((t) => t.number) : []);
-    for (const number of done) voided.add(number);
+    trackVoided(value?.voidedTickets ?? (isUncertain(error) ? error.tickets.map((t) => t.number) : []));
     return value?.status === 'voided';
   };
 
@@ -353,9 +409,10 @@ function createFlow({ sabre, state, pending, step, sleep, attempt }) {
     const { value } = await attempt(
       withVoid ? 'cancel-void' : 'cancel',
       () => sabre.booking.cancel({ ...target, cancelAll: true, ...(withVoid ? { flightTicketOperation: 'VOID' } : {}), retrieveBooking: true }, options()),
-      (r) => ({ voidedTickets: r.voidedTickets, warnings: r.warnings.map((w) => w.code) }),
+      (r) => ({ voidedTickets: r.voidedTickets, warnings: codesOf(r.warnings) }),
     );
-    for (const number of value?.voidedTickets ?? []) voided.add(number);
+    trackVoided(value?.voidedTickets ?? []);
+    cancelled ||= value !== undefined;
     return value !== undefined;
   };
 
@@ -374,41 +431,50 @@ function createFlow({ sabre, state, pending, step, sleep, attempt }) {
     }
     await voidTickets('q158-void-1-y-2', [one, two], { errorHandlingPolicy: 'HALT_ON_ERROR' });
     const after = await poll('q158-get', VOID_SECONDS, ({ live }) => live.length === 0);
-    step('q158', { reportadoComoAnulado: voided.has(one), anuladoEnLaReserva: after === undefined ? null : !after.live.includes(one) });
+    step('q158', { reportadoComoAnulado: state.voided.includes(one), anuladoEnLaReserva: after?.complete ? !after.live.includes(one) : null });
     if (after?.live.includes(one)) await voidTickets('void-boleto-1', [one]);
     return true;
   };
 
   /**
    * Deja la reserva limpia o la deja viva. Lee hasta ver los boletos anulados; si alguno sigue vigente,
-   * un solo `tickets.void` más. Solo cancela si no queda ninguno, para no perder un boleto sin anular.
+   * un solo `tickets.void` más. Solo cancela si no queda ninguno, ni vigente ni por aparecer (salvo
+   * con `close`), para no perder un boleto sin anular.
    */
-  const settle = async ({ wait = VOID_SECONDS } = {}) => {
+  const settle = async ({ wait = VOID_SECONDS, close = false } = {}) => {
+    const stopped = (reason) => {
+      step('detenido', `${reason}: la reserva queda viva, sin cancelar`);
+      return false;
+    };
     let seen = await poll('get-void', wait, ({ live }) => live.length === 0);
     if (seen !== undefined && seen.live.length > 0) {
       planB = true;
       await voidTickets('void-plan-b', seen.live);
       seen = await poll('get-plan-b', VOID_SECONDS, ({ live }) => live.length === 0);
     }
-    if (seen === undefined || seen.live.length > 0) {
-      step('detenido', seen === undefined ? 'no se pudo leer la reserva: queda viva, sin cancelar' : `${seen.live.length} boleto(s) sin anular: la reserva queda viva, sin cancelar`);
-      return false;
-    }
+    if (seen === undefined) return stopped('no se pudo leer la reserva');
+    if (seen.live.length > 0) return stopped(`${seen.live.length} boleto(s) sin anular`);
+    if (!seen.complete) return stopped('Sabre devolvió la reserva incompleta');
+    const missing = missingTickets(state);
+    if (missing > 0 && !close) return stopped(`emisión incierta, falta(n) ${missing} de ${state.passengers} boleto(s) por ver`);
+
     if (state.tickets.length > 0) {
-      state.stage = 'anulado';
+      // Al cerrar con boletos faltantes la etapa sigue incierta: si algo falla, hay que confirmarlo otra vez.
+      if (missing === 0) state.stage = 'anulado';
       pending.save(state);
       // Un boleto anulado no cuenta para verify: se espera `notFound`.
       await attempt('verify-despues-del-void', () => sabre.tickets.verify(target, options()), (r) => ({ status: r.status }));
     }
-    if (seen.flights > 0) {
+    if (!cancelled || seen.flights > 0) {
       await cancel({ withVoid: false });
       seen = await poll('get-final', [0, 2, 5], ({ flights }) => flights === 0);
     }
-    if (seen === undefined || seen.flights > 0 || seen.live.length > 0) {
-      step('detenido', 'la reserva no quedó cancelada');
+    if (!seen?.complete || seen.flights > 0 || seen.live.length > 0) {
+      step('detenido', 'no se confirmó que la reserva quedara cancelada');
       return false;
     }
-    pending.clear();
+    if (missing > 0) pending.archive();
+    else pending.clear();
     return true;
   };
 

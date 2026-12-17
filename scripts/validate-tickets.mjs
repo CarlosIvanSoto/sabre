@@ -19,28 +19,56 @@
 // SABRE_BOOKING_ORIGIN (DFW) y SABRE_BOOKING_DESTINATION (LAX), más las de lib/env-credentials.mjs.
 // Los requisitos de emisión en CERT están en wiki/concepts/emision-de-boletos.md, S8.
 //
-// Si se corta: .sabre-sandbox-pnr.json (en .gitignore) guarda el localizador, el PCC, la etapa y los
-// boletos desde que existen, y se borra solo cuando la reserva queda sin vuelos y sin boletos
-// vigentes. Mientras exista, el script no crea otra reserva. Para limpiar:
+// Si se corta: .sabre-sandbox-tickets.json (en .gitignore) se reserva antes de Create y guarda el
+// localizador, el PCC, la etapa y los boletos desde que existen. Se borra solo cuando la reserva queda
+// sin vuelos y sin boletos vigentes o por aparecer. Mientras exista, el script no crea otra reserva;
+// tampoco si hay un .sabre-sandbox-pnr.json, el de los otros scripts. Para limpiar:
 //
 //   SABRE_TICKETS_STEP=cleanup SABRE_TICKETS_CONFIRM=limpiar-en-cert \
 //     node --env-file=.env scripts/validate-tickets.mjs
 //
-// Un boleto que no se pudo anular deja la reserva viva, sin cancelar. Salida: 0 todo bien, 1 algo
-// falló pero no queda nada en CERT, 2 no corrió, 3 hay que limpiar o revisar.
+// Un boleto que no se pudo anular deja la reserva viva, sin cancelar. También una emisión incierta en
+// la que no aparecen todos los boletos: pueden existir sin verse en la reserva. Revisa el PNR a mano
+// y, solo si de verdad no hay más boletos, ciérralo con la otra confirmación, que cancela y conserva
+// el localizador en .sabre-sandbox-tickets-cerrado-<PNR>.json:
+//
+//   SABRE_TICKETS_STEP=cleanup SABRE_TICKETS_CONFIRM=limpiar-sin-boleto-en-cert \
+//     node --env-file=.env scripts/validate-tickets.mjs
+//
+// Salida: 0 todo bien, 1 algo falló pero no queda nada en CERT, 2 no corrió, 3 hay que limpiar o
+// revisar.
 //
 // Fixture: test/fixtures/tickets.sandbox-<corrida>.json, o `-incompleto` si algo falló. Anonimizada:
 // no se escribe si queda un secreto, un localizador o un número de boleto.
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { buildBookingFlightDetails, buildRevalidateItineraryRequest, Sabre } from '../dist/index.js';
 import { createAnonymizer } from '../dist/testing.js';
 import { fileTokenStore } from './file-token-store.mjs';
 import { envCredentials } from './lib/env-credentials.mjs';
-import { buildCreateRequest, CONFIRM_CLEANUP, CONFIRM_RUN, createRecordingFetch, describeError, describePlan, maskForConsole, parsePending, resolvePlan, runCleanup, runTickets, scrubFixture } from './lib/validate-tickets.mjs';
+import {
+  buildCreateRequest,
+  CONFIRM_CLEANUP,
+  CONFIRM_CLOSE,
+  CONFIRM_RUN,
+  createPendingFile,
+  createRecordingFetch,
+  describeError,
+  describePlan,
+  maskForConsole,
+  missingTickets,
+  parsePending,
+  resolvePlan,
+  runCleanup,
+  runTickets,
+  scrubFixture,
+} from './lib/validate-tickets.mjs';
 
 const ENVIRONMENT = 'sandbox';
-const PNR_FILE = new URL('../.sabre-sandbox-pnr.json', import.meta.url);
-const CLEANUP = `SABRE_TICKETS_STEP=cleanup SABRE_TICKETS_CONFIRM=${CONFIRM_CLEANUP} node --env-file=.env scripts/validate-tickets.mjs`;
+const PENDING_FILE = fileURLToPath(new URL('../.sabre-sandbox-tickets.json', import.meta.url));
+/** El de record-w4-cert.mjs y los otros scripts de grabación: no se toca. */
+const SHARED_FILE = fileURLToPath(new URL('../.sabre-sandbox-pnr.json', import.meta.url));
+const cleanupCommand = (confirmation) => `SABRE_TICKETS_STEP=cleanup SABRE_TICKETS_CONFIRM=${confirmation} node --env-file=.env scripts/validate-tickets.mjs`;
 
 const stop = (message, code = 2) => {
   console.error(message);
@@ -50,12 +78,14 @@ const stop = (message, code = 2) => {
 // --- candados, sin red ---
 const plan = resolvePlan(process.env, process.execArgv);
 if (plan.error !== undefined) stop(plan.error);
-let pendingState;
-if (plan.step === 'run' && existsSync(PNR_FILE)) stop(`hay un PNR pendiente en ${PNR_FILE.pathname}. Límpialo antes:\n  ${CLEANUP}`);
-if (plan.step === 'cleanup') {
-  if (!existsSync(PNR_FILE)) stop('no hay ningún PNR pendiente: nada que limpiar');
-  pendingState = parsePending(readFileSync(PNR_FILE, 'utf8'));
-  if (pendingState.error !== undefined) stop(pendingState.error);
+const pending = createPendingFile(PENDING_FILE, (message) => console.error(message));
+if (plan.step === 'run') {
+  if (pending.exists()) stop(`hay un PNR pendiente en ${PENDING_FILE}. Límpialo antes:\n  ${cleanupCommand(CONFIRM_CLEANUP)}`);
+  if (existsSync(SHARED_FILE)) stop(`hay un PNR pendiente de otro script en ${SHARED_FILE}. Límpialo antes con ese script`);
+} else {
+  if (!pending.exists()) stop('no hay ningún PNR pendiente: nada que limpiar');
+  pending.state = parsePending(readFileSync(PENDING_FILE, 'utf8'));
+  if (pending.state.error !== undefined) stop(pending.state.error);
 }
 console.log(describePlan(plan).join('\n'));
 if (!plan.confirmed) stop(`no se llamó a Sabre. Para correrlo, agrega SABRE_TICKETS_CONFIRM=${plan.step === 'run' ? CONFIRM_RUN : CONFIRM_CLEANUP}`);
@@ -65,51 +95,78 @@ const { credentials, secrets } = envCredentials();
 const recorder = createRecordingFetch(fetch);
 const sabre = new Sabre({ environment: ENVIRONMENT, credentials, fetch: recorder.fetch, retry: { maxRetries: 0 }, tokenStore: fileTokenStore });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-let state = pendingState;
-const pending = {
-  save(next) {
-    state = next;
-    writeFileSync(PNR_FILE, `${JSON.stringify({ environment: ENVIRONMENT, ...next }, null, 2)}\n`, { mode: 0o600 });
-  },
-  clear: () => rmSync(PNR_FILE, { force: true }),
-};
+const anonymizer = createAnonymizer({ secrets: [...secrets, plan.targetPcc ?? pending.state?.targetPcc, plan.agencyCustomerNumber] });
+const mask = (value) => maskForConsole(value, { anonymizer, confirmationId: pending.state?.confirmationId });
 const steps = [];
 const step = (name, value) => {
   steps.push({ step: name, value });
-  console.log(`${name}: ${maskForConsole(value, state?.confirmationId)}`);
+  console.log(`${name}: ${mask(value)}`);
 };
+/** Dice qué quedó en CERT y cómo seguir. `false` si no quedó nada. */
 const explainPending = () => {
-  if (!existsSync(PNR_FILE)) return;
+  if (!pending.exists()) return false;
+  const { state } = pending;
+  if (state === undefined) {
+    console.error(`REVISA CERT: Create Booking se cortó y pudo dejar una reserva TEST/PASSENGER sin boleto.\nBúscala a mano, cancélala y borra ${PENDING_FILE}`);
+    return true;
+  }
+  const missing = missingTickets(state);
   console.error(
     [
-      `QUEDA ALGO EN CERT (etapa: ${state?.stage ?? 'desconocida'}, boletos conocidos: ${state?.tickets?.length ?? 0}).`,
-      `El localizador y los boletos están en ${PNR_FILE.pathname}. No lo borres. Para limpiar:`,
-      `  ${CLEANUP}`,
+      `QUEDA ALGO EN CERT (etapa: ${state.stage}, boletos conocidos: ${state.tickets.length} de ${state.passengers}).`,
+      `El localizador y los boletos están en ${PENDING_FILE}. No lo borres. Para limpiar:`,
+      `  ${cleanupCommand(CONFIRM_CLEANUP)}`,
+      ...(missing > 0
+        ? [
+            `Emisión incierta: falta(n) ${missing} boleto(s) por ver. Mientras no aparezcan, la limpieza no cancela la reserva.`,
+            'Si al revisar el PNR a mano confirmas que no hay más boletos, ciérralo con:',
+            `  ${cleanupCommand(CONFIRM_CLOSE)}`,
+          ]
+        : []),
     ].join('\n'),
   );
+  return true;
 };
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
   process.once(signal, () => {
     console.error(`\ninterrumpido (${signal}): una llamada en curso pudo haberse hecho en Sabre`);
-    explainPending();
-    process.exit(3);
+    process.exit(explainPending() ? 3 : 1);
   });
 }
 
-let result = { ok: false, clean: true };
+// --- antes de Create: si algo falla aquí, no quedó nada en CERT ---
+let createRequest;
+if (plan.step === 'run') {
+  try {
+    createRequest = buildCreateRequest(plan, await shop());
+    pending.reserve();
+  } catch (error) {
+    step('error', describeError(error));
+    stop('no se creó ninguna reserva', 1);
+  }
+}
+
+// --- desde aquí, una excepción no prueba que CERT quedó limpio ---
+let result = { ok: false, clean: false };
 try {
   result =
     plan.step === 'cleanup'
-      ? await runCleanup({ sabre, state: pendingState, pending, step, sleep })
-      : await runTickets({ sabre, plan, createRequest: buildCreateRequest(plan, await shop()), pending, step, sleep });
+      ? await runCleanup({ sabre, state: pending.state, close: plan.close, pending, step, sleep })
+      : await runTickets({ sabre, plan, createRequest, pending, step, sleep });
 } catch (error) {
   step('error', describeError(error));
 }
-if (plan.step === 'run' && recorder.exchanges.length > 0) saveFixture();
-explainPending();
-if (!result.clean && !existsSync(PNR_FILE)) console.error('REVISA CERT: Create Booking se cortó y pudo dejar una reserva TEST/PASSENGER sin boleto');
+// Primero lo que hay que limpiar: un fallo al escribir la fixture no debe taparlo.
+const left = explainPending();
+if (plan.step === 'run') {
+  try {
+    saveFixture();
+  } catch (error) {
+    console.error(`no se pudo escribir la fixture: ${mask(error.message)}`);
+  }
+}
 console.log(`resultado: ${result.ok ? 'todo bien' : 'con fallos, revisa los pasos'}`);
-process.exit(!result.clean || existsSync(PNR_FILE) ? 3 : result.ok ? 0 : 1);
+process.exit(left || !result.clean ? 3 : result.ok ? 0 : 1);
 
 /** BFM + Revalidate: el primer itinerario directo, a 30 días. Solo lecturas. */
 async function shop() {
@@ -137,9 +194,8 @@ async function shop() {
 
 function saveFixture() {
   const name = `tickets.sandbox-${plan.variant}${result.ok ? '' : '-incompleto'}.json`;
-  const anonymizer = createAnonymizer({ secrets: [...secrets, plan.targetPcc] });
   const content = { recordedAt: new Date().toISOString().slice(0, 10), environment: ENVIRONMENT, variant: plan.variant, steps, exchanges: recorder.exchanges };
-  const { text, leaks } = scrubFixture(content, { anonymizer, tickets: state?.tickets });
+  const { text, leaks } = scrubFixture(content, { anonymizer, tickets: pending.state?.tickets });
   if (leaks.length > 0) {
     console.error(`fixture ${name}: quedó ${leaks.join(', ')}, no se escribe`);
     return;

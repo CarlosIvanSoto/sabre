@@ -1,6 +1,6 @@
 // El fake de sabre-client/testing con reserva, emisión y void por REST (#242, F3.1, ADR-031).
 import { describe, expect, it } from 'vitest';
-import { Sabre, SabreBusinessError, SabreUncertainOutcomeError, type SabreUncertainOutcomeReason } from '../src/index.js';
+import { Sabre, SabreBusinessError, SabreUncertainOutcomeError, type SabreUncertainOutcomeReason, type VoidTicketsRequest } from '../src/index.js';
 import { createQueueFake, type QueueFakeOptions } from '../src/testing/index.js';
 import { config } from './helpers.js';
 
@@ -219,6 +219,142 @@ describe('booking.cancel con VOID: PARTIALLY_APPLIED forzado (#298)', () => {
     expect(booking.flightTickets?.map((ticket) => ticket.ticketStatusCode)).toEqual(statuses);
     expect(booking.flights).toHaveLength(1);
     await expect(sabre.booking.cancel(voidAll('GHIJKL'))).rejects.toMatchObject({ reason: 'PARTIALLY_APPLIED', tickets: [{ number: '0010000000003' }] });
+  });
+});
+
+describe('tickets.void contra el fake', () => {
+  const [A, B, C] = ['0010000000001', '0010000000002', '0010000000003'] as const;
+  const seeded = (options: QueueFakeOptions = {}) =>
+    client({ bookings: { ABCDEF: { flights: 2, tickets: [{ number: A }, { number: B }] }, GHIJKL: { tickets: [{ number: C }] } }, ...options });
+  const codes = async (sabre: Sabre, confirmationId = 'ABCDEF') =>
+    (await sabre.booking.get({ confirmationId })).flightTickets?.map((ticket) => ticket.ticketStatusCode);
+
+  it('por tickets: solo esos quedan en TV, la reserva sigue viva y se puede reemitir', async () => {
+    const { fake, sabre } = seeded();
+    await expect(sabre.tickets.void({ tickets: [A] })).resolves.toMatchObject({ voidedTickets: [A], warnings: [] });
+
+    expect(await codes(sabre)).toEqual(['TV', 'TE']);
+    const booking = await sabre.booking.get({ confirmationId: 'ABCDEF' });
+    expect(booking.flights).toHaveLength(2);
+    expect(booking.isTicketed).toBe(true);
+    expect(fake.calls).toContainEqual({ command: 'voidTickets', locator: 'ABCDEF' });
+
+    await sabre.tickets.void({ tickets: [B] });
+    await expect(sabre.tickets.fulfill(fulfillRequest('ABCDEF'))).resolves.toMatchObject({ status: 'issued' });
+  });
+
+  it('por confirmationId anula todos los de esa reserva, y ninguno de otra', async () => {
+    const { sabre } = seeded();
+    await expect(sabre.tickets.void({ confirmationId: 'ABCDEF' })).resolves.toMatchObject({ voidedTickets: [A, B] });
+    expect(await codes(sabre)).toEqual(['TV', 'TV']);
+    expect(await codes(sabre, 'GHIJKL')).toEqual(['TE']);
+  });
+
+  it('un boleto que no se puede anular: HALT no anula nada, ALLOW_PARTIAL_CANCEL anula el resto y avisa', async () => {
+    const { sabre } = seeded();
+    const thrown = (await rejection(sabre.tickets.void({ tickets: [A, C] }))) as SabreBusinessError;
+    expect(thrown.code).toBe('NO_TICKETS_VOIDED');
+    expect(thrown.errors.map((error) => error.code)).toEqual(['UNABLE_TO_VOID_TICKET']);
+    expect(await codes(sabre)).toEqual(['TE', 'TE']);
+
+    const result = await sabre.tickets.void({ tickets: [A, C], errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL' });
+    expect(result.status).toBe('partial');
+    expect(result.voidedTickets).toEqual([A]);
+    expect(result.warnings.map((warning) => warning.code)).toEqual(['UNABLE_TO_VOID_TICKET']);
+    expect(await codes(sabre, 'GHIJKL')).toEqual(['TE']);
+  });
+
+  it('un boleto ya anulado, o que no existe, da NO_TICKETS_VOIDED; una reserva que no existe, BOOKING_NOT_FOUND', async () => {
+    const { sabre } = seeded();
+    await sabre.tickets.void({ tickets: [A] });
+    await expect(sabre.tickets.void({ tickets: [A] })).rejects.toMatchObject({ code: 'NO_TICKETS_VOIDED' });
+    await expect(sabre.tickets.void({ tickets: ['0019999999999'] })).rejects.toMatchObject({ code: 'NO_TICKETS_VOIDED' });
+    await expect(sabre.tickets.void({ confirmationId: 'ZZZZZZ' })).rejects.toMatchObject({ code: 'BOOKING_NOT_FOUND' });
+  });
+
+  it('tickets con confirmationId, sin pasar por el SDK, responde como CERT y no anula', async () => {
+    const { fake, sabre } = seeded();
+    const response = await fake.fetch('https://fake.invalid/v1/trip/orders/voidFlightTickets', {
+      method: 'POST',
+      body: JSON.stringify({ tickets: [A], confirmationId: 'ABCDEF' }),
+    });
+    const body = (await response.json()) as { errors: Array<{ category: string; type: string }> };
+    expect(response.status).toBe(200);
+    expect(body.errors.map(({ category, type }) => `${category}:${type}`)).toEqual(['WARNING:NO_TICKETS_VOIDED', 'BAD_REQUEST:INVALID_FLAGS_COMBINATION']);
+    expect(await codes(sabre)).toEqual(['TE', 'TE']);
+  });
+
+  it.each(['END_TRANSACTION_PROBLEM', 'DOWNLINE_SERVICE_ERROR', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED'] as const)('%s forzado lanza incierto; voided dice si se hizo', async (reason) => {
+    const { sabre } = seeded({ ticketing: { void: [{ uncertain: reason, voided: false }, { uncertain: reason }] } });
+    const request = { tickets: [A] };
+
+    await expect(sabre.tickets.void(request)).rejects.toMatchObject({ name: 'SabreUncertainOutcomeError', reason, operation: 'tickets.void' });
+    expect(await codes(sabre)).toEqual(['TE', 'TE']);
+    await expect(sabre.tickets.void(request)).rejects.toMatchObject({ reason });
+    expect(await codes(sabre)).toEqual(['TV', 'TE']);
+  });
+
+  it('PARTIALLY_APPLIED forzado anula el primer boleto y trae el error en cause', async () => {
+    const { sabre } = seeded({ ticketing: { void: [{ uncertain: 'PARTIALLY_APPLIED' }] } });
+    const thrown = await rejection(sabre.tickets.void({ tickets: [A, B] }));
+
+    expect(thrown).toMatchObject({ name: 'SabreUncertainOutcomeError', reason: 'PARTIALLY_APPLIED', operation: 'tickets.void', tickets: [{ number: A }] });
+    expect((thrown as Error).cause).toMatchObject({ name: 'SabreBusinessError', code: 'UNABLE_TO_VOID_TICKET' });
+    expect(await codes(sabre)).toEqual(['TV', 'TE']);
+  });
+
+  it('sigue el orden del request, no el de la reserva', async () => {
+    const { sabre } = seeded({ ticketing: { void: [{ uncertain: 'PARTIALLY_APPLIED' }] } });
+    await expect(sabre.tickets.void({ tickets: [B, A] })).rejects.toMatchObject({ reason: 'PARTIALLY_APPLIED', tickets: [{ number: B }] });
+    expect(await codes(sabre)).toEqual(['TE', 'TV']);
+
+    const other = seeded();
+    await expect(other.sabre.tickets.void({ tickets: [B, A] })).resolves.toMatchObject({ status: 'voided', voidedTickets: [B, A] });
+    // La reserva es la del primer boleto del request.
+    const mixed = seeded();
+    await mixed.sabre.tickets.void({ tickets: [C, A], errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL' });
+    expect(mixed.fake.calls).toContainEqual({ command: 'voidTickets', locator: 'GHIJKL' });
+    expect(await codes(mixed.sabre)).toEqual(['TE', 'TE']);
+  });
+
+  it.each<[string, VoidTicketsRequest, string]>([
+    ['un solo boleto', { tickets: [A] }, 'al menos dos boletos'],
+    ['ALLOW_PARTIAL_CANCEL', { tickets: [A, B], errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL' }, 'ALLOW_PARTIAL_CANCEL'],
+  ])('PARTIALLY_APPLIED con %s se rechaza con un mensaje claro, sin anular ni gastar el desenlace', async (_label, request, message) => {
+    const { sabre } = seeded({ ticketing: { void: [{ uncertain: 'PARTIALLY_APPLIED' }] } });
+    const thrown = (await rejection(sabre.tickets.void(request))) as Error;
+    expect(thrown).toMatchObject({ name: 'SabreGatewayError', status: 400, code: 'NOT_SIMULATED' });
+    expect(thrown.message).toContain('sabre-client/testing: ticketing.void PARTIALLY_APPLIED');
+    expect(thrown.message).toContain(message);
+    expect(await codes(sabre)).toEqual(['TE', 'TE']);
+    await expect(sabre.tickets.void({ tickets: [A, B] })).rejects.toMatchObject({ reason: 'PARTIALLY_APPLIED' });
+  });
+
+  it('INTERNAL_SERVER_TIMEOUT forzado es incierto; voided dice si se hizo', async () => {
+    const { sabre } = seeded({ ticketing: { void: [{ uncertain: 'INTERNAL_SERVER_TIMEOUT', voided: false }, { uncertain: 'INTERNAL_SERVER_TIMEOUT' }] } });
+    const expected = { name: 'SabreUncertainOutcomeError', reason: 'INTERNAL_SERVER_TIMEOUT', tickets: [], requestedTickets: [A] };
+
+    await expect(sabre.tickets.void({ tickets: [A] })).rejects.toMatchObject(expected);
+    expect(await codes(sabre)).toEqual(['TE', 'TE']);
+    await expect(sabre.tickets.void({ tickets: [A] })).rejects.toMatchObject(expected);
+    expect(await codes(sabre)).toEqual(['TV', 'TE']);
+  });
+
+  it('comparte la lista con booking.cancel: cada llamada toma el primero, en orden', async () => {
+    const { sabre } = seeded({
+      ticketing: { void: [{ uncertain: 'INTERNAL_SERVER_TIMEOUT', voided: false }, { uncertain: 'DOWNLINE_SERVICE_ERROR', voided: false }, { uncertain: 'PARTIALLY_APPLIED' }] },
+    });
+
+    await expect(sabre.booking.cancel(voidAll('ABCDEF'))).rejects.toMatchObject({ reason: 'INTERNAL_SERVER_TIMEOUT', operation: 'booking.cancel' });
+    await expect(sabre.tickets.void({ tickets: [C] })).rejects.toMatchObject({ reason: 'DOWNLINE_SERVICE_ERROR', operation: 'tickets.void' });
+    await expect(sabre.booking.cancel(voidAll('ABCDEF'))).rejects.toMatchObject({ reason: 'PARTIALLY_APPLIED', tickets: [{ number: A }] });
+    await expect(sabre.tickets.void({ tickets: [B] })).resolves.toMatchObject({ voidedTickets: [B] });
+  });
+
+  it('un número con sufijo /NN es el mismo boleto', async () => {
+    const { sabre } = seeded();
+    await expect(sabre.tickets.void({ tickets: [`${A}/01`] })).resolves.toMatchObject({ voidedTickets: [A] });
+    expect(await codes(sabre)).toEqual(['TV', 'TE']);
   });
 });
 

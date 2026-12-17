@@ -24,9 +24,9 @@ import { uncertainInFlight, VERIFY_VOID } from '../tickets/fulfill-tickets.js';
 export const CANCEL_BOOKING_SERVICE = 'cancelBooking';
 const CANCEL_BOOKING_OPERATION = 'booking.cancel';
 /** «Confirmation is pending. Redisplay the booking»: con `VOID` es incierto (ADR-031). */
-const END_TRANSACTION_PROBLEM = 'END_TRANSACTION_PROBLEM';
+export const END_TRANSACTION_PROBLEM = 'END_TRANSACTION_PROBLEM';
 /** Se agotó el tiempo de Sabre, no el nuestro: con `VOID` es incierto, como en `tickets.fulfill`. */
-const INTERNAL_SERVER_TIMEOUT = 'INTERNAL_SERVER_TIMEOUT';
+export const INTERNAL_SERVER_TIMEOUT = 'INTERNAL_SERVER_TIMEOUT';
 /**
  * Volcado de objetos Java que Sabre puede poner en la `description` de `END_TRANSACTION_PROBLEM`:
  * `SystemSpecificResults@…[messages={MessageCondition@…[value=…, code=…]}]`. Es la forma
@@ -316,8 +316,11 @@ function warningOf(item: BookingResponseError): SabreWarning {
   return toWarning(CANCEL_BOOKING_SERVICE, item, readableDescription(item.description));
 }
 
-/** Cambia el volcado Java por `value (code)`; un texto que no lo trae queda igual. */
-function readableDescription(description: string | undefined): string | undefined {
+/**
+ * Cambia el volcado Java por `value (code)`; un texto que no lo trae queda igual.
+ * @internal Lo usa también `tickets.void`.
+ */
+export function readableDescription(description: string | undefined): string | undefined {
   if (typeof description !== 'string') return description;
   return description.replace(JAVA_DUMP, (dump) =>
     Array.from(dump.matchAll(new RegExp(MESSAGE_CONDITION, 'g')), ([, value, code]) => `${value} (${code})`).join('; '),

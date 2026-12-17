@@ -158,9 +158,10 @@ export interface QueueFakeOptions {
    */
   bookings?: Readonly<Record<string, QueueFakeBooking>>;
   /**
-   * Desenlaces forzados de `tickets.fulfill` y de `booking.cancel` con `VOID`, en orden. Sin
-   * forzar, Fulfill emite un boleto `TE` (y `BOOKING_FULFILLED` si ya hay uno vigente), y el void
-   * lo deja en `TV` y, con `cancelAll`, cancela la reserva.
+   * Desenlaces forzados de `tickets.fulfill` y del void (`tickets.void` y `booking.cancel` con
+   * `VOID` comparten la lista), en orden. Sin forzar, Fulfill emite un boleto `TE` (y
+   * `BOOKING_FULFILLED` si ya hay uno vigente), y el void lo deja en `TV`; solo `booking.cancel`
+   * con `cancelAll` cancela además la reserva.
    */
   ticketing?: QueueFakeTicketing;
   /** Reloj de las fechas de `count` y de `place`. Por defecto, `new Date()`. Las fechas van en UTC. */

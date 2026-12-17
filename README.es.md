@@ -98,7 +98,8 @@ Emisión (flujo W4, `0.7.0`):
 | - | - | - |
 | Emisión | Fulfill Flight Tickets (Booking Management API v1) | `sabre.tickets.fulfill` |
 | Verificación | Get Booking | `sabre.tickets.verify` |
-| Void | Cancel Booking con `flightTicketOperation: 'VOID'` | `sabre.booking.cancel` |
+| Void, y cancelar la reserva | Cancel Booking con `flightTicketOperation: 'VOID'` | `sabre.booking.cancel` |
+| Void, sin cancelar la reserva | Void Flight Tickets (Booking Management API v1) | `sabre.tickets.void` |
 
 El Tier 2 agrega la elección de asiento:
 
@@ -382,7 +383,8 @@ Si emitiste con `targetPcc` en `fulfill`, pasa el mismo `targetPcc` a `verify`.
 
 ### Anular
 
-El void va por `sabre.booking.cancel` con `flightTicketOperation: 'VOID'`. Con `cancelAll` y
+Para anular y cancelar la reserva, usa `sabre.booking.cancel` con `flightTicketOperation: 'VOID'`;
+para anular sin cancelarla, [`sabre.tickets.void`](#anular-sin-cancelar). Con `cancelAll` y
 `HALT_ON_ERROR`, una sola llamada anula los boletos y cancela la reserva, y `voidedTickets` trae
 los números anulados (CERT):
 
@@ -423,7 +425,8 @@ result.voidedTickets; // ['0060000000001']
   y puede haber boletos todavía vigentes: `voidedTickets` solo trae los anulados. Busca
   `UNABLE_TO_VOID_TICKET`, con `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, y
   `DOWNLINE_SERVICE_ERROR`, con cualquier política.
-- **`SabreUncertainOutcomeError` solo sale con `flightTicketOperation: 'VOID'`.** Un cancel sin
+- **En `booking.cancel`, `SabreUncertainOutcomeError` solo sale con
+  `flightTicketOperation: 'VOID'`.** Un cancel sin
   `VOID` sigue como antes: `END_TRANSACTION_PROBLEM` llega como `SabreWarning` en `warnings`, un
   `5xx` o un fallo de red lanzan `SabreGatewayError`, y un abort lanza el `AbortError` tal cual,
   todo sin reintento automático. Ese cancel igual pudo haberse hecho: trata esos casos como
@@ -433,6 +436,53 @@ result.voidedTickets; // ['0060000000001']
   **no cancela nada**. Para una reserva que nunca se emitió, cancela sin `VOID`.
 - Una venta anulada sigue en las ventas del día como `SALE` con `documentStatusCode: 'V'`, y no
   cuenta en `totals` (CERT).
+
+#### Anular sin cancelar
+
+`sabre.tickets.void` (Void Flight Tickets) anula boletos y **deja viva la reserva**, para volver a
+emitir sobre el mismo PNR. Recibe `tickets` (de 1 a 12 números distintos, todos de la misma
+reserva) o `confirmationId` (todos los boletos de la reserva), nunca los dos:
+
+```ts
+const result = await sabre.tickets.void({ tickets: ['0060000000001'], targetPcc });
+result.status; // 'voided'
+result.voidedTickets; // ['0060000000001']
+
+const booking = await sabre.booking.get({ confirmationId });
+booking.flightTickets?.[0]?.ticketStatusCode; // 'TV'; isTicketed sigue en true
+```
+
+- **No se puede deshacer y nunca se reintenta.** Pasar `retry.maxRetries` distinto de 0 lanza un
+  `TypeError` sin llamar a Sabre, igual que mandar `tickets` con `confirmationId` o un boleto
+  repetido: dos entradas con los mismos 13 caracteres, aunque cambie el sufijo `/NN`.
+- **Rechazado, no se anuló nada**: un `200` sin `voidedTickets` lanza `SabreBusinessError` con la
+  misma regla que `booking.cancel`, arriba, y un caso más: `UNABLE_TO_VOID_TICKET` cuando pediste
+  **un solo boleto** por número. El habitual es `NO_TICKETS_VOIDED`, que Sabre manda como aviso; la
+  causa está en `error.errors`.
+- `status` es `'voided'` si se anularon todos los boletos pedidos. Es `'partial'` solo con
+  `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, cuando faltó alguno. Sabre puede avisarlo en
+  `warnings` como `UNABLE_TO_VOID_TICKET`, o no: compara tu lista con `voidedTickets`.
+- Por `confirmationId` el SDK no sabe cuántos boletos había, así que `'partial'` depende de ese
+  aviso. Si `warnings` trae otros, `'voided'` no confirma que no faltara alguno: revísalo con
+  `booking.get`.
+- Los casos inciertos de arriba lanzan `SabreUncertainOutcomeError` con `operation: 'tickets.void'`,
+  y también estas respuestas con HTTP 200. El `SabreBusinessError`, si lo hay, va en `cause`:
+
+  | Respuesta | `reason` |
+  | --- | --- |
+  | Un error junto con `voidedTickets` | `PARTIALLY_APPLIED`, con los anulados en `tickets` |
+  | Menos boletos que los pedidos, o un aviso `UNABLE_TO_VOID_TICKET` junto con `voidedTickets`, sin `ALLOW_PARTIAL_CANCEL` | `PARTIALLY_APPLIED`, con los anulados en `tickets` |
+  | `END_TRANSACTION_PROBLEM` o `INTERNAL_SERVER_TIMEOUT`, aunque lleguen como aviso | Esa misma |
+  | `SYSTEM_SLOW_DOWN`, aunque llegue como aviso o con `NO_TICKETS_VOIDED` | `UNPARSEABLE`, o `PARTIALLY_APPLIED` con `voidedTickets` |
+  | `DOWNLINE_SERVICE_ERROR` sin `voidedTickets` | `DOWNLINE_SERVICE_ERROR` |
+  | `UNABLE_TO_VOID_TICKET` sin `voidedTickets`, por `confirmationId` o con varios `tickets` | `UNPARSEABLE`: otros boletos pudieron quedar anulados |
+  | Cualquier otra cosa sin `voidedTickets` que no sea un rechazo: vacía, solo con avisos, ilegible u otro error | `UNPARSEABLE` |
+
+- Si anulas por `tickets`, el `confirmationId` del error es `''` y `requestedTickets` trae los boletos
+  que pediste: usa el localizador que tengas.
+- Después de **cualquier** error, revisa cada `ticketStatusCode` con `booking.get` antes de
+  reintentar.
+- No anula boletos NDC, y el PCC necesita AUTO-END y AUTO-ER inactivos.
 
 ## Elegir un asiento
 
@@ -1181,7 +1231,7 @@ await otherSession.reservation.confirmAirSegments(request); // noop: el cambio y
 #### Reservas y emisión (REST)
 
 El mismo `fake.fetch` responde también al cliente REST (`Sabre`): el token, Create, Get y Cancel
-Booking, y Fulfill Flight Tickets. Pásalo en la config de `Sabre` para correr la emisión y el void
+Booking, y Fulfill y Void Flight Tickets. Pásalo en la config de `Sabre` para correr la emisión y el void
 sin red:
 
 ```ts
@@ -1207,6 +1257,11 @@ await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: el boleto
   `voidedTickets` y, con `cancelAll`, cancela la reserva en la misma llamada. `isTicketed` sigue en
   `true`, como en CERT. `VOID` sobre una reserva sin boletos da `NO_ITEMS_CANCELLED` con
   `UNABLE_TO_VOID_TICKET` y no cancela nada.
+- `tickets.void` deja en `TV` los boletos pedidos (o todos los vigentes, por `confirmationId`) y la
+  reserva sigue viva. Si hay un boleto que no se puede anular, `HALT_ON_ERROR` no anula nada y
+  `ALLOW_PARTIAL_CANCEL` anula los demás. Que `HALT_ON_ERROR` no anule nada es una suposición, no
+  algo visto en CERT: Sabre pudo anular los boletos anteriores. Prueba ese caso con
+  `PARTIALLY_APPLIED`.
 - `ticketing.fulfill` y `ticketing.void` fuerzan los desenlaces siguientes, en orden:
   - `'issued'` o `'partial'` (`PARTIAL_FULFILLMENT`);
   - `{ uncertain: reason, issued? }`, para cada reason de `SabreUncertainOutcomeError`. `issued`
@@ -1216,18 +1271,20 @@ await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: el boleto
     `INVALID_TICKET_STOCK`, `COMMISSION_REQUIRED`, `HARDCOPY_PRINTER` y `SECURE_FLIGHT`;
   - `{ error, description? }`, para cualquier otro error de Fulfill, como `PRICE_MISMATCH`;
   - para el void, `'voided'`, `{ uncertain, voided? }` o `{ uncertain: 'PARTIALLY_APPLIED' }`, que
-    anula el primer boleto vigente, conserva la reserva y responde con un error.
-    `PARTIALLY_APPLIED` necesita dos o más boletos vigentes en la reserva (siémbralos en
-    `bookings`) y no va con `ALLOW_PARTIAL_CANCEL`, donde ese error sería un aviso: si no se cumple,
-    el fake responde un `400` `NOT_SIMULATED` que lo explica (`SabreGatewayError`), no anula nada y
-    deja el desenlace en la lista. `UNPARSEABLE` responde HTML. Un `200` vacío
-    (`{}`), uno solo con avisos o un error como `SYSTEM_SLOW_DOWN` no se pueden forzar, pero dan la
-    misma clase y la misma `reason`.
-- `fake.calls` registra `token`, `createBooking`, `getBooking`, `cancelBooking` y `fulfill`, con el
-  localizador.
+    anula el primer boleto vigente (en `tickets.void` por `tickets`, el primero del request),
+    conserva la reserva y responde con un error. `tickets.void` y `booking.cancel` con `VOID`
+    comparten esta lista: cada llamada toma el primer desenlace que quede, sea cual sea.
+    `PARTIALLY_APPLIED` necesita dos o más boletos que anular (siémbralos en `bookings`) y no va con
+    `ALLOW_PARTIAL_CANCEL`, donde ese error sería un aviso: si no se cumple, el fake responde un
+    `400` `NOT_SIMULATED` que lo explica (`SabreGatewayError`), no anula nada y deja el
+    desenlace en la lista. `UNPARSEABLE` responde HTML. Un `200` vacío (`{}`), uno solo con
+    avisos o un error como `SYSTEM_SLOW_DOWN` no se pueden forzar, pero dan la misma clase y la
+    misma `reason`.
+- `fake.calls` registra `token`, `createBooking`, `getBooking`, `cancelBooking`, `fulfill` y
+  `voidTickets`, con el localizador.
 - **No se simula**: el itinerario, las tarifas ni los pasajeros (Get Booking devuelve una reserva
-  mínima), más de un boleto por reserva, Void Flight Tickets ni `targetPcc` (cualquier PCC ve las
-  mismas reservas).
+  mínima), emitir más de un boleto por reserva ni `targetPcc` (cualquier PCC ve las mismas
+  reservas).
 
 `examples/queue-review.mjs` es un ejemplo completo, y su test lo corre contra el fake.
 
@@ -1275,7 +1332,7 @@ Todos los errores que lanza el SDK extienden `SabreError`:
 | `SabreOrchestrationError` | Error de un servicio orquestado dentro de un `200` (`SP.*`) | `code` |
 | `SabreBusinessError` | Error del catálogo propio de un servicio (p. ej. `No Availability`, una reserva que no se creó) | `service`, `code`, `warnings`, `errors` |
 | `SabreSessionError` | Falla de la sesión SOAP de `SabreLegacy`, subclase de `SabreGatewayError` | `kind`: `'limit'` (más de 50 sesiones), `'invalid'`, `'expired'`, `'blocked'` |
-| `SabreUncertainOutcomeError` | La emisión, el void o el cambio del PNR pudieron haberse hecho, o no (`tickets.fulfill`, `booking.cancel` con `VOID`, `reservation.confirmAirSegments`, `reservation.removeAirSegments`): verifica antes de reintentar | `operation`, `confirmationId`, `reason`, `tickets`, `warnings` |
+| `SabreUncertainOutcomeError` | La emisión, el void o el cambio del PNR pudieron haberse hecho, o no (`tickets.fulfill`, `tickets.void`, `booking.cancel` con `VOID`, `reservation.confirmAirSegments`, `reservation.removeAirSegments`): verifica antes de reintentar | `operation`, `confirmationId`, `reason`, `tickets`, `requestedTickets`, `warnings` |
 | `SabreTripSearchError` | Error de `Trip_SearchRQ` en `reservation.searchByUpdateDate`, subclase de `SabreBusinessError` | `reason`, `severity`, más los de `SabreBusinessError` |
 | `SabreReservationUpdateError` | Una escritura de `reservation.confirmAirSegments` o `removeAirSegments` que no se hizo (error de Sabre o el chequeo local), subclase de `SabreBusinessError` | `reason`, `severity`, `expectedSegments`, `actualSegments`, más los de `SabreBusinessError` |
 | `SabreWarning` | Aviso no fatal (p. ej. `category: WARNING` en Create Booking) | `service`, `code` |
@@ -1306,7 +1363,8 @@ try {
 ## Respuesta cruda
 
 Toda operación REST (`air.bargainFinderMax`, `air.revalidateItinerary`, `air.getSeats`,
-`booking.create`, `booking.get`, `booking.cancel`, `tickets.fulfill` y `tickets.verify`), y toda
+`booking.create`, `booking.get`, `booking.cancel`, `tickets.fulfill`, `tickets.verify` y
+`tickets.void`), y toda
 operación de `SabreLegacy`, acepta un
 callback `onRawResponse` en sus
 opciones, junto a `signal`. Recibe la respuesta de Sabre tal cual llegó, por ejemplo para
@@ -1377,7 +1435,7 @@ await sabre.booking.get({ confirmationId }, { onRawRequest: (r) => (sent = r) })
 
 Solo se reintentan las operaciones idempotentes: Bargain Finder Max y Revalidate Itinerary
 (ambas son `POST` de solo lectura), además de Get Booking y `tickets.verify`. Create Booking,
-Cancel Booking y `tickets.fulfill` nunca se reintentan. Los reintentos usan
+Cancel Booking, `tickets.fulfill` y `tickets.void` nunca se reintentan. Los reintentos usan
 backoff exponencial con full jitter y un piso de 500 ms, ante `429`, `500`, `503`, `504`,
 `SP.PROVIDER_ERROR` y los errores temporales del catálogo de Bargain Finder Max.
 

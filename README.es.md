@@ -892,7 +892,8 @@ type QueueStep =
   se colocó el PNR en la cola, la fecha por la que filtra `QD`.
 - **Filtros de `count`**: `queue` cuenta una sola cola, y `range: { start, end }`, un rango de
   colas numéricas; no se combinan. Con `range`, Sabre devuelve cada cola del rango, **también las
-  vacías**, con `count: 0` (sin filtros las omite). `selection` admite hasta 8 filtros, como
+  vacías**, con `count: 0` (sin filtros las omite), y `totals` (`{ messages, specials, pnrs }`)
+  son los del rango, no los de todo el PCC. `selection` admite hasta 8 filtros, como
   `access`, y cuenta solo los PNR que cumplen: el host acepta cualquier código (`QD`, `AK`, `AL`,
   `PI`, `AC`… y combinaciones), y con el mismo `QD` la cuenta coincide con `list`. Necesita
   `queue`: sin cola, Sabre responde `QUEUE SELECTED NOT VALID OR CLOSED`, y con un rango,

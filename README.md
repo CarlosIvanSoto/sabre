@@ -891,7 +891,9 @@ type QueueStep =
   when the PNR was placed on the queue, the date `QD` filters on.
 - **`count` filters**: `queue` counts one queue, and `range: { start, end }` a range of numeric
   queues; the two do not combine. With `range`, Sabre returns every queue in the range, **empty
-  ones included** with `count: 0` (without filters it leaves them out). `selection` takes up to 8
+  ones included** with `count: 0` (without filters it leaves them out), and `totals`
+  (`{ messages, specials, pnrs }`) are those of the range, not of the whole PCC.
+  `selection` takes up to 8
   filters, like `access`, and counts only the PNRs that match: the host accepts any code (`QD`,
   `AK`, `AL`, `PI`, `AC`… and combinations), and with the same `QD` the count matches `list`. It
   needs `queue`: without a queue Sabre answers `QUEUE SELECTED NOT VALID OR CLOSED`, and with a

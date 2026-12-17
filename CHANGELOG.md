@@ -7,6 +7,24 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `booking.get` returns `respondedAt`: Sabre's `timestamp` in ISO 8601 UTC
+  (`'2026-11-06T17:34:16Z'`), like the SOAP results. `timestamp` stays as it arrived. It is
+  missing only if Sabre does not send it. The `sabre-client/testing` fake now sends `timestamp`
+  in Get Booking, so `respondedAt` is there too. (#273)
+
+### Changed
+
+- `booking.cancel`: when the description of `END_TRANSACTION_PROBLEM` carries Sabre's Java object
+  dump, the message of the `SabreWarning` (and of the `SabreUncertainOutcomeError` of a void) now
+  reads `value (code)` for each message. Any other text is kept as it is, `code` and `raw` do not
+  change, and neither does when the error is thrown. (#273)
+
+### Documentation
+
+- README: with `range`, the `totals` of `queue.count` are those of the range. (#273)
+
 ## [0.9.3] - 2026-12-01
 
 Packaging patch. It brings what `[0.9.2]` describes, because `0.9.2` was published with the

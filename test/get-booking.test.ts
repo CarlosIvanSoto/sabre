@@ -68,7 +68,7 @@ describe('sabre.booking.get', () => {
       confirmationId: '1SXXXCROMS3E3',
     });
 
-    expect(result).toEqual({ ...ndcExample, warnings: [], errors: [] });
+    expect(result).toEqual({ ...ndcExample, respondedAt: '2026-06-17T11:39:51Z', warnings: [], errors: [] });
     expect(result.bookingId).toBe('1SXXXCROMS3E3');
     expect(result).not.toHaveProperty('booking');
     expect(result.flights).toEqual(ndcExample.flights);
@@ -235,5 +235,24 @@ describe('classifyGetBooking', () => {
 
   it('bookingId vacío no cuenta como reserva', () => {
     expect(classifyGetBooking({ bookingId: '', ...notFound })).toMatchObject({ code: 'BOOKING_NOT_FOUND' });
+  });
+});
+
+describe('respondedAt en booking.get (#273)', () => {
+  const read = (body: Record<string, unknown>) =>
+    getBooking(transport(router([json(200, { bookingId: 'GLEBNY', ...body })])), request);
+
+  it('agrega Z al timestamp sin zona y deja timestamp tal cual', async () => {
+    const result = await read({ timestamp: '2026-11-02T21:56:06' });
+
+    expect(result).toMatchObject({ timestamp: '2026-11-02T21:56:06', respondedAt: '2026-11-02T21:56:06Z' });
+  });
+
+  it('con zona explícita queda tal cual', async () => {
+    expect((await read({ timestamp: '2026-11-02T21:56:06Z' })).respondedAt).toBe('2026-11-02T21:56:06Z');
+  });
+
+  it.each([{}, { timestamp: 'ayer' }])('sin un timestamp legible no hay respondedAt: %o', async (body) => {
+    expect(await read(body)).not.toHaveProperty('respondedAt');
   });
 });

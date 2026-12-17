@@ -9,6 +9,7 @@ import { REDACTED, redactSoapEnvelope } from '../logging/redact.js';
 import { type RawRequestCapture, rawRequestHeaders, type SabreRawRequestCallback } from './raw-request.js';
 import type { SabreRawResponseCallback } from './raw-response.js';
 import { type RetryOptions, retryDelay, sleep, validateRetryOptions } from './retry.js';
+import { utcTimestamp } from './utc-timestamp.js';
 
 /**
  * Status HTTP transitorios cuando la respuesta no trae un sobre SOAP (proxy, balanceador).
@@ -446,9 +447,7 @@ export function respondedAtOf(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const header = /<(?:[\w-]+:)?Header\b[\s\S]*?<\/(?:[\w-]+:)?Header>/.exec(raw)?.[0];
   const value = header === undefined ? undefined : /<(?:[\w-]+:)?Timestamp>\s*([^<\s]+)\s*</.exec(header)?.[1];
-  const match = value === undefined ? null : /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:\d{2})?$/.exec(value);
-  if (match === null) return undefined;
-  return `${match[1]}${match[2] ?? 'Z'}`;
+  return utcTimestamp(value);
 }
 
 /** `{ respondedAt }` si el sobre lo trae; si no, nada (`exactOptionalPropertyTypes`). */

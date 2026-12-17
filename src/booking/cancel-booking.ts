@@ -21,6 +21,13 @@ export const CANCEL_BOOKING_SERVICE = 'cancelBooking';
 const CANCEL_BOOKING_OPERATION = 'booking.cancel';
 /** «Confirmation is pending. Redisplay the booking»: con `VOID` es incierto (ADR-031). */
 const END_TRANSACTION_PROBLEM = 'END_TRANSACTION_PROBLEM';
+/**
+ * Volcado de objetos Java que Sabre puede poner en la `description` de `END_TRANSACTION_PROBLEM`:
+ * `SystemSpecificResults@…[messages={MessageCondition@…[value=…, code=…]}]` (producción,
+ * 2026-10-30, #273). Solo se reconoce esta forma.
+ */
+const MESSAGE_CONDITION = String.raw`MessageCondition@[0-9a-fA-F]+\[value=((?:(?!MessageCondition@)[\s\S])*?),\s*code=([\w.-]+)\]`;
+const JAVA_DUMP = new RegExp(String.raw`SystemSpecificResults@[0-9a-fA-F]+\[messages=\{(?:${MESSAGE_CONDITION}(?:,\s*)?)+\}\]`, 'g');
 const PATH = '/v1/trip/orders/cancelBooking';
 /** Llega con `category: WARNING`, pero significa que no se canceló nada (decidido en #39). */
 const NO_ITEMS_CANCELLED = 'NO_ITEMS_CANCELLED';
@@ -196,7 +203,7 @@ function classifyVoid(body: unknown, confirmationId: string): SabreError | undef
   const items = responseErrors(body as RawCancelBookingResponse);
   const pending = items.find((item) => item.type === END_TRANSACTION_PROBLEM);
   if (pending !== undefined) {
-    return voidUncertain('END_TRANSACTION_PROBLEM', pending.description ?? 'Confirmation is pending', items.filter(isWarning).map(warningOf));
+    return voidUncertain('END_TRANSACTION_PROBLEM', readableDescription(pending.description) ?? 'Confirmation is pending', items.filter(isWarning).map(warningOf));
   }
   return undefined;
 }
@@ -263,7 +270,16 @@ function isNoItemsCancelled(item: BookingResponseError): boolean {
 }
 
 function warningOf(item: BookingResponseError): SabreWarning {
-  return toWarning(CANCEL_BOOKING_SERVICE, item);
+  if (item.type !== END_TRANSACTION_PROBLEM) return toWarning(CANCEL_BOOKING_SERVICE, item);
+  return toWarning(CANCEL_BOOKING_SERVICE, item, readableDescription(item.description));
+}
+
+/** Cambia el volcado Java por `value (code)`; un texto que no lo trae queda igual. */
+function readableDescription(description: string | undefined): string | undefined {
+  if (typeof description !== 'string') return description;
+  return description.replace(JAVA_DUMP, (dump) =>
+    Array.from(dump.matchAll(new RegExp(MESSAGE_CONDITION, 'g')), ([, value, code]) => `${value} (${code})`).join('; '),
+  );
 }
 
 function errorOf(item: BookingResponseError) {

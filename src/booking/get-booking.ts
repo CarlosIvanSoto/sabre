@@ -3,6 +3,7 @@
 import { type SabreBusinessError, SabreError, type SabreWarning } from '../errors/index.js';
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';
+import { utcTimestamp } from '../http/utc-timestamp.js';
 import {
   type BookingResponseError,
   isObject,
@@ -110,7 +111,13 @@ export interface RawGetBookingResponse extends Booking {
  */
 export interface GetBookingResponse extends Booking {
   bookingId: string;
+  /** El `timestamp` de Sabre tal cual llegó: UTC, normalmente sin `Z`. */
   timestamp?: string;
+  /**
+   * `timestamp` en ISO 8601 UTC (`"2026-11-06T17:34:16Z"`), como el `respondedAt` de las
+   * respuestas SOAP. Falta si Sabre no lo manda.
+   */
+  respondedAt?: string;
   /** Solo viene si Sabre armó la reserva sin errores. Lo usa Modify Booking. */
   bookingSignature?: string;
   /** Copia del request enviado, si Sabre la devuelve. */
@@ -181,8 +188,10 @@ export function classifyGetBooking(body: unknown): SabreError | undefined {
 /** Solo para respuestas con reserva (ver `classifyGetBooking`). */
 function toGetBookingResponse(body: RawGetBookingResponse): GetBookingResponse {
   const items = responseErrors(body);
+  const respondedAt = utcTimestamp(body.timestamp);
   return {
     ...body,
+    ...(respondedAt === undefined ? {} : { respondedAt }),
     bookingId: body.bookingId!,
     warnings: items.filter(isWarning).map(warningOf),
     errors: items.filter((item) => !isWarning(item)).map((item) => errorOf(item, [])),

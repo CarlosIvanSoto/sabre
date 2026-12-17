@@ -40,6 +40,7 @@ describe('W4 contra el fake', () => {
     const booking = await sabre.booking.get({ confirmationId });
     expect(booking.isTicketed).toBe(true);
     expect(booking.flightTickets?.map((t) => [t.number, t.ticketStatusCode])).toEqual([[number, 'TE']]);
+    expect(booking.respondedAt).toBe(`${booking.timestamp}Z`);
     await expect(sabre.tickets.verify({ confirmationId, expectedTickets: [number] })).resolves.toMatchObject({ status: 'issued' });
 
     const voided = await sabre.booking.cancel(voidAll(confirmationId));

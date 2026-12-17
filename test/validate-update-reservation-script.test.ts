@@ -298,6 +298,20 @@ describe('createScrubber', () => {
     expect(scrub.leaks(`<a>${first}</a>`)).toEqual(['identityDocuments.itemId']);
   });
 
+  it('OpenReservationElement@id pasa a un UUID falso, el mismo en todo el sobre y en los siguientes de la grabación', () => {
+    const { scrub } = scrubberFor();
+    const [first, second] = ['3f2a9c1e-7b4d-4e8a-9c3f-1a2b3c4d5e6f', 'b8e4d2a7-5c1f-4d9b-8a6e-0f9e8d7c6b5a'];
+    const [one, two] = ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'];
+    const element = (id: string) => `<or114:OpenReservationElement id="${id}" type="X"><Ref elementId="pnr-or-${id}"/></or114:OpenReservationElement>`;
+    const before = scrub.xml(`<a>${element(first)}${element(second)}</a>`);
+    expect(before).toBe(`<a>${element(one)}${element(two)}</a>`);
+    // En otro sobre de la misma grabación, en otro orden y también en mayúsculas.
+    const after = scrub.xml(`<a>${element(second)}<Ref elementId="pnr-or-${first.toUpperCase()}"/></a>`);
+    expect(after).toBe(`<a>${element(two)}<Ref elementId="pnr-or-${one}"/></a>`);
+    expect(scrub.leaks(before + after)).toEqual([]);
+    expect(scrub.leaks(`<a>${first}</a>`)).toEqual(['OpenReservationElement@id']);
+  });
+
   it('leaks avisa si un valor real quedó en el texto', () => {
     const { scrub } = scrubberFor();
     scrub.xml(realistic);

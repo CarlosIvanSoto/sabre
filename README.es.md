@@ -261,7 +261,9 @@ Sabre crea la reserva con avisos o errores no fatales, la llamada no lanza: revi
 `sabre.booking.get` lee una reserva por `confirmationId`. A diferencia de Create Booking, la
 respuesta trae los campos de la reserva en el primer nivel (`bookingId`, `flights`,
 `travelers`, …), tal como la define Sabre. Usa `returnOnly` para pedir solo las secciones que
-necesitas; además, la llamada es más rápida:
+necesitas; además, la llamada es más rápida. El resultado trae también `respondedAt`, el
+`timestamp` de Sabre en ISO 8601 (UTC salvo que Sabre mande una zona explícita), cuando Sabre lo
+manda en un formato reconocido:
 
 ```ts
 const pnr = await sabre.booking.get({

@@ -10,9 +10,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `booking.get` returns `respondedAt`: Sabre's `timestamp` in ISO 8601 UTC
-  (`'2026-11-06T17:34:16Z'`), like the SOAP results. `timestamp` stays as it arrived. It is
-  missing only if Sabre does not send it. The `sabre-client/testing` fake now sends `timestamp`
-  in Get Booking, so `respondedAt` is there too. (#273)
+  (`'2026-11-06T17:34:16Z'`), like the SOAP results. An explicit zone is kept as it is.
+  `timestamp` stays as it arrived. `respondedAt` is missing if Sabre does not send `timestamp` or
+  its format is not recognized. The `sabre-client/testing` fake now sends `timestamp` in Get
+  Booking, so `respondedAt` is there too. (#273)
 
 ### Changed
 

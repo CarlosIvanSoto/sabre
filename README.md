@@ -261,7 +261,8 @@ Sabre creates the booking with warnings or non-fatal errors, the call does not t
 `sabre.booking.get` reads a booking by `confirmationId`. Unlike Create Booking, the response
 has the booking fields at the top level (`bookingId`, `flights`, `travelers`, …), as Sabre
 defines it. Use `returnOnly` to ask only for the sections you need, which also makes the call
-faster:
+faster. The result also carries `respondedAt`, Sabre's `timestamp` in ISO 8601 (UTC unless
+Sabre sends an explicit zone), when Sabre sends one in a recognized format:
 
 ```ts
 const pnr = await sabre.booking.get({

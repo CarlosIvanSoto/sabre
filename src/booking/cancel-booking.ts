@@ -23,8 +23,9 @@ const CANCEL_BOOKING_OPERATION = 'booking.cancel';
 const END_TRANSACTION_PROBLEM = 'END_TRANSACTION_PROBLEM';
 /**
  * Volcado de objetos Java que Sabre puede poner en la `description` de `END_TRANSACTION_PROBLEM`:
- * `SystemSpecificResults@…[messages={MessageCondition@…[value=…, code=…]}]` (producción,
- * 2026-10-30, #273). Solo se reconoce esta forma.
+ * `SystemSpecificResults@…[messages={MessageCondition@…[value=…, code=…]}]`. Es la forma
+ * abreviada que reportó el consumidor, vista en producción el 2026-10-30, sin captura completa
+ * (#273). Solo se reconoce esta forma.
  */
 const MESSAGE_CONDITION = String.raw`MessageCondition@[0-9a-fA-F]+\[value=((?:(?!MessageCondition@)[\s\S])*?),\s*code=([\w.-]+)\]`;
 const JAVA_DUMP = new RegExp(String.raw`SystemSpecificResults@[0-9a-fA-F]+\[messages=\{(?:${MESSAGE_CONDITION}(?:,\s*)?)+\}\]`, 'g');

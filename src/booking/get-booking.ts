@@ -115,7 +115,8 @@ export interface GetBookingResponse extends Booking {
   timestamp?: string;
   /**
    * `timestamp` en ISO 8601 UTC (`"2026-11-06T17:34:16Z"`), como el `respondedAt` de las
-   * respuestas SOAP. Falta si Sabre no lo manda.
+   * respuestas SOAP. Si Sabre lo manda con una zona explícita, se conserva. Falta si Sabre no lo
+   * manda o si no se reconoce como fecha y hora.
    */
   respondedAt?: string;
   /** Solo viene si Sabre armó la reserva sin errores. Lo usa Modify Booking. */

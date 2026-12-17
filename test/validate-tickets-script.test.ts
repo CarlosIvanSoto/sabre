@@ -71,9 +71,10 @@ function setup(variant: string, options: QueueFakeOptions = {}, wrap: (inner: ty
     clear: () => {
       file = undefined;
     },
-    archive: () => {
-      archived = file;
+    archive: (extra: object) => {
+      archived = { ...file!, ...extra };
       file = undefined;
+      return 'archivado.json';
     },
   };
   const plan = resolvePlan({ ...env, SABRE_TICKETS_VOID: variant }) as any;
@@ -133,6 +134,11 @@ describe('candados', () => {
   it('el plan dice cuántos boletos emite', () => {
     expect(describePlan(resolvePlan({ ...env, SABRE_TICKETS_VOID: 'partial' })).join('\n')).toMatch(/emite 2 boleto/);
     expect(describePlan({ step: 'cleanup' }).join('\n')).toMatch(/no crea reservas ni emite/);
+    // D1: en CERT no hay cómo comprobar que no queden boletos; el cierre no promete una revisión.
+    const close = describePlan({ step: 'cleanup', close: true }).join('\n');
+    expect(close).toMatch(/no hay forma de comprobar/);
+    expect(close).toMatch(/asume el riesgo de dejar un boleto de CERT sin anular/);
+    expect(close).not.toMatch(/a mano/);
   });
 
   it('el PNR pendiente solo se acepta si es de este script, de CERT y está completo', () => {
@@ -187,8 +193,9 @@ describe('archivo pendiente', () => {
     inTemp((path, dir) => {
       const file = createPendingFile(path, () => {});
       file.save(state);
-      file.archive();
+      expect(file.archive({ cerradoSinVer: 1, cerradoEl: '2026-12-17T00:00:00.000Z' })).toBe(`${dir}/pnr-cerrado-ABCDEF.json`);
       expect(readdirSync(dir)).toEqual(['pnr-cerrado-ABCDEF.json']);
+      expect(JSON.parse(readFileSync(`${dir}/pnr-cerrado-ABCDEF.json`, 'utf8'))).toMatchObject({ cerradoSinVer: 1, cerradoEl: '2026-12-17T00:00:00.000Z' });
     }));
 
   it('si no puede guardar, lanza y entrega el contenido completo para guardarlo a mano', () =>
@@ -201,6 +208,8 @@ describe('archivo pendiente', () => {
       expect(() => file.save(state)).toThrow();
       expect(parsePending(reported.slice(reported.indexOf('{')))).toEqual({ ...MARK, ...state });
       expect(file.state).toEqual(state);
+      // Para que el aviso final remita al JSON impreso y no al archivo, que no lo tiene.
+      expect(file.saveFailed).toBe(true);
     }));
 });
 
@@ -256,10 +265,12 @@ describe('recorrido', () => {
     expect(t.operations()).toEqual(['createBooking', 'fulfill']);
     expect(t.file()).toMatchObject({ stage: 'emision-incierta' });
 
-    await expect(t.cleanup(t.file()!, true)).resolves.toEqual({ ok: true, clean: true });
+    // El cierre no es «todo bien»: deja constancia de cuántos boletos no vio y dónde quedó el archivo.
+    await expect(t.cleanup(t.file()!, true)).resolves.toEqual({ ok: false, clean: true, closedUnseen: 1 });
     expect(t.operations()).toEqual(['createBooking', 'fulfill', 'cancelBooking']);
     expect(t.file()).toBeUndefined();
-    expect(t.archived()).toMatchObject({ confirmationId: 'FAKEAA' });
+    expect(t.archived()).toMatchObject({ confirmationId: 'FAKEAA', cerradoSinVer: 1, cerradoEl: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) });
+    expect(t.steps.find(({ name }) => name === 'cerrado-sin-ver')?.value).toEqual({ faltan: 1, archivo: 'archivado.json' });
   });
 
   it('emisión incierta con el boleto que aparece tarde: la limpieza lo anula y cancela', async () => {
@@ -284,6 +295,25 @@ describe('recorrido', () => {
     await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
     expect(t.operations()).toEqual(['createBooking', 'fulfill']);
     expect(t.steps.filter(({ name }) => name.startsWith('verify'))).toHaveLength(6);
+  });
+
+  it.each([404, 408, 409, 499])('Fulfill con un %i del gateway es emisión incierta: no cancela', async (status) => {
+    // Sabre emitió, pero la respuesta se perdió en el camino y el boleto no aparece en la reserva.
+    const t = setup('tickets', {}, (inner) => async (input, init) => {
+      const response = await inner(input, init);
+      if (String(input).endsWith('fulfillFlightTickets')) return new Response('', { status });
+      return editGet((body) => delete body.flightTickets)(async () => response)(input, init);
+    });
+    await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
+    expect(t.operations()).toEqual(['createBooking', 'fulfill']);
+    expect(t.file()).toMatchObject({ stage: 'emision-incierta' });
+  });
+
+  it('un 403 del gateway en Fulfill es rechazo: cancela', async () => {
+    const t = setup('tickets', {}, (inner) => async (input, init) =>
+      String(input).endsWith('fulfillFlightTickets') ? new Response('', { status: 403 }) : inner(input, init));
+    await expect(t.run()).resolves.toEqual({ ok: false, clean: true });
+    expect(t.operations()).toEqual(['createBooking', 'cancelBooking']);
   });
 
   it('un rechazo de la emisión cancela la reserva', async () => {
@@ -325,6 +355,22 @@ describe('recorrido', () => {
     expect(t.file()).toMatchObject({ tickets: ['9990000000001'], voided: ['9990000000001'] });
     await expect(t.cleanup(t.file()!)).resolves.toEqual({ ok: true, clean: true });
     expect(t.operations()).toEqual(['createBooking', 'fulfill', 'voidTickets', 'cancelBooking']);
+  });
+
+  it('un voidedTickets con guion se guarda como número de 13 caracteres', async () => {
+    let cancels = 0;
+    const t = setup('tickets', { ticketing: { fulfill: [{ uncertain: 'NOT_COMMITTED' }] } }, (inner) => async (input, init) => {
+      const url = String(input);
+      if (url.endsWith('cancelBooking') && (cancels += 1) === 1) return new Response('{}', { status: 503 });
+      const response = await inner(input, init);
+      if (!url.endsWith('voidFlightTickets')) return response;
+      const body = await response.json();
+      body.voidedTickets = body.voidedTickets.map((number: string) => `${number.slice(0, 3)}-${number.slice(3)}`);
+      return Response.json(body);
+    });
+    await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
+    expect(t.file()).toMatchObject({ voided: ['9990000000001'] });
+    expect(parsePending(JSON.stringify({ ...MARK, ...t.file() })).error).toBeUndefined();
   });
 
   it('el número con sufijo /NN se guarda sin él, y la limpieza lo acepta', async () => {
@@ -451,10 +497,16 @@ describe('partial (Q-158)', () => {
     expect(t.operations()).toEqual(['createBooking', 'fulfill', 'voidTickets']);
   });
 
-  it('si solo se emitió un boleto, lo anula y lo dice', async () => {
-    const t = setup('partial');
-    await expect(t.run()).resolves.toEqual({ ok: false, clean: true });
+  it.each(['issued', 'partial'] as const)('Fulfill %s con 1 de 2 boletos: espera, anula el conocido, no cancela', async (outcome) => {
+    const t = setup('partial', { ticketing: { fulfill: [outcome] } });
+    await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
+    expect(t.operations()).toEqual(['createBooking', 'fulfill', 'voidTickets']);
+    expect(t.steps.filter(({ name }) => name.startsWith('verify ('))).toHaveLength(6);
     expect(t.steps.find(({ name }) => name === 'q158')?.value.omitido).toMatch(/hay 1/);
+    expect(t.file()).toMatchObject({ passengers: 2, tickets: ['9990000000001'], voided: ['9990000000001'] });
+
+    await expect(t.cleanup(t.file()!)).resolves.toEqual({ ok: false, clean: false });
+    expect(t.operations()).toEqual(['createBooking', 'fulfill', 'voidTickets']);
   });
 });
 

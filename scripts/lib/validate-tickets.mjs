@@ -6,7 +6,10 @@ import { existsSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 export const CERT_HOST = 'api.cert.platform.sabre.com';
 export const CONFIRM_RUN = 'emitir-y-anular-en-cert';
 export const CONFIRM_CLEANUP = 'limpiar-en-cert';
-/** Cierra una emisión incierta a la que le faltan boletos, después de revisar el PNR a mano. */
+/**
+ * Cierra una emisión incierta a la que le faltan boletos. En CERT no hay forma de comprobar que no
+ * queden: cerrar asume el riesgo de dejar un boleto sin anular (decisión del usuario, 2026-12-17).
+ */
 export const CONFIRM_CLOSE = 'limpiar-sin-boleto-en-cert';
 const RECEIVED_FROM = 'SABRE CLIENT TICKETS';
 /** El SDK no pone timeout. Fulfill tardó 8–9 s en CERT. */
@@ -74,7 +77,7 @@ export function describePlan(plan) {
       '- lee la reserva y anula con sabre.tickets.void los boletos que sigan vigentes',
       '- si no queda ninguno, cancela la reserva sin VOID',
       plan.close
-        ? '- CIERRA aunque falten boletos de una emisión incierta: solo después de revisar el PNR a mano'
+        ? '- CIERRA aunque falten boletos de una emisión incierta. En CERT no hay forma de comprobar que no queden (un ghost ticket no se ve en el PNR y el DQB de CERT no tiene datos): asume el riesgo de dejar un boleto de CERT sin anular'
         : '- si faltan boletos de una emisión incierta, no cancela: la reserva queda viva',
       '- no crea reservas ni emite',
     ];
@@ -106,9 +109,12 @@ export function parsePending(text) {
   return { ...value, voided };
 }
 
-/** Cuántos boletos faltan por ver de una emisión incierta. Con 0 no hay nada que esperar. */
+/**
+ * Cuántos boletos faltan por ver desde que se mandó la emisión: uno por pasajero, también si Fulfill
+ * respondió bien con menos (el SDK no lo detecta, ADR-031). Con 0 no hay nada que esperar.
+ */
 export function missingTickets({ stage, passengers, tickets }) {
-  return stage === 'emision-enviada' || stage === 'emision-incierta' ? Math.max(0, passengers - tickets.length) : 0;
+  return stage === 'reserva-creada' || stage === 'sin-emitir' ? 0 : Math.max(0, passengers - tickets.length);
 }
 
 /**
@@ -119,6 +125,7 @@ export function createPendingFile(path, report) {
   const textOf = (state) => `${JSON.stringify({ ...PENDING_MARK, ...state }, null, 2)}\n`;
   return {
     state: undefined,
+    saveFailed: false,
     exists: () => existsSync(path),
     /** Justo antes de Create. Lanza si el archivo ya existe: así dos corridas no se pisan. */
     reserve: () => writeFileSync(path, textOf({ stage: 'create-enviado' }), { flag: 'wx', mode: 0o600 }),
@@ -129,14 +136,18 @@ export function createPendingFile(path, report) {
         writeFileSync(`${path}.tmp`, textOf(state), { mode: 0o600 });
         renameSync(`${path}.tmp`, path);
       } catch (error) {
+        this.saveFailed = true;
         report(`no se pudo guardar ${path}. Cópialo ahí a mano para poder limpiar:\n${textOf(state)}`);
         throw error;
       }
     },
     clear: () => rmSync(path, { force: true }),
-    /** Al cerrar sin haber visto todos los boletos: el localizador queda guardado. */
-    archive() {
-      renameSync(path, path.replace(/\.json$/, `-cerrado-${this.state.confirmationId}.json`));
+    /** Al cerrar sin haber visto todos los boletos: el localizador queda guardado, con `extra`. Devuelve la ruta. */
+    archive(extra) {
+      this.save({ ...this.state, ...extra });
+      const to = path.replace(/\.json$/, `-cerrado-${this.state.confirmationId}.json`);
+      renameSync(path, to);
+      return to;
     },
   };
 }
@@ -225,8 +236,9 @@ export function maskForConsole(value, { anonymizer, confirmationId }) {
 
 const union = (...lists) => [...new Set(lists.flat())];
 const isUncertain = (error) => error?.name === 'SabreUncertainOutcomeError';
-/** Sin el sufijo `/NN` que admite el void: es el mismo boleto. */
-const plainNumber = (number) => number.replace(/\/\d{2}$/, '');
+const gatewayRejected = (error) => error.name === 'SabreGatewayError' && GATEWAY_REJECTED.has(error.status);
+/** El número de 13 caracteres, con la regla de `documentNumber` del SDK: sin `/` ni `-` (y sin el `/NN` del void). */
+const plainNumber = (number) => number.replace(/[/-]/g, '').slice(0, 13);
 const codesOf = (items) => (items ?? []).map((item) => item.code);
 const options = () => ({ signal: AbortSignal.timeout(TIMEOUT_MS) });
 
@@ -243,9 +255,9 @@ export async function runTickets({ sabre, plan, createRequest, pending, step, sl
   }));
   if (created.error !== undefined) {
     // Un rechazo no crea nada. Un corte o un timeout pudo crear la reserva, sin boleto y sin saber cuál es.
-    const { name, code, status, warnings } = created.error;
+    const { name, code, warnings } = created.error;
     const halfway = [code, ...codesOf(warnings)].some((item) => CREATE_UNCERTAIN.has(item));
-    const rejected = name === 'TypeError' || (name === 'SabreBusinessError' && !halfway) || (name === 'SabreGatewayError' && GATEWAY_REJECTED.has(status));
+    const rejected = name === 'TypeError' || (name === 'SabreBusinessError' && !halfway) || gatewayRejected(created.error);
     if (rejected) pending.clear();
     else step('aviso', 'la reserva pudo quedar creada, sin boleto y sin localizador conocido');
     return { ok: false, clean: rejected };
@@ -279,9 +291,12 @@ export async function runTickets({ sabre, plan, createRequest, pending, step, sl
       errors: codesOf(result.errors),
     }),
   );
-  // BOOKING_FULFILLED dice que la reserva ya tiene boletos: no es un «no emitió».
-  const uncertain = isUncertain(fulfilled.error) || fulfilled.error?.code === 'BOOKING_FULFILLED';
-  const rejected = fulfilled.error !== undefined && !uncertain;
+  // El mismo criterio que en Create: lo que no es un rechazo seguro es incierto. BOOKING_FULFILLED dice
+  // que la reserva ya tiene boletos, y un 4xx del gateway fuera de GATEWAY_REJECTED no prueba nada.
+  const { error } = fulfilled;
+  const rejected =
+    error !== undefined && (error.name === 'TypeError' || (error.name === 'SabreBusinessError' && error.code !== 'BOOKING_FULFILLED') || gatewayRejected(error));
+  const uncertain = error !== undefined && !rejected;
   state.stage = uncertain ? 'emision-incierta' : rejected ? 'sin-emitir' : 'emitido';
   flow.track((fulfilled.value?.tickets ?? fulfilled.error?.tickets ?? []).map((ticket) => ticket.number));
 
@@ -310,7 +325,8 @@ export async function runCleanup({ sabre, state, close = false, pending, step, s
   const flow = createFlow({ sabre, state, pending, step, sleep, attempt: createAttempt(step) });
   if (missingTickets(state) > 0) await flow.verify(VERIFY_SECONDS);
   const clean = await flow.settle({ wait: [0], close });
-  return { ok: clean, clean };
+  // Cerrar sin ver todos los boletos no es «todo bien»: puede quedar uno sin anular en CERT.
+  return state.cerradoSinVer ? { ok: false, clean, closedUnseen: state.cerradoSinVer } : { ok: clean, clean };
 }
 
 /** Corre una llamada, anota su resultado con `step` y devuelve `{ value }` o `{ error }`. */
@@ -456,7 +472,7 @@ function createFlow({ sabre, state, pending, step, sleep, attempt }) {
     if (seen.live.length > 0) return stopped(`${seen.live.length} boleto(s) sin anular`);
     if (!seen.complete) return stopped('Sabre devolvió la reserva incompleta');
     const missing = missingTickets(state);
-    if (missing > 0 && !close) return stopped(`emisión incierta, falta(n) ${missing} de ${state.passengers} boleto(s) por ver`);
+    if (missing > 0 && !close) return stopped(`emisión incompleta, falta(n) ${missing} de ${state.passengers} boleto(s) por ver`);
 
     if (state.tickets.length > 0) {
       // Al cerrar con boletos faltantes la etapa sigue incierta: si algo falla, hay que confirmarlo otra vez.
@@ -473,8 +489,11 @@ function createFlow({ sabre, state, pending, step, sleep, attempt }) {
       step('detenido', 'no se confirmó que la reserva quedara cancelada');
       return false;
     }
-    if (missing > 0) pending.archive();
-    else pending.clear();
+    if (missing > 0) {
+      state.cerradoSinVer = missing;
+      const archivo = pending.archive({ cerradoSinVer: missing, cerradoEl: new Date().toISOString() });
+      step('cerrado-sin-ver', { faltan: missing, archivo });
+    } else pending.clear();
     return true;
   };
 

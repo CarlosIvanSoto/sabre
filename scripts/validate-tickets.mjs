@@ -28,18 +28,23 @@
 //     node --env-file=.env scripts/validate-tickets.mjs
 //
 // Un boleto que no se pudo anular deja la reserva viva, sin cancelar. También una emisión incierta en
-// la que no aparecen todos los boletos: pueden existir sin verse en la reserva. Revisa el PNR a mano
-// y, solo si de verdad no hay más boletos, ciérralo con la otra confirmación, que cancela y conserva
-// el localizador en .sabre-sandbox-tickets-cerrado-<PNR>.json:
+// la que no aparecen todos los boletos: pueden existir sin verse en la reserva. En CERT no hay forma
+// de comprobar que no queden boletos: un ghost ticket no se ve en el PNR y el DQB de CERT no tiene
+// datos. Cerrar con la otra confirmación asume el riesgo de dejar un boleto de CERT sin anular;
+// cancela y conserva el localizador en .sabre-sandbox-tickets-cerrado-<PNR>.json:
 //
 //   SABRE_TICKETS_STEP=cleanup SABRE_TICKETS_CONFIRM=limpiar-sin-boleto-en-cert \
 //     node --env-file=.env scripts/validate-tickets.mjs
 //
-// Salida: 0 todo bien, 1 algo falló pero no queda nada en CERT, 2 no corrió, 3 hay que limpiar o
-// revisar.
+// No limpies mientras una corrida sigue en curso: la limpieza no lo comprueba.
 //
-// Fixture: test/fixtures/tickets.sandbox-<corrida>.json, o `-incompleto` si algo falló. Anonimizada:
-// no se escribe si queda un secreto, un localizador o un número de boleto.
+// Salida: 0 todo bien, 1 algo falló pero no queda nada en CERT, 2 no corrió, 3 hay que limpiar o
+// revisar, 4 se cerró sin ver todos los boletos (puede quedar uno sin anular en CERT; el archivo
+// -cerrado-<PNR>.json dice cuántos y cuándo).
+//
+// Fixture: test/fixtures/tickets.sandbox-<corrida>.json, o -incompleto-<fecha y hora UTC> si algo
+// falló, para no pisar la de otra corrida. Anonimizada: no se escribe si queda un secreto, un
+// localizador o un número de boleto.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildBookingFlightDetails, buildRevalidateItineraryRequest, Sabre } from '../dist/index.js';
@@ -110,6 +115,10 @@ const explainPending = () => {
     console.error(`REVISA CERT: Create Booking se cortó y pudo dejar una reserva TEST/PASSENGER sin boleto.\nBúscala a mano, cancélala y borra ${PENDING_FILE}`);
     return true;
   }
+  if (pending.saveFailed) {
+    console.error(`QUEDA ALGO EN CERT, y ${PENDING_FILE} no tiene el localizador: no se pudo guardar.\nCopia ahí el JSON impreso arriba antes de limpiar.`);
+    return true;
+  }
   const missing = missingTickets(state);
   console.error(
     [
@@ -118,8 +127,9 @@ const explainPending = () => {
       `  ${cleanupCommand(CONFIRM_CLEANUP)}`,
       ...(missing > 0
         ? [
-            `Emisión incierta: falta(n) ${missing} boleto(s) por ver. Mientras no aparezcan, la limpieza no cancela la reserva.`,
-            'Si al revisar el PNR a mano confirmas que no hay más boletos, ciérralo con:',
+            `Emisión incompleta: falta(n) ${missing} boleto(s) por ver. Mientras no aparezcan, la limpieza no cancela la reserva.`,
+            'En CERT no hay forma de comprobar que no queden boletos: un ghost ticket no se ve en el PNR y el DQB de CERT no tiene datos.',
+            'Cerrar asume el riesgo de dejar un boleto de CERT sin anular. Para cerrar así:',
             `  ${cleanupCommand(CONFIRM_CLOSE)}`,
           ]
         : []),
@@ -165,8 +175,9 @@ if (plan.step === 'run') {
     console.error(`no se pudo escribir la fixture: ${mask(error.message)}`);
   }
 }
+if (result.closedUnseen) console.error(`CERRADO SIN VER ${result.closedUnseen} boleto(s): si existen, quedan sin anular en CERT.`);
 console.log(`resultado: ${result.ok ? 'todo bien' : 'con fallos, revisa los pasos'}`);
-process.exit(left || !result.clean ? 3 : result.ok ? 0 : 1);
+process.exit(left || !result.clean ? 3 : result.closedUnseen ? 4 : result.ok ? 0 : 1);
 
 /** BFM + Revalidate: el primer itinerario directo, a 30 días. Solo lecturas. */
 async function shop() {
@@ -193,7 +204,8 @@ async function shop() {
 }
 
 function saveFixture() {
-  const name = `tickets.sandbox-${plan.variant}${result.ok ? '' : '-incompleto'}.json`;
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+  const name = `tickets.sandbox-${plan.variant}${result.ok ? '' : `-incompleto-${stamp}`}.json`;
   const content = { recordedAt: new Date().toISOString().slice(0, 10), environment: ENVIRONMENT, variant: plan.variant, steps, exchanges: recorder.exchanges };
   const { text, leaks } = scrubFixture(content, { anonymizer, tickets: pending.state?.tickets });
   if (leaks.length > 0) {

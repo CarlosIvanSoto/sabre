@@ -47,8 +47,20 @@ export type QueueFakeFulfillOutcome =
 /** El desenlace del siguiente `booking.cancel` con `VOID`. */
 export type QueueFakeVoidOutcome =
   | 'voided'
-  /** Fuerza un incierto. `voided` dice si el void se hizo de verdad; por defecto, sí. */
-  | { uncertain: 'END_TRANSACTION_PROBLEM' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED'; voided?: boolean };
+  /**
+   * Fuerza un incierto. `voided` dice si el void se hizo de verdad; por defecto, sí. `UNPARSEABLE`
+   * responde HTML: un 200 `{}`, uno solo con avisos o un error como `SYSTEM_SLOW_DOWN` no se pueden
+   * forzar, pero dan la misma clase y la misma `reason`.
+   */
+  | { uncertain: 'END_TRANSACTION_PROBLEM' | 'INTERNAL_SERVER_TIMEOUT' | 'DOWNLINE_SERVICE_ERROR' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED'; voided?: boolean }
+  /**
+   * Anula el primer boleto vigente, no cancela la reserva y responde un error junto con
+   * `voidedTickets`. Necesita dos o más boletos vigentes y no va con
+   * `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, con la que ese error sería un aviso: si no se
+   * cumple, el fake responde un 400 `NOT_SIMULATED` que lo explica (`SabreGatewayError`), no anula
+   * nada y deja el desenlace en la lista.
+   */
+  | { uncertain: 'PARTIALLY_APPLIED' };
 
 /** Desenlaces forzados, en orden: cada llamada consume el primero que quede. */
 export interface QueueFakeTicketing {
@@ -86,7 +98,7 @@ const FULFILL_REASONS = new Set<string>([
   'ABORTED',
 ]);
 const ISSUES_BY_DEFAULT = new Set(['UNABLE_TO_RETRIEVE_TICKETS', 'INTERNAL_SERVER_TIMEOUT', 'NOT_COMMITTED', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED']);
-const VOID_REASONS = new Set<string>(['END_TRANSACTION_PROBLEM', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED']);
+const VOID_REASONS = new Set<string>(['END_TRANSACTION_PROBLEM', 'INTERNAL_SERVER_TIMEOUT', 'DOWNLINE_SERVICE_ERROR', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED', 'PARTIALLY_APPLIED']);
 const DOWNLINE_TEXT: Readonly<Record<QueueFakeDownlineCause, string>> = {
   INVALID_TICKET_STOCK: 'The AirTicketRQ service returned an error: (DesignatePrinterLLSRQ: INVALID TICKET STOCK-0096).',
   COMMISSION_REQUIRED:
@@ -138,6 +150,8 @@ function validateVoidOutcome(value: unknown, label: string): QueueFakeVoidOutcom
   if (typeof value !== 'object' || value === null || !VOID_REASONS.has(String((value as { uncertain?: unknown }).uncertain))) {
     fail(`${label} debe ser 'voided' o { uncertain: ${[...VOID_REASONS].join(' | ')} }`);
   }
+  const { uncertain, voided } = value as { uncertain: string; voided?: unknown };
+  if (uncertain === 'PARTIALLY_APPLIED' && voided !== undefined) fail(`${label}.voided no aplica a PARTIALLY_APPLIED: siempre anula el primer boleto`);
   return value as QueueFakeVoidOutcome;
 }
 
@@ -282,7 +296,22 @@ export function createBookingHandler(
           ],
         });
       }
+      const next = voidQueue[0];
+      const partial = request.errorHandlingPolicy === 'ALLOW_PARTIAL_CANCEL';
+      if (next !== undefined && next !== 'voided' && next.uncertain === 'PARTIALLY_APPLIED' && (partial || live.length < 2)) {
+        // Un 400, y no un `throw` dentro de `fetch`: el SDK lo tomaría por un fallo de red incierto.
+        const reason = partial ? 'no se combina con ALLOW_PARTIAL_CANCEL' : 'necesita al menos dos boletos que anular';
+        return json(400, { errors: [{ code: 'NOT_SIMULATED', description: `sabre-client/testing: ticketing.void PARTIALLY_APPLIED ${reason}` }] });
+      }
       const outcome = voidQueue.shift() ?? 'voided';
+      if (outcome !== 'voided' && outcome.uncertain === 'PARTIALLY_APPLIED') {
+        live[0]!.ticketStatusCode = 'TV';
+        return json(200, {
+          request: echo,
+          voidedTickets: [live[0]!.number],
+          errors: [appError('UNABLE_TO_VOID_TICKET', 'Unable to void ticket.', 'CANCELLATION_ERROR')],
+        });
+      }
       const voids = outcome === 'voided' || outcome.voided !== false;
       if (voids) {
         for (const ticket of live) ticket.ticketStatusCode = 'TV';
@@ -299,6 +328,13 @@ export function createBookingHandler(
             return json(503, { errorCode: 'ERR.2SG.PROVIDER.ERROR', message: 'sabre-client/testing: 503 forzado' });
           case 'UNPARSEABLE':
             return new Response('<html>sabre-client/testing: cuerpo ilegible forzado</html>', { status: 200 });
+          case 'INTERNAL_SERVER_TIMEOUT':
+            return json(200, { request: echo, errors: [appError('INTERNAL_SERVER_TIMEOUT', 'The service exceeded its processing time and the request timed out.')] });
+          case 'DOWNLINE_SERVICE_ERROR': {
+            // Con `ALLOW_PARTIAL_CANCEL`, Sabre manda como aviso los fallos de los servicios downline.
+            const category = partial ? 'WARNING' : 'APPLICATION_ERROR';
+            return json(200, { request: echo, errors: [appError('DOWNLINE_SERVICE_ERROR', 'sabre-client/testing: error del servicio downline forzado', category)] });
+          }
           case 'END_TRANSACTION_PROBLEM':
             return json(200, { request: echo, voidedTickets, errors: [appError('END_TRANSACTION_PROBLEM', 'Confirmation is pending. Redisplay the booking', 'WARNING')] });
         }

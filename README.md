@@ -355,7 +355,8 @@ There are four outcomes:
   `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, a network failure, a `5xx`, an unreadable or
   cut-off body, and an abort after the request was sent (`ABORTED`, with the signal's reason in
   `cause`: the `AbortError`, the `TimeoutError` of `AbortSignal.timeout(ms)` or your own). An
-  abort before sending propagates as is.
+  abort before sending propagates as is, and so does a `5xx` or a network failure of the token
+  request when the fulfill was never sent: nothing was issued.
 - With `reason: 'NOT_COMMITTED'`, `tickets` holds the tickets Sabre returned with
   `isCommitted: false`. **Those tickets exist**, even if the PNR does not show them yet: do not
   issue again.
@@ -395,11 +396,33 @@ result.voidedTickets; // ['0060000000001']
 ```
 
 - **A void cannot be undone.** A network failure, a `5xx`, an unreadable or cut-off body, an
-  abort or a timeout after the request was sent, or `END_TRANSACTION_PROBLEM` (alone or with
-  another error, which goes in `cause`) throw `SabreUncertainOutcomeError`
-  (`operation: 'booking.cancel'`): it is not known whether the tickets were voided. Check with
-  `sabre.booking.get` before retrying: in `flightTickets`, a voided ticket has
-  `ticketStatusCode: 'TV'`. Do not use `tickets.verify`, which tells whether a ticket was issued.
+  abort or a timeout after the request was sent, and a `200` that does not settle it (below) throw
+  `SabreUncertainOutcomeError` (`operation: 'booking.cancel'`): it is not known whether the tickets
+  were voided. Check with `sabre.booking.get` before retrying: in `flightTickets`, a voided ticket
+  has `ticketStatusCode: 'TV'`. Do not use `tickets.verify`, which tells whether a ticket was
+  issued.
+- A `200` does not settle the void in these cases:
+  - `END_TRANSACTION_PROBLEM` or `INTERNAL_SERVER_TIMEOUT`, alone or with another error. Any
+    Sabre error goes in `cause` as a `SabreBusinessError`;
+  - an error together with `voidedTickets`: `PARTIALLY_APPLIED`. **The tickets in `tickets` are
+    voided**, and the error is in `cause`;
+  - no `voidedTickets` and anything that is not a rejection (next point):
+    `DOWNLINE_SERVICE_ERROR` with its own `reason`, and the rest `UNPARSEABLE`, with the Sabre
+    error in `cause` if there is one. This covers `UNABLE_TO_VOID_TICKET` alone (other tickets in
+    the booking may be voided), an empty `200` and one with only warnings.
+- Without `voidedTickets`, a `200` is a rejection (`SabreBusinessError`, nothing was voided) only
+  if Sabre says it did nothing (`NO_ITEMS_CANCELLED`, `NO_TICKETS_VOIDED`) or if every error has
+  category `BAD_REQUEST` or `RESOURCE_NOT_FOUND`. Warnings count too, because Sabre also reports
+  failures that way: next to a validation error, any warning but `CLOSE_SESSION_WARNING` makes it
+  uncertain. So does anything unreadable in `errors` or `voidedTickets`. `SYSTEM_SLOW_DOWN` is
+  **always** uncertain, even with `NO_ITEMS_CANCELLED`: Sabre says the operation may be partially
+  completed.
+- If the token request fails and the void was never sent, the original error is thrown
+  (`SabreGatewayError`, for example), not an uncertain one. The same goes for `tickets.fulfill`.
+- **Check `warnings` even if it does not throw.** `voidedTickets` together with a warning is
+  returned as a success, and some tickets may still be live: `voidedTickets` lists only the voided
+  ones. Look for `UNABLE_TO_VOID_TICKET`, with `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, and
+  `DOWNLINE_SERVICE_ERROR`, with any policy.
 - **`SabreUncertainOutcomeError` only comes with `flightTicketOperation: 'VOID'`.** A cancel without
   `VOID` behaves as before: `END_TRANSACTION_PROBLEM` arrives as a `SabreWarning` in `warnings`, a
   `5xx` or a network failure throws `SabreGatewayError`, and an abort throws the `AbortError` as
@@ -710,8 +733,9 @@ const result = await legacy.withSession((session) =>
   error in the read throws the same way, without `IgnoreTransaction`.
 - What may have reached Sabre without a clear answer throws `SabreUncertainOutcomeError` with
   `operation: 'reservation.confirmAirSegments'` and the locator in `confirmationId`:
-  `TRANSPORT` (network failure), `GATEWAY_5XX` (any SOAP fault, or a `5xx`), `UNPARSEABLE` (an
-  unreadable body), `ABORTED` (an abort after sending), `END_TRANSACTION_PROBLEM` (`Success`
+  `TRANSPORT` (network failure, or a connection cut while reading the response), `GATEWAY_5XX`
+  (any SOAP fault, or a `5xx`), `UNPARSEABLE` (an unreadable body), `ABORTED` (an abort after
+  sending), `END_TRANSACTION_PROBLEM` (`Success`
   together with `Errors`), `PREVIOUS_ENTRY_ACTIVE` (Sabre's own retries ran out while an entry
   of the update may still be running) or `PARTIALLY_APPLIED` (`Errors`, but some
   `UpdateResult` says `SUCCESS`). No `IgnoreTransaction` is sent. **Close the session and
@@ -1192,7 +1216,14 @@ await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: the ticke
   - `{ downline }` for the four `DOWNLINE_SERVICE_ERROR`s seen in CERT, with their real text:
     `INVALID_TICKET_STOCK`, `COMMISSION_REQUIRED`, `HARDCOPY_PRINTER` and `SECURE_FLIGHT`;
   - `{ error, description? }` for any other Fulfill error, such as `PRICE_MISMATCH`;
-  - for the void, `'voided'` or `{ uncertain, voided? }`.
+  - for the void, `'voided'`, `{ uncertain, voided? }` or `{ uncertain: 'PARTIALLY_APPLIED' }`,
+    which voids the first live ticket, keeps the booking and answers with an error.
+    `PARTIALLY_APPLIED` needs two or more live tickets in the booking (seed them in `bookings`) and
+    does not go with `ALLOW_PARTIAL_CANCEL`, where that error would be a warning: otherwise the
+    fake answers a `400` `NOT_SIMULATED` that says why (`SabreGatewayError`), voids nothing and
+    leaves the outcome in the list. `UNPARSEABLE` answers HTML. An empty `200` (`{}`), one with
+    only warnings or an error such as `SYSTEM_SLOW_DOWN` cannot be forced, but they give the same
+    class and `reason`.
 - `fake.calls` records `token`, `createBooking`, `getBooking`, `cancelBooking` and `fulfill`, with
   the locator.
 - **Not simulated**: the itinerary, fares and passengers (Get Booking returns a minimal booking),

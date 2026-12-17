@@ -21,7 +21,6 @@ export const FULFILL_TICKETS_OPERATION = 'tickets.fulfill';
 const PATH = '/v1/trip/orders/fulfillFlightTickets';
 /** El texto con el que Sabre dice que no emitió, en `INTERNAL_SERVER_TIMEOUT` y otros. */
 const NO_NEW_TICKETS = /no new tickets have been issued/i;
-const GATEWAY_5XX = new Set([500, 502, 503, 504]);
 /**
  * Cómo se verifica un void: `tickets.verify` responde si se emitió, no si se anuló.
  * @internal
@@ -279,9 +278,11 @@ export async function fulfillTickets(
  * - `ABORTED`: el `signal` se abortó con el request ya mandado, con cualquier motivo.
  * - `TRANSPORT`: un fallo de red, o cualquier error que no es un `SabreError` con el request ya
  *   mandado (p. ej. la conexión se corta al leer el cuerpo).
- * - `GATEWAY_5XX`: un 5xx del gateway.
+ * - `GATEWAY_5XX`: cualquier HTTP `>= 500`, también los de un proxy o CDN (520, 522, 524).
  *
- * El resto sale tal cual: los demás `SabreError`, y todo error ajeno al SDK antes de mandar.
+ * El resto sale tal cual: los demás `SabreError`, y **todo** error si el request nunca se mandó,
+ * también un 5xx o un fallo de red al pedir el token (Q-156). Si ya se había mandado, un 401 del
+ * servicio seguido de un 5xx o un fallo de red al renovar el token sigue siendo incierto.
  * @internal Lo usa también el void de `booking.cancel`.
  */
 export function uncertainInFlight(
@@ -301,13 +302,14 @@ export function uncertainInFlight(
       cause: error,
     });
   const aborted = () => make('ABORTED', 'abort con el request ya mandado');
-  // Antes que nada: el motivo del consumidor puede ser un `SabreError` de otra operación.
-  if (signal?.aborted === true && error === signal.reason) return sent ? aborted() : error;
+  if (!sent) return error;
+  // Antes que lo demás: el motivo del consumidor puede ser un `SabreError` de otra operación.
+  if (signal?.aborted === true && error === signal.reason) return aborted();
   if (error instanceof SabreGatewayError && error.protocol === 'rest') {
     if (error.status === undefined) return make('TRANSPORT', 'fallo de red sin respuesta');
-    if (GATEWAY_5XX.has(error.status)) return make('GATEWAY_5XX', `HTTP ${error.status} del gateway`);
+    if (error.status >= 500) return make('GATEWAY_5XX', `HTTP ${error.status} del gateway`);
   }
-  if (error instanceof SabreError || !sent) return error;
+  if (error instanceof SabreError) return error;
   if (signal?.aborted === true || isAbortLike(error)) return aborted();
   return make('TRANSPORT', 'fallo sin una respuesta legible, con el request ya mandado');
 }

@@ -134,3 +134,17 @@ export function sentBody(fetch: ReturnType<typeof mockFetch>, call: number): str
 export function sentTag(envelope: string, name: string): string | undefined {
   return new RegExp(`<${name}>([^<]*)</${name}>`).exec(envelope)?.[1];
 }
+
+/** Responde, manda parte del cuerpo y se corta la conexión al leer el resto. */
+export function cutXml(error: unknown, status = 200): Response {
+  let chunks = 0;
+  return new Response(
+    new ReadableStream({
+      pull(controller) {
+        if (chunks++ === 0) controller.enqueue(new TextEncoder().encode('<soap-env:Envelope'));
+        else controller.error(error);
+      },
+    }),
+    { status, headers: { 'Content-Type': 'text/xml;charset=UTF-8' } },
+  );
+}

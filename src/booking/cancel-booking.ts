@@ -1,16 +1,20 @@
 // Cancel Booking (`POST /v1/trip/orders/cancelBooking`).
 // Ver sabre-wiki/wiki/sdk/gestion-de-reserva.md y sabre-wiki/wiki/sources/cancel-booking.md.
-import { SabreError, SabreUncertainOutcomeError, type SabreWarning } from '../errors/index.js';
+import { SabreError, SabreUncertainOutcomeError, type SabreUncertainOutcomeReason, type SabreWarning } from '../errors/index.js';
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';
 import {
   type BookingResponseError,
+  hasUnreadableVoid,
+  isNothingDone,
   isObject,
   isWarning,
   nonEmpty,
   responseErrors,
+  SYSTEM_SLOW_DOWN,
   toBusinessError,
   toWarning,
+  voidFailureOutcome,
 } from './booking-errors.js';
 import type { Booking } from './create-booking.js';
 import type { BookingSource } from './get-booking.js';
@@ -21,6 +25,8 @@ export const CANCEL_BOOKING_SERVICE = 'cancelBooking';
 const CANCEL_BOOKING_OPERATION = 'booking.cancel';
 /** «Confirmation is pending. Redisplay the booking»: con `VOID` es incierto (ADR-031). */
 const END_TRANSACTION_PROBLEM = 'END_TRANSACTION_PROBLEM';
+/** Se agotó el tiempo de Sabre, no el nuestro: con `VOID` es incierto, como en `tickets.fulfill`. */
+const INTERNAL_SERVER_TIMEOUT = 'INTERNAL_SERVER_TIMEOUT';
 /**
  * Volcado de objetos Java que Sabre puede poner en la `description` de `END_TRANSACTION_PROBLEM`:
  * `SystemSpecificResults@…[messages={MessageCondition@…[value=…, code=…]}]`. Es la forma
@@ -147,9 +153,9 @@ export interface CancelBookingResponse {
  * que el gateway rechaza antes de llegar al proveedor.
  *
  * Con `flightTicketOperation: 'VOID'` sigue ADR-031: lo que pudo haber llegado a Sabre sin una
- * respuesta legible (red, 5xx, cuerpo ilegible o cortado, abort o timeout en vuelo) y
- * `END_TRANSACTION_PROBLEM`, solo o con otro error, lanzan `SabreUncertainOutcomeError`, porque el
- * void es irreversible.
+ * respuesta legible (red, 5xx, cuerpo ilegible o cortado, abort o timeout en vuelo) y los 2xx que
+ * no aclaran si se anuló (ver `classifyVoid`) lanzan `SabreUncertainOutcomeError`, porque el void es
+ * irreversible.
  */
 export async function cancelBooking(
   transport: RestTransport,
@@ -184,29 +190,64 @@ export async function cancelBooking(
 }
 
 /**
- * El void: como `classifyCancelBooking`, más dos inciertos. Un 2xx que no es un objeto, y
- * `END_TRANSACTION_PROBLEM` («Confirmation is pending»), que sin `VOID` es solo un aviso. Este va
- * primero, en cualquier categoría: si llega con otro error, el `SabreBusinessError` queda en `cause`.
+ * El void: éxito solo si hay `voidedTickets` y ningún error que no sea un aviso. En este orden:
+ *
+ * - `END_TRANSACTION_PROBLEM` («Confirmation is pending», que sin `VOID` es solo un aviso) o
+ *   `INTERNAL_SERVER_TIMEOUT`, en cualquier categoría: incierto. Van primero: con ellos, ningún otro
+ *   error prueba que no se anuló. Si lo hay, el `SabreBusinessError` queda en `cause`.
+ * - Un error, o `SYSTEM_SLOW_DOWN` en cualquier categoría, junto con `voidedTickets`: incierto
+ *   `PARTIALLY_APPLIED`, con los anulados en `tickets` y el `SabreBusinessError` en `cause`.
+ * - Sin `voidedTickets`, decide `voidFailureOutcome`: `SabreBusinessError` solo si Sabre dice que no
+ *   hizo nada o si todo lo que trae es de validación, y nunca si trae algo ilegible. Lo demás es
+ *   incierto, con ese error en `cause` si lo hay: `DOWNLINE_SERVICE_ERROR` con su `reason`, y el
+ *   resto, `UNPARSEABLE`. Aquí entran
+ *   `UNABLE_TO_VOID_TICKET` (por localizador no se sabe cuántos boletos había), `SYSTEM_SLOW_DOWN`,
+ *   un 2xx que no es un objeto y uno sin errores, aunque traiga avisos.
  */
 function classifyVoid(body: unknown, confirmationId: string): SabreError | undefined {
-  const voidUncertain = (reason: 'UNPARSEABLE' | 'END_TRANSACTION_PROBLEM', detail: string, warnings: SabreWarning[] = [], cause?: SabreError) =>
+  const response: RawCancelBookingResponse = isObject(body) ? body : {};
+  const items = responseErrors(response);
+  const voided = voidedOf(response);
+  const voidUncertain = (reason: SabreUncertainOutcomeReason, detail: string, cause?: SabreError) =>
     new SabreUncertainOutcomeError(`${CANCEL_BOOKING_SERVICE}: no se sabe si el void se hizo (${reason}: ${detail}). Verifica con ${VERIFY_VOID} antes de reintentar.`, {
       operation: CANCEL_BOOKING_OPERATION,
       confirmationId,
       reason,
-      tickets: isObject(body) ? voidedOf(body as RawCancelBookingResponse).map((number) => ({ number })) : [],
-      warnings,
+      tickets: voided.map((number) => ({ number })),
+      warnings: items.filter(isWarning).map(warningOf),
       raw: body,
       ...(cause === undefined ? {} : { cause }),
     });
   if (!isObject(body)) return voidUncertain('UNPARSEABLE', 'respuesta 2xx sin un objeto JSON');
-  const failure = classifyCancelBooking(body);
-  const items = responseErrors(body as RawCancelBookingResponse);
+  // Estos cuentan como error aunque lleguen como aviso. `SYSTEM_SLOW_DOWN` es el principal: con él,
+  // un `NO_ITEMS_CANCELLED` no prueba que no se anuló nada, y su código engañaría a quien lo lea.
+  const decisive = items.find((item) => item.type === SYSTEM_SLOW_DOWN) ?? items.find(isNothingDone);
+  const failure = decisive === undefined ? classifyCancelBooking(body) : failureLedBy(decisive, items);
   const pending = items.find((item) => item.type === END_TRANSACTION_PROBLEM);
   if (pending !== undefined) {
-    return voidUncertain('END_TRANSACTION_PROBLEM', readableDescription(pending.description) ?? 'Confirmation is pending', items.filter(isWarning).map(warningOf), failure);
+    return voidUncertain('END_TRANSACTION_PROBLEM', readableDescription(pending.description) ?? 'Confirmation is pending', failure);
   }
-  return failure;
+  const timeout = items.find((item) => item.type === INTERNAL_SERVER_TIMEOUT);
+  if (timeout !== undefined) return voidUncertain('INTERNAL_SERVER_TIMEOUT', timeout.description ?? 'Sabre agotó su tiempo', failure);
+  if (voided.length > 0) {
+    if (failure === undefined) return undefined;
+    return voidUncertain('PARTIALLY_APPLIED', `${voided.length} boleto(s) ya anulado(s), y un error`, failure);
+  }
+  const outcome = voidFailureOutcome(items, { unreadable: hasUnreadableVoid(body) });
+  if (outcome === 'rejected' && failure !== undefined) return failure;
+  const codes = items.map((item) => item.type).filter(nonEmpty);
+  const detail = `respuesta 2xx sin voidedTickets legibles${codes.length === 0 ? ' ni un error reconocible' : `, con ${codes.join(', ')}`}`;
+  return voidUncertain(outcome === 'rejected' ? 'UNPARSEABLE' : outcome, detail, failure);
+}
+
+/** El `SabreBusinessError` de `lead`, con los demás errores en `errors` y los avisos en `warnings`. */
+function failureLedBy(lead: BookingResponseError, items: readonly BookingResponseError[]): SabreError {
+  const others = items.filter((item) => item !== lead);
+  const isFailure = (item: BookingResponseError) => !isWarning(item) || isNothingDone(item);
+  return toBusinessError(CANCEL_BOOKING_SERVICE, lead, {
+    warnings: others.filter((item) => !isFailure(item)).map(warningOf),
+    errors: others.filter(isFailure).map(errorOf),
+  });
 }
 
 function voidedOf(body: RawCancelBookingResponse): string[] {

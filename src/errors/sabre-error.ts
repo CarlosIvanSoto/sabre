@@ -175,6 +175,9 @@ export type SabreUncertainOutcomeReason =
    * `reservation.confirmAirSegments`), o, en `removeAirSegments`, un segmento pedido que ya no
    * está en un `Reservation` que trae segmentos aéreos. Sin `IgnoreTransaction`: lo commiteado no
    * se deshace.
+   *
+   * También un `booking.cancel` con `VOID` que llegó con un error y con `voidedTickets` a la vez:
+   * los anulados van en `tickets` y el error de Sabre en `cause`.
    */
   | 'PARTIALLY_APPLIED';
 

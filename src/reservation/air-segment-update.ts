@@ -3,7 +3,7 @@
 // clasificación de sus fallos (no escrito, incierto) y el `IgnoreTransaction`. Ver sabre-wiki/wiki/
 // proyectos/sabre-client/decisiones/confirmar-cambio-de-horario.md, «Precisiones de diseño».
 import type { RequestOptions } from '../air/bargain-finder-max.js';
-import { SabreBusinessError, SabreGatewayError, SabreSessionError, SabreUncertainOutcomeError, type SabreUncertainOutcomeReason } from '../errors/index.js';
+import { SabreBusinessError, SabreError, SabreGatewayError, SabreSessionError, SabreUncertainOutcomeError, type SabreUncertainOutcomeReason } from '../errors/index.js';
 import type { SabreRawRequest } from '../http/raw-request.js';
 import { BUSY_CODES, isPreviousEntryActive, type SoapResponse } from '../http/soap-transport.js';
 import type { EventLogger } from '../logging/logger.js';
@@ -178,7 +178,9 @@ export class AirSegmentUpdate {
    * Un fallo del Update que no es una respuesta legible. No se escribió (sale tal cual): la sesión
    * inutilizable y el gateway ocupado (`USG_*_BUSY`), que rechazan antes de llegar al servicio, y
    * el abort antes de mandar. Un `stl:Error` es «no escrito» (`SABRE_ERROR`, con
-   * IgnoreTransaction), salvo `PREVIOUS ENTRY ACTIVE`. Lo demás pudo haber llegado a Sabre: incierto.
+   * IgnoreTransaction), salvo `PREVIOUS ENTRY ACTIVE`. Lo demás pudo haber llegado a Sabre:
+   * incierto, también un error que no es un `SabreError` con el Update ya mandado (p. ej. la
+   * conexión se corta al leer el cuerpo).
    */
   async #updateFailure(error: unknown, sent: boolean): Promise<unknown> {
     const make = (reason: SabreUncertainOutcomeReason, detail: string) => {
@@ -204,6 +206,7 @@ export class AirSegmentUpdate {
       }
       return make('UNPARSEABLE', `HTTP ${error.status} sin una respuesta reconocible`);
     }
+    if (sent && !(error instanceof SabreError)) return make('TRANSPORT', 'fallo sin una respuesta legible, con el Update ya mandado');
     return error;
   }
 

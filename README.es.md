@@ -756,9 +756,11 @@ const result = await legacy.withSession((session) =>
 - **`allowedStatuses` vale `['UN', 'HX']` por defecto** (`DEFAULT_REMOVABLE_STATUSES`): un `HK`
   nunca se borra con el default. Si pasas la lista, reemplaza el default (no se suma a él), y los
   estados se pasan a mayúsculas y sin repetidos; una lista vacía lanza `TypeError`.
-- **Sin probar (Q-140):** el ejemplo de Sabre de `op="D"` borra un `HK`; que borre igual un `UN` o
-  un `HX` es un supuesto hasta la primera llamada real. El chequeo de `Product@id` del paso 2
-  evita que una diferencia entre los dos ids borre otro segmento.
+- **Borrar un `UN` también borra su SSR `TKNE`:** Sabre quita del PNR los `TKNE` ligados al
+  segmento borrado. `changed` y `warnings` no lo dicen: solo comparan segmentos aéreos.
+- **Probado en producción con `UN`; con `HX`, sin probar (Q-140):** el ejemplo de Sabre de
+  `op="D"` borra un `HK`, y que borre igual un `HX` es un supuesto. El chequeo de `Product@id` del
+  paso 2 evita que una diferencia entre los dos ids borre otro segmento.
 - **Bajas parciales:** si Sabre responde `Errors` pero muestra que alguna baja se aplicó (un
   `UpdateResult` con `SUCCESS`, o un segmento pedido que falta en un `Reservation` que sí trae
   segmentos aéreos), lanza

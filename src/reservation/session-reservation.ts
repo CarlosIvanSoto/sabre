@@ -174,10 +174,12 @@ export class SessionReservation {
    *
    * - **`allowedStatuses` por defecto es `['UN', 'HX']`**: un `HK` nunca se borra con el
    *   default. Pasar la lista la reemplaza: para borrar un `HK` hay que incluirlo.
-   * - **Sin probar (Q-140):** el ejemplo oficial de `op="D"` borra un `HK`; que borre un `UN` o
-   *   un `HX` igual es un supuesto hasta la primera llamada real. Los ids de `segmentIds` son los
-   *   de STL (`segments[].id`), no el `itemId` de `booking.get`. El chequeo de `Product@id` del
-   *   paso 2 evita borrar otro segmento si los dos ids no coinciden.
+   * - **Borrar un `UN` también borra su SSR `TKNE`:** Sabre quita del PNR los `TKNE` ligados al
+   *   segmento borrado. `changed` y `warnings` no lo dicen: solo comparan segmentos aéreos.
+   * - **Probado en producción con `UN`; con `HX`, sin probar (Q-140):** el ejemplo oficial de
+   *   `op="D"` borra un `HK`, y que borre un `HX` igual es un supuesto. Los ids de `segmentIds`
+   *   son los de STL (`segments[].id`), no el `itemId` de `booking.get`. El chequeo de `Product@id`
+   *   del paso 2 evita borrar otro segmento si los dos ids no coinciden.
    * - **Baja parcial:** si Sabre responde `Errors` con evidencia de que alguna baja se aplicó (un
    *   `UpdateResult` `SUCCESS`, o un segmento pedido que ya no está en un `Reservation` con
    *   segmentos aéreos), lanza

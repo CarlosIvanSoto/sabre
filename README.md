@@ -754,9 +754,12 @@ const result = await legacy.withSession((session) =>
 - **`allowedStatuses` defaults to `['UN', 'HX']`** (`DEFAULT_REMOVABLE_STATUSES`): an `HK`
   segment is never deleted by default. Passing the list replaces the default (it is not added to
   it), and the statuses are uppercased and deduplicated; an empty list throws a `TypeError`.
-- **Untested (Q-140):** Sabre's example of `op="D"` deletes an `HK` segment; that it deletes `UN`
-  and `HX` the same way is an assumption until the first real call. The `Product@id` check of
-  step 2 keeps a mismatch between the two ids from deleting another segment.
+- **Deleting an `UN` segment also deletes its `TKNE` SSR:** Sabre removes from the PNR the `TKNE`
+  SSRs linked to the deleted segment. Neither `changed` nor `warnings` says so: they only compare
+  air segments.
+- **Proven in production with `UN`; untested with `HX` (Q-140):** Sabre's example of `op="D"`
+  deletes an `HK` segment, and that it deletes `HX` the same way is an assumption. The `Product@id`
+  check of step 2 keeps a mismatch between the two ids from deleting another segment.
 - **Partial deletes:** if Sabre answers `Errors` but shows that some delete went through (an
   `UpdateResult` with `SUCCESS`, or a requested segment missing from a `Reservation` that still
   lists air segments), it

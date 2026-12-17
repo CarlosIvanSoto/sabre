@@ -22,10 +22,11 @@ const STAGES = ['reserva-creada', 'emision-enviada', 'emision-incierta', 'emitid
 /** Con estos códigos Create Booking pudo terminar a medias: no prueban que no haya reserva. */
 const CREATE_UNCERTAIN = new Set(['INTERNAL_SERVER_TIMEOUT', 'DOWNLINE_SERVICE_ERROR', 'DOWNLINE_SERVICE_FAILURE', 'UNABLE_TO_END_TRANSACTION', 'SYSTEM_SLOW_DOWN']);
 /**
- * En CERT, BFM ofrece vuelos que Create Booking da por inexistentes en esa fecha. Es un rechazo, no
- * crea nada: se prueba la siguiente opción de BFM, hasta MAX_CREATE_ATTEMPTS Create en total.
+ * En CERT, BFM ofrece vuelos que Create Booking no puede vender: que no operan en esa fecha
+ * (CHECK_SCHEDULE) o que quedan en NN, sin confirmar (WRONG_STATUS_CODE). Son rechazos, no crean
+ * nada: se prueba la siguiente opción de BFM, hasta MAX_CREATE_ATTEMPTS Create en total.
  */
-const SCHEDULE_REJECTED = 'UNABLE_TO_BOOK_FLIGHTS_CHECK_SCHEDULE';
+const SCHEDULE_REJECTED = new Set(['UNABLE_TO_BOOK_FLIGHTS_CHECK_SCHEDULE', 'UNABLE_TO_BOOK_FLIGHTS_WRONG_STATUS_CODE']);
 export const MAX_CREATE_ATTEMPTS = 3;
 /** El gateway los rechaza antes de llegar al servicio (ADR-031). */
 const GATEWAY_REJECTED = new Set([400, 401, 403, 429]);
@@ -93,7 +94,7 @@ export function describePlan(plan) {
   return [
     `CERT, corrida «${plan.variant}»:`,
     `- crea 1 reserva ${plan.origin}-${plan.destination} a 30 días${plan.carrier === undefined ? '' : `, solo vuelos ${plan.carrier}`}, con ${plan.passengers} pasajero(s) sintético(s)`,
-    `- si Create dice que el vuelo no opera ese día, prueba la siguiente opción de BFM: hasta ${MAX_CREATE_ATTEMPTS} intentos de Create`,
+    `- si Create no puede vender el vuelo (no opera ese día o queda sin confirmar), prueba la siguiente opción de BFM: hasta ${MAX_CREATE_ATTEMPTS} intentos de Create`,
     `- emite ${plan.passengers} boleto(s) con sabre.tickets.fulfill, CASH, en un solo intento`,
     '- verifica con sabre.tickets.verify',
     ...VARIANTS[plan.variant].describe.map((line) => `- ${line}`),
@@ -284,7 +285,7 @@ export async function runTickets({ sabre, plan, createRequest, nextCreateRequest
       errors: codesOf(booking.errors),
     }));
     const { error } = created;
-    const retry = error !== undefined && error.code === SCHEDULE_REJECTED && createRejected(error) && nextCreateRequest !== undefined && tries < MAX_CREATE_ATTEMPTS;
+    const retry = error !== undefined && SCHEDULE_REJECTED.has(error.code) && createRejected(error) && nextCreateRequest !== undefined && tries < MAX_CREATE_ATTEMPTS;
     if (!retry) break;
     try {
       request = await nextCreateRequest();

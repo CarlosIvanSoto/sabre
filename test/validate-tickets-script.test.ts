@@ -446,12 +446,12 @@ describe('recorrido', () => {
   describe('vuelo que no opera ese día', () => {
     const SCHEDULE = 'UNABLE_TO_BOOK_FLIGHTS_CHECK_SCHEDULE';
     /** Create rechaza con SCHEDULE las primeras `times` veces; luego va al fake. */
-    const scheduleFails = (times: number) => {
+    const scheduleFails = (times: number, type = SCHEDULE) => {
       let failed = 0;
       return (inner: typeof fetch): typeof fetch => async (input, init) => {
         if (String(input).endsWith('createBooking') && failed < times) {
           failed += 1;
-          return Response.json({ errors: [{ category: 'BAD_REQUEST', type: SCHEDULE, description: 'The flight does not operate on the given departure date' }] });
+          return Response.json({ errors: [{ category: 'BAD_REQUEST', type, description: 'The flight does not operate on the given departure date' }] });
         }
         return inner(input, init);
       };
@@ -466,8 +466,9 @@ describe('recorrido', () => {
     };
     const creates = (t: ReturnType<typeof setup>) => t.exchanges.filter((e) => e.operation === 'createBooking');
 
-    it('prueba la siguiente opción de BFM y sigue con la que reserva', async () => {
-      const t = setup('cancel', {}, scheduleFails(2));
+    // WRONG_STATUS_CODE: en CERT, DL439 se vendió en NN (sin confirmar) y Create no devolvió reserva.
+    it.each([SCHEDULE, 'UNABLE_TO_BOOK_FLIGHTS_WRONG_STATUS_CODE'])('con %s prueba la siguiente opción de BFM y sigue con la que reserva', async (type) => {
+      const t = setup('cancel', {}, scheduleFails(2, type));
       const { asked, nextCreateRequest } = retries();
       await expect(t.run({ nextCreateRequest })).resolves.toEqual({ ok: true, clean: true });
       expect(asked).toEqual([2, 3]);

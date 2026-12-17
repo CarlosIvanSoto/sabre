@@ -20,8 +20,9 @@
 // SABRE_BOOKING_CARRIER (opcional, p. ej. DL) pide a BFM solo esa aerolínea (VendorPref) y se queda
 // con las opciones que ella vende en todos los vuelos.
 //
-// En CERT, BFM ofrece vuelos que Create da por inexistentes (UNABLE_TO_BOOK_FLIGHTS_CHECK_SCHEDULE).
-// Ese rechazo no crea nada: se revalida y reserva la siguiente opción, hasta 3 Create en total. Cada
+// En CERT, BFM ofrece vuelos que Create no puede vender: no operan ese día
+// (UNABLE_TO_BOOK_FLIGHTS_CHECK_SCHEDULE) o quedan en NN (UNABLE_TO_BOOK_FLIGHTS_WRONG_STATUS_CODE).
+// Esos rechazos no crean nada: se revalida y reserva la siguiente opción, hasta 3 Create en total. Cada
 // intento queda como paso (create, create-2, create-3) y en la fixture. Otro error de Create no se
 // reintenta.
 // Los requisitos de emisión en CERT están en wiki/concepts/emision-de-boletos.md, S8.

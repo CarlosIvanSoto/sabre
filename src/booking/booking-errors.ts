@@ -25,8 +25,8 @@ export function isWarning(item: BookingResponseError): boolean {
   return typeof item.category === 'string' && item.category.toUpperCase() === WARNING;
 }
 
-export function toWarning(service: string, item: BookingResponseError): SabreWarning {
-  return new SabreWarning(messageOf(service, item), { service, code: codeOf(item), raw: item });
+export function toWarning(service: string, item: BookingResponseError, description = item.description): SabreWarning {
+  return new SabreWarning(messageOf(service, item, description), { service, code: codeOf(item), raw: item });
 }
 
 export interface BusinessErrorAttachments {
@@ -55,9 +55,9 @@ export function codeOf(item: BookingResponseError): string {
 }
 
 /** Sin `fieldValue`, que puede traer datos del pasajero; queda en `raw`. */
-function messageOf(service: string, item: BookingResponseError): string {
+function messageOf(service: string, item: BookingResponseError, text = item.description): string {
   const where = typeof item.fieldPath === 'string' && item.fieldPath !== '' ? ` en ${item.fieldPath}` : '';
-  const description = typeof item.description === 'string' && item.description !== '' ? `: ${item.description}` : '';
+  const description = typeof text === 'string' && text !== '' ? `: ${text}` : '';
   return `${service}: ${String(item.category)} ${codeOf(item)}${where}${description}`;
 }
 

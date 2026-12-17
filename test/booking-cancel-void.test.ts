@@ -52,6 +52,14 @@ describe('booking.cancel con VOID (CERT, 2026-11-13)', () => {
 });
 
 describe('booking.cancel con VOID: incierto (ADR-031)', () => {
+  it('el volcado Java tampoco llega al mensaje del error ni al de sus warnings (#273)', async () => {
+    const description = 'SystemSpecificResults@4d5e6f[messages={MessageCondition@1a2b3c[value=CTP EDITS IN PROGRESS,code=WARN.A]}]';
+    const thrown = (await rejection(cancel(router([json(200, { errors: [{ ...pending, description }] })]), voidAll))) as SabreUncertainOutcomeError;
+
+    expect(thrown.message).toContain('END_TRANSACTION_PROBLEM: CTP EDITS IN PROGRESS (WARN.A))');
+    expect(thrown.warnings.map((warning) => warning.message)).toEqual(['cancelBooking: WARNING END_TRANSACTION_PROBLEM: CTP EDITS IN PROGRESS (WARN.A)']);
+  });
+
   it('END_TRANSACTION_PROBLEM con VOID lanza incierto, con los boletos anulados que vinieron', async () => {
     const thrown = (await rejection(cancel(router([json(200, { voidedTickets: ['0060000000001'], errors: [pending] })]), voidAll))) as SabreUncertainOutcomeError;
 

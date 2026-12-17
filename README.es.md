@@ -261,7 +261,9 @@ Sabre crea la reserva con avisos o errores no fatales, la llamada no lanza: revi
 `sabre.booking.get` lee una reserva por `confirmationId`. A diferencia de Create Booking, la
 respuesta trae los campos de la reserva en el primer nivel (`bookingId`, `flights`,
 `travelers`, …), tal como la define Sabre. Usa `returnOnly` para pedir solo las secciones que
-necesitas; además, la llamada es más rápida:
+necesitas; además, la llamada es más rápida. El resultado trae también `respondedAt`, el
+`timestamp` de Sabre en ISO 8601 (UTC salvo que Sabre mande una zona explícita), cuando Sabre lo
+manda en un formato reconocido:
 
 ```ts
 const pnr = await sabre.booking.get({
@@ -892,7 +894,8 @@ type QueueStep =
   se colocó el PNR en la cola, la fecha por la que filtra `QD`.
 - **Filtros de `count`**: `queue` cuenta una sola cola, y `range: { start, end }`, un rango de
   colas numéricas; no se combinan. Con `range`, Sabre devuelve cada cola del rango, **también las
-  vacías**, con `count: 0` (sin filtros las omite). `selection` admite hasta 8 filtros, como
+  vacías**, con `count: 0` (sin filtros las omite), y `totals` (`{ messages, specials, pnrs }`)
+  son los del rango, no los de todo el PCC. `selection` admite hasta 8 filtros, como
   `access`, y cuenta solo los PNR que cumplen: el host acepta cualquier código (`QD`, `AK`, `AL`,
   `PI`, `AC`… y combinaciones), y con el mismo `QD` la cuenta coincide con `list`. Necesita
   `queue`: sin cola, Sabre responde `QUEUE SELECTED NOT VALID OR CLOSED`, y con un rango,

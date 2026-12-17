@@ -334,7 +334,7 @@ export function createBookingHandler(
         const locator = String(request.confirmationId ?? '');
         record('getBooking', locator);
         const booking = bookings.get(locator);
-        return booking === undefined ? notFound() : json(200, bookingJson(locator, booking));
+        return booking === undefined ? notFound() : json(200, { timestamp: now().toISOString().slice(0, 19), ...bookingJson(locator, booking) });
       }
       case 'cancelBooking':
         return cancel(request);

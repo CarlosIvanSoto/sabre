@@ -266,3 +266,44 @@ describe('classifyCancelBooking', () => {
     expect(error).toMatchObject({ retryable: false, raw: '<html>' });
   });
 });
+
+describe('volcado Java en END_TRANSACTION_PROBLEM (#273)', () => {
+  const warningFor = async (description: string, type = 'END_TRANSACTION_PROBLEM') => {
+    const item = { category: 'WARNING', type, description };
+    const sabre = new Sabre(config({ fetch: router([json(200, { errors: [item] })]) }));
+    const [warning] = (await sabre.booking.cancel({ confirmationId: 'KFZHAA', cancelAll: true })).warnings;
+    expect(warning).toMatchObject({ code: type, raw: item });
+    return warning!.message;
+  };
+  const condition = (value: string, code: string) => `MessageCondition@1a2b3c[value=${value},code=${code}]`;
+  const dump = (...conditions: string[]) => `SystemSpecificResults@4d5e6f[messages={${conditions.join(',')}}]`;
+  const head = 'cancelBooking: WARNING END_TRANSACTION_PROBLEM: ';
+
+  it('cambia el volcado por value (code)', async () => {
+    const description = dump(condition('UNABLE TO VERIFY MCT FOR SEG 01 AT XXX', 'WARN.SWS.HOST.ERROR_IN_RESPONSE'));
+
+    expect(await warningFor(description)).toBe(`${head}UNABLE TO VERIFY MCT FOR SEG 01 AT XXX (WARN.SWS.HOST.ERROR_IN_RESPONSE)`);
+  });
+
+  it('con varios mensajes los junta y conserva el texto de alrededor', async () => {
+    const conditions = [condition('FIRST, WITH COMMA', 'WARN.A'), condition('CTP EDITS IN PROGRESS….PLEASE WAIT', 'WARN.B')];
+
+    expect(await warningFor(`Pending: ${dump(...conditions)} End.`)).toBe(
+      `${head}Pending: FIRST, WITH COMMA (WARN.A); CTP EDITS IN PROGRESS….PLEASE WAIT (WARN.B) End.`,
+    );
+  });
+
+  it.each([
+    'Confirmation is pending. Redisplay the booking',
+    'SystemSpecificResults@4d5e6f[hostCommand=<null>]',
+    'SystemSpecificResults@4d5e6f[messages={MessageCondition@1a2b3c[code=WARN.A]}]',
+  ])('si no reconoce el volcado, conserva el texto: %s', async (description) => {
+    expect(await warningFor(description)).toBe(`${head}${description}`);
+  });
+
+  it('solo toca END_TRANSACTION_PROBLEM', async () => {
+    const description = dump(condition('TEXT', 'WARN.A'));
+
+    expect(await warningFor(description, 'UNABLE_TO_CANCEL')).toBe(`cancelBooking: WARNING UNABLE_TO_CANCEL: ${description}`);
+  });
+});

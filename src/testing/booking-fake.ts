@@ -330,8 +330,11 @@ export function createBookingHandler(
             return new Response('<html>sabre-client/testing: cuerpo ilegible forzado</html>', { status: 200 });
           case 'INTERNAL_SERVER_TIMEOUT':
             return json(200, { request: echo, errors: [appError('INTERNAL_SERVER_TIMEOUT', 'The service exceeded its processing time and the request timed out.')] });
-          case 'DOWNLINE_SERVICE_ERROR':
-            return json(200, { request: echo, errors: [appError('DOWNLINE_SERVICE_ERROR', 'sabre-client/testing: error del servicio downline forzado')] });
+          case 'DOWNLINE_SERVICE_ERROR': {
+            // Con `ALLOW_PARTIAL_CANCEL`, Sabre manda como aviso los fallos de los servicios downline.
+            const category = partial ? 'WARNING' : 'APPLICATION_ERROR';
+            return json(200, { request: echo, errors: [appError('DOWNLINE_SERVICE_ERROR', 'sabre-client/testing: error del servicio downline forzado', category)] });
+          }
           case 'END_TRANSACTION_PROBLEM':
             return json(200, { request: echo, voidedTickets, errors: [appError('END_TRANSACTION_PROBLEM', 'Confirmation is pending. Redisplay the booking', 'WARNING')] });
         }

@@ -412,13 +412,17 @@ result.voidedTickets; // ['0060000000001']
     pudieron quedar anulados), un `200` vacío y uno solo con avisos.
 - Sin `voidedTickets`, un `200` es un rechazo (`SabreBusinessError`, no se anuló nada) solo si Sabre
   dice que no hizo nada (`NO_ITEMS_CANCELLED`, `NO_TICKETS_VOIDED`) o si todos los errores son de
-  categoría `BAD_REQUEST` o `RESOURCE_NOT_FOUND`. `SYSTEM_SLOW_DOWN` es incierto **siempre**,
-  también con `NO_ITEMS_CANCELLED`: Sabre dice que la operación pudo completarse en parte.
+  categoría `BAD_REQUEST` o `RESOURCE_NOT_FOUND`. Los avisos también cuentan, porque Sabre informa
+  así algunos fallos: junto a un error de validación, cualquier aviso menos `CLOSE_SESSION_WARNING`
+  lo hace incierto. También algo ilegible en `errors` o en `voidedTickets`. `SYSTEM_SLOW_DOWN` es
+  incierto **siempre**, también con `NO_ITEMS_CANCELLED`: Sabre dice que la operación pudo
+  completarse en parte.
 - Si falla la petición del token y el void nunca se mandó, sale el error original (por ejemplo,
   `SabreGatewayError`), no un incierto. Lo mismo vale para `tickets.fulfill`.
-- **Con `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, revisa `warnings` aunque no lance.**
-  `voidedTickets` junto con un aviso `UNABLE_TO_VOID_TICKET` se devuelve como éxito, y puede haber
-  boletos todavía vigentes: `voidedTickets` solo trae los anulados.
+- **Revisa `warnings` aunque no lance.** `voidedTickets` junto con un aviso se devuelve como éxito,
+  y puede haber boletos todavía vigentes: `voidedTickets` solo trae los anulados. Busca
+  `UNABLE_TO_VOID_TICKET`, con `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, y
+  `DOWNLINE_SERVICE_ERROR`, con cualquier política.
 - **`SabreUncertainOutcomeError` solo sale con `flightTicketOperation: 'VOID'`.** Un cancel sin
   `VOID` sigue como antes: `END_TRANSACTION_PROBLEM` llega como `SabreWarning` en `warnings`, un
   `5xx` o un fallo de red lanzan `SabreGatewayError`, y un abort lanza el `AbortError` tal cual,

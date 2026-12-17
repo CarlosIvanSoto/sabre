@@ -5,6 +5,7 @@ import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';
 import {
   type BookingResponseError,
+  hasUnreadableVoid,
   isNothingDone,
   isObject,
   isWarning,
@@ -197,8 +198,9 @@ export async function cancelBooking(
  * - Un error, o `SYSTEM_SLOW_DOWN` en cualquier categoría, junto con `voidedTickets`: incierto
  *   `PARTIALLY_APPLIED`, con los anulados en `tickets` y el `SabreBusinessError` en `cause`.
  * - Sin `voidedTickets`, decide `voidFailureOutcome`: `SabreBusinessError` solo si Sabre dice que no
- *   hizo nada o si el error es de validación. Lo demás es incierto, con ese error en `cause` si lo
- *   hay: `DOWNLINE_SERVICE_ERROR` con su `reason`, y el resto, `UNPARSEABLE`. Aquí entran
+ *   hizo nada o si todo lo que trae es de validación, y nunca si trae algo ilegible. Lo demás es
+ *   incierto, con ese error en `cause` si lo hay: `DOWNLINE_SERVICE_ERROR` con su `reason`, y el
+ *   resto, `UNPARSEABLE`. Aquí entran
  *   `UNABLE_TO_VOID_TICKET` (por localizador no se sabe cuántos boletos había), `SYSTEM_SLOW_DOWN`,
  *   un 2xx que no es un objeto y uno sin errores, aunque traiga avisos.
  */
@@ -217,9 +219,10 @@ function classifyVoid(body: unknown, confirmationId: string): SabreError | undef
       ...(cause === undefined ? {} : { cause }),
     });
   if (!isObject(body)) return voidUncertain('UNPARSEABLE', 'respuesta 2xx sin un objeto JSON');
-  // Estos dos cuentan como error aunque lleguen como aviso, igual que `NO_ITEMS_CANCELLED`.
-  const decisive = items.find((item) => isNothingDone(item) || item.type === SYSTEM_SLOW_DOWN);
-  const failure = classifyCancelBooking(body) ?? (decisive === undefined ? undefined : errorOf(decisive));
+  // Estos cuentan como error aunque lleguen como aviso. `SYSTEM_SLOW_DOWN` es el principal: con él,
+  // un `NO_ITEMS_CANCELLED` no prueba que no se anuló nada, y su código engañaría a quien lo lea.
+  const decisive = items.find((item) => item.type === SYSTEM_SLOW_DOWN) ?? items.find(isNothingDone);
+  const failure = decisive === undefined ? classifyCancelBooking(body) : failureLedBy(decisive, items);
   const pending = items.find((item) => item.type === END_TRANSACTION_PROBLEM);
   if (pending !== undefined) {
     return voidUncertain('END_TRANSACTION_PROBLEM', readableDescription(pending.description) ?? 'Confirmation is pending', failure);
@@ -230,11 +233,21 @@ function classifyVoid(body: unknown, confirmationId: string): SabreError | undef
     if (failure === undefined) return undefined;
     return voidUncertain('PARTIALLY_APPLIED', `${voided.length} boleto(s) ya anulado(s), y un error`, failure);
   }
-  const outcome = voidFailureOutcome(items);
+  const outcome = voidFailureOutcome(items, { unreadable: hasUnreadableVoid(body) });
   if (outcome === 'rejected' && failure !== undefined) return failure;
   const codes = items.map((item) => item.type).filter(nonEmpty);
-  const detail = `respuesta 2xx sin voidedTickets${codes.length === 0 ? ' ni un error reconocible' : `, con ${codes.join(', ')}`}`;
+  const detail = `respuesta 2xx sin voidedTickets legibles${codes.length === 0 ? ' ni un error reconocible' : `, con ${codes.join(', ')}`}`;
   return voidUncertain(outcome === 'rejected' ? 'UNPARSEABLE' : outcome, detail, failure);
+}
+
+/** El `SabreBusinessError` de `lead`, con los demás errores en `errors` y los avisos en `warnings`. */
+function failureLedBy(lead: BookingResponseError, items: readonly BookingResponseError[]): SabreError {
+  const others = items.filter((item) => item !== lead);
+  const isFailure = (item: BookingResponseError) => !isWarning(item) || isNothingDone(item);
+  return toBusinessError(CANCEL_BOOKING_SERVICE, lead, {
+    warnings: others.filter((item) => !isFailure(item)).map(warningOf),
+    errors: others.filter(isFailure).map(errorOf),
+  });
 }
 
 function voidedOf(body: RawCancelBookingResponse): string[] {

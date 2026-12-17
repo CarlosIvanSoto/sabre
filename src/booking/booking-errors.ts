@@ -11,6 +11,8 @@ const UNABLE_TO_VOID_TICKET = 'UNABLE_TO_VOID_TICKET';
 const NOTHING_DONE = new Set(['NO_ITEMS_CANCELLED', 'NO_TICKETS_VOIDED']);
 /** Las únicas categorías de validación que nombra la regla. El catálogo trae otras: van como incierto. */
 const VALIDATION = new Set(['BAD_REQUEST', 'RESOURCE_NOT_FOUND']);
+/** Avisos que no hablan del void. Cualquier otro puede ser un fallo: Sabre los manda como `WARNING`. */
+const HARMLESS_WARNINGS = new Set(['CLOSE_SESSION_WARNING']);
 
 /** Elemento de `errors[]` tal cual lo manda Sabre (`Error` del spec; los avisos comparten forma). */
 export interface BookingResponseError {
@@ -83,12 +85,26 @@ export function isNothingDone(item: BookingResponseError): boolean {
 }
 
 /**
+ * Si un void trae algo que no se entiende: un elemento de `errors` que no es un objeto o no tiene
+ * `type` ni `category`, o un `voidedTickets` que no es una lista de números. `responseErrors` y la
+ * lectura de los anulados lo descartan, así que hay que mirarlo aparte, sobre la respuesta cruda.
+ * @internal
+ */
+export function hasUnreadableVoid({ errors, voidedTickets }: { errors?: unknown; voidedTickets?: unknown }): boolean {
+  if (Array.isArray(errors) && !errors.every((item) => isObject(item) && (nonEmpty(item.type) || nonEmpty(item.category)))) return true;
+  return voidedTickets != null && !(Array.isArray(voidedTickets) && voidedTickets.every(nonEmpty));
+}
+
+/**
  * Qué significa un 200 **sin `voidedTickets`** de un void (ADR-031, «Qué cuenta como rechazo en el
  * void», Q-155). Vale para Cancel Booking con `VOID` y para Void Flight Tickets. Es `'rejected'`
- * (`SabreBusinessError`) solo si no trae `SYSTEM_SLOW_DOWN` y además:
+ * (`SabreBusinessError`) solo si no trae `SYSTEM_SLOW_DOWN` ni nada ilegible (`unreadable`, de
+ * `hasUnreadableVoid`) y además:
  *
  * 1. Sabre dice que no hizo nada (`isNothingDone`), o
- * 2. todos los errores son de validación (`BAD_REQUEST` o `RESOURCE_NOT_FOUND`), o
+ * 2. todos los errores son de validación (`BAD_REQUEST` o `RESOURCE_NOT_FOUND`). Los avisos también
+ *    cuentan, y no son de validación: con `ALLOW_PARTIAL_CANCEL` los fallos llegan así. Solo se
+ *    descartan los de `HARMLESS_WARNINGS`. O bien
  * 3. es `UNABLE_TO_VOID_TICKET` y se pidió un solo boleto por número (`singleTicket`). Cuenta
  *    también como aviso, que es como llega con `ALLOW_PARTIAL_CANCEL`.
  *
@@ -98,13 +114,13 @@ export function isNothingDone(item: BookingResponseError): boolean {
  */
 export function voidFailureOutcome(
   items: readonly BookingResponseError[],
-  { singleTicket = false }: { singleTicket?: boolean } = {},
+  { singleTicket = false, unreadable = false }: { singleTicket?: boolean; unreadable?: boolean } = {},
 ): 'rejected' | 'DOWNLINE_SERVICE_ERROR' | 'UNPARSEABLE' {
   if (items.some((item) => item.type === SYSTEM_SLOW_DOWN)) return 'UNPARSEABLE';
-  if (items.some(isNothingDone)) return 'rejected';
-  const failures = items.filter((item) => !isWarning(item) || item.type === UNABLE_TO_VOID_TICKET);
+  if (!unreadable && items.some(isNothingDone)) return 'rejected';
+  const failures = items.filter((item) => !(isWarning(item) && HARMLESS_WARNINGS.has(item.type)));
   const rejects = (item: BookingResponseError) =>
     item.type === UNABLE_TO_VOID_TICKET ? singleTicket : typeof item.category === 'string' && VALIDATION.has(item.category.toUpperCase());
-  if (failures.length > 0 && failures.every(rejects)) return 'rejected';
+  if (!unreadable && failures.length > 0 && failures.every(rejects)) return 'rejected';
   return items.some((item) => item.type === DOWNLINE_SERVICE_ERROR) ? 'DOWNLINE_SERVICE_ERROR' : 'UNPARSEABLE';
 }

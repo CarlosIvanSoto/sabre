@@ -213,14 +213,46 @@ describe('booking.cancel con VOID: incierto (ADR-031)', () => {
     ['SYSTEM_SLOW_DOWN', [slowDown], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
     ['SYSTEM_SLOW_DOWN sin «partially completed»', [{ ...slowDown, description: 'Operation aborted due to system slow down.' }], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
     ['SYSTEM_SLOW_DOWN como aviso', [{ ...slowDown, category: 'WARNING' }], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
-    ['SYSTEM_SLOW_DOWN con NO_ITEMS_CANCELLED', [nothingCancelled, slowDown], 'UNPARSEABLE', 'NO_ITEMS_CANCELLED'],
-    ['SYSTEM_SLOW_DOWN con uno de validación', [error('BAD_REQUEST', 'CANCEL_DATA_MISSING'), slowDown], 'UNPARSEABLE', 'CANCEL_DATA_MISSING'],
+    ['SYSTEM_SLOW_DOWN con NO_ITEMS_CANCELLED', [nothingCancelled, slowDown], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
+    ['SYSTEM_SLOW_DOWN con uno de validación', [error('BAD_REQUEST', 'CANCEL_DATA_MISSING'), slowDown], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
+    ['BAD_REQUEST con un aviso DOWNLINE_SERVICE_ERROR', [error('BAD_REQUEST', 'CANCEL_DATA_MISSING'), error('WARNING', 'DOWNLINE_SERVICE_ERROR')], 'DOWNLINE_SERVICE_ERROR', 'CANCEL_DATA_MISSING'],
+    ['TICKET_NOT_FOUND con un aviso UNABLE_TO_CANCEL', [error('RESOURCE_NOT_FOUND', 'TICKET_NOT_FOUND'), error('WARNING', 'UNABLE_TO_CANCEL')], 'UNPARSEABLE', 'TICKET_NOT_FOUND'],
+    ['TICKET_NOT_FOUND con un aviso INTERNAL_PROCESSING_TIMEOUT', [error('RESOURCE_NOT_FOUND', 'TICKET_NOT_FOUND'), error('WARNING', 'INTERNAL_PROCESSING_TIMEOUT')], 'UNPARSEABLE', 'TICKET_NOT_FOUND'],
+    ['uno de validación con un elemento que no es un objeto', [error('BAD_REQUEST', 'CANCEL_DATA_MISSING'), 'texto'], 'UNPARSEABLE', 'CANCEL_DATA_MISSING'],
+    ['NO_ITEMS_CANCELLED con un elemento que no es un objeto', [nothingCancelled, null], 'UNPARSEABLE', 'NO_ITEMS_CANCELLED'],
+    ['NO_ITEMS_CANCELLED con un elemento sin type ni category', [nothingCancelled, {}], 'UNPARSEABLE', 'NO_ITEMS_CANCELLED'],
   ])('sin voidedTickets, %s es incierto, con el SabreBusinessError en cause (#298, Q-155)', async (_, errors, reason, code) => {
     const thrown = (await rejection(cancel(router([json(200, { errors })]), voidAll))) as SabreUncertainOutcomeError;
     expect(thrown).toBeInstanceOf(SabreUncertainOutcomeError);
     expect(thrown).toMatchObject({ reason, operation: 'booking.cancel', confirmationId: 'ABCDEF', tickets: [] });
     expect(thrown.cause).toBeInstanceOf(SabreBusinessError);
     expect(thrown.cause).toMatchObject({ code });
+  });
+
+  it('con SYSTEM_SLOW_DOWN, los demás errores y avisos siguen en el cause (#298)', async () => {
+    const errors = [nothingCancelled, error('WARNING', 'CLOSE_SESSION_WARNING'), unableToVoid, slowDown];
+    const thrown = (await rejection(cancel(router([json(200, { errors })]), voidAll))) as SabreUncertainOutcomeError;
+    expect(thrown.cause).toMatchObject({
+      code: 'SYSTEM_SLOW_DOWN',
+      errors: [{ code: 'NO_ITEMS_CANCELLED' }, { code: 'UNABLE_TO_VOID_TICKET' }],
+      warnings: [{ code: 'CLOSE_SESSION_WARNING' }],
+    });
+  });
+
+  it.each([
+    ['una lista de objetos', [{ number: '0060000000001' }]],
+    ['un texto', '0060000000001'],
+    ['un objeto', { number: '0060000000001' }],
+  ])('voidedTickets con otra forma (%s) nunca es un rechazo (#298)', async (_, voidedTickets) => {
+    for (const item of [error('BAD_REQUEST', 'CANCEL_DATA_MISSING'), nothingCancelled]) {
+      const thrown = (await rejection(cancel(router([json(200, { voidedTickets, errors: [item] })]), voidAll))) as SabreUncertainOutcomeError;
+      expect(thrown).toMatchObject({ name: 'SabreUncertainOutcomeError', reason: 'UNPARSEABLE', cause: { name: 'SabreBusinessError', code: item.type } });
+    }
+  });
+
+  it.each([[[]], [null]])('voidedTickets vacío (%j) no impide el rechazo (#298)', async (voidedTickets) => {
+    const thrown = await rejection(cancel(router([json(200, { voidedTickets, errors: [nothingCancelled] })]), voidAll));
+    expect(thrown).toBeInstanceOf(SabreBusinessError);
   });
 
   it.each(['APPLICATION_ERROR', 'WARNING'])('SYSTEM_SLOW_DOWN (%s) con voidedTickets da PARTIALLY_APPLIED, nunca éxito (#298, Q-155)', async (category) => {

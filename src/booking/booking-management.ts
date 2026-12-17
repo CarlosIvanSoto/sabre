@@ -65,9 +65,11 @@ export class BookingManagement {
    * `voidedTickets` que no sea un rechazo (`DOWNLINE_SERVICE_ERROR` o `UNPARSEABLE`) lanzan
    * `SabreUncertainOutcomeError`: no se sabe si se anuló, o si se anuló todo.
    * Sin `voidedTickets`, es un rechazo (`SabreBusinessError`) solo si Sabre dice que no hizo nada
-   * (`NO_ITEMS_CANCELLED`, `NO_TICKETS_VOIDED`) o si la categoría es `BAD_REQUEST` o
-   * `RESOURCE_NOT_FOUND`. `SYSTEM_SLOW_DOWN` es incierto siempre, y `UNABLE_TO_VOID_TICKET` solo,
-   * también. Si falla el token y el void nunca se mandó, sale el error original.
+   * (`NO_ITEMS_CANCELLED`, `NO_TICKETS_VOIDED`) o si todo lo que trae, avisos incluidos (menos
+   * `CLOSE_SESSION_WARNING`), es de categoría `BAD_REQUEST` o `RESOURCE_NOT_FOUND`; nunca si hay
+   * algo ilegible en `errors` o en `voidedTickets`. `SYSTEM_SLOW_DOWN` es incierto siempre,
+   * y `UNABLE_TO_VOID_TICKET` solo, también. Si falla el token y el void nunca se mandó, sale el
+   * error original.
    * Verifica con `get` antes de reintentar: en `flightTickets`, un boleto anulado tiene
    * `ticketStatusCode: 'TV'`. No sirve `sabre.tickets.verify`, que responde si se emitió.
    *

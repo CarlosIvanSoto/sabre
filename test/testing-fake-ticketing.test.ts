@@ -174,6 +174,13 @@ describe('booking.cancel con VOID: desenlaces forzados', () => {
     await expect(sabre.tickets.verify({ confirmationId: 'ABCDEF' })).resolves.toMatchObject({ status: 'notFound' });
   });
 
+  it('DOWNLINE_SERVICE_ERROR llega como aviso con ALLOW_PARTIAL_CANCEL (#298)', async () => {
+    const { sabre } = client({ bookings: { ABCDEF: { tickets: [{ number: '0010000000001' }] } }, ticketing: { void: [{ uncertain: 'DOWNLINE_SERVICE_ERROR' }] } });
+    const thrown = await rejection(sabre.booking.cancel({ ...voidAll('ABCDEF'), errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL' }));
+
+    expect(thrown).toMatchObject({ name: 'SabreUncertainOutcomeError', reason: 'DOWNLINE_SERVICE_ERROR', warnings: [{ code: 'DOWNLINE_SERVICE_ERROR' }] });
+  });
+
   it('voided: false deja el boleto vigente', async () => {
     const { sabre } = client({ bookings: { ABCDEF: { tickets: [{ number: '0010000000001' }] } }, ticketing: { void: [{ uncertain: 'GATEWAY_5XX', voided: false }] } });
     await rejection(sabre.booking.cancel(voidAll('ABCDEF')));

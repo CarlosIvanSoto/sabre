@@ -412,13 +412,17 @@ result.voidedTickets; // ['0060000000001']
     the booking may be voided), an empty `200` and one with only warnings.
 - Without `voidedTickets`, a `200` is a rejection (`SabreBusinessError`, nothing was voided) only
   if Sabre says it did nothing (`NO_ITEMS_CANCELLED`, `NO_TICKETS_VOIDED`) or if every error has
-  category `BAD_REQUEST` or `RESOURCE_NOT_FOUND`. `SYSTEM_SLOW_DOWN` is **always** uncertain, even
-  with `NO_ITEMS_CANCELLED`: Sabre says the operation may be partially completed.
+  category `BAD_REQUEST` or `RESOURCE_NOT_FOUND`. Warnings count too, because Sabre also reports
+  failures that way: next to a validation error, any warning but `CLOSE_SESSION_WARNING` makes it
+  uncertain. So does anything unreadable in `errors` or `voidedTickets`. `SYSTEM_SLOW_DOWN` is
+  **always** uncertain, even with `NO_ITEMS_CANCELLED`: Sabre says the operation may be partially
+  completed.
 - If the token request fails and the void was never sent, the original error is thrown
   (`SabreGatewayError`, for example), not an uncertain one. The same goes for `tickets.fulfill`.
-- **With `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, check `warnings` even if it does not
-  throw.** `voidedTickets` together with an `UNABLE_TO_VOID_TICKET` warning is returned as a
-  success, and some tickets may still be live: `voidedTickets` lists only the voided ones.
+- **Check `warnings` even if it does not throw.** `voidedTickets` together with a warning is
+  returned as a success, and some tickets may still be live: `voidedTickets` lists only the voided
+  ones. Look for `UNABLE_TO_VOID_TICKET`, with `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, and
+  `DOWNLINE_SERVICE_ERROR`, with any policy.
 - **`SabreUncertainOutcomeError` only comes with `flightTicketOperation: 'VOID'`.** A cancel without
   `VOID` behaves as before: `END_TRANSACTION_PROBLEM` arrives as a `SabreWarning` in `warnings`, a
   `5xx` or a network failure throws `SabreGatewayError`, and an abort throws the `AbortError` as

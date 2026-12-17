@@ -71,11 +71,19 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     `SabreUncertainOutcomeError` too.**
   - `SYSTEM_SLOW_DOWN`, always, even with `NO_ITEMS_CANCELLED` or as a warning: Sabre says the
     operation may be partially completed. `reason: 'UNPARSEABLE'`, or `'PARTIALLY_APPLIED'` with
-    `voidedTickets`.
+    `voidedTickets`, and it is the main error in `cause`. **Before, as a warning, it was returned
+    as a success**; as an error, it threw `SabreBusinessError`.
+  - `NO_TICKETS_VOIDED` as a warning, without `voidedTickets`: `SabreBusinessError`, because
+    nothing was voided. **Before, it was returned as a success.** With `voidedTickets`, which was
+    also a success, it is now `'PARTIALLY_APPLIED'`.
 
   Without `voidedTickets`, it is a rejection (`SabreBusinessError`) only if Sabre says it did
   nothing (`NO_ITEMS_CANCELLED`, as with `VOID` on a booking without tickets, or
   `NO_TICKETS_VOIDED`) or if every error has category `BAD_REQUEST` or `RESOURCE_NOT_FOUND`.
+  Warnings count too, except `CLOSE_SESSION_WARNING`: a validation error next to a
+  `DOWNLINE_SERVICE_ERROR` warning is uncertain. Anything unreadable in `errors` or in
+  `voidedTickets` is never a rejection. Before, a validation error in those cases threw
+  `SabreBusinessError`.
 - **Behavior change** in `tickets.fulfill` and `booking.cancel` with `VOID`: if the token request
   fails with a `5xx` or a network error and the issuance or the void was never sent, the original
   error is thrown (`SabreGatewayError`). Before, it came out as `SabreUncertainOutcomeError`
@@ -102,7 +110,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Apart from that abort with a foreign `401`, reads and `booking.cancel` without `VOID` do not
 change. Neither do the `SabreError`s that mean a rejection (`400`, `401`, `403`, `429`, business
 errors), except the `SabreBusinessError`s of a void listed above, which are now in the `cause` of
-an uncertain error: all but those that say nothing was done and the validation ones.
+an uncertain error. A void still throws `SabreBusinessError` when Sabre says nothing was done or
+every error is a validation one, unless it comes with `voidedTickets`, `SYSTEM_SLOW_DOWN`,
+`END_TRANSACTION_PROBLEM`, `INTERNAL_SERVER_TIMEOUT` or something unreadable.
 
 ### Documentation
 

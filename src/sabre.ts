@@ -13,7 +13,7 @@ export class Sabre {
   readonly air: Air;
   /** Booking Management: creación de reservas. */
   readonly booking: BookingManagement;
-  /** Emisión de boletos (Fulfill Flight Tickets) y su verificación. Mueve dinero: ver ADR-031. */
+  /** Emisión de boletos (Fulfill Flight Tickets), su verificación y su void (Void Flight Tickets). Mueve dinero: ver ADR-031. */
   readonly tickets: TicketsManagement;
 
   constructor(config: SabreConfig) {

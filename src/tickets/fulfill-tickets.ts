@@ -283,7 +283,7 @@ export async function fulfillTickets(
  * El resto sale tal cual: los demás `SabreError`, y **todo** error si el request nunca se mandó,
  * también un 5xx o un fallo de red al pedir el token (Q-156). Si ya se había mandado, un 401 del
  * servicio seguido de un 5xx o un fallo de red al renovar el token sigue siendo incierto.
- * @internal Lo usa también el void de `booking.cancel`.
+ * @internal Lo usan también `tickets.void` y el void de `booking.cancel`.
  */
 export function uncertainInFlight(
   error: unknown,
@@ -292,6 +292,7 @@ export function uncertainInFlight(
   operation: string,
   service: string,
   signal?: AbortSignal,
+  requestedTickets?: readonly string[],
 ): unknown {
   const verify = operation === FULFILL_TICKETS_OPERATION ? 'tickets.verify' : VERIFY_VOID;
   const make = (reason: SabreUncertainOutcomeReason, detail: string) =>
@@ -300,6 +301,7 @@ export function uncertainInFlight(
       confirmationId,
       reason,
       cause: error,
+      ...(requestedTickets === undefined ? {} : { requestedTickets }),
     });
   const aborted = () => make('ABORTED', 'abort con el request ya mandado');
   if (!sent) return error;

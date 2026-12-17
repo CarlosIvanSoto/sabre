@@ -176,8 +176,10 @@ export type SabreUncertainOutcomeReason =
    * está en un `Reservation` que trae segmentos aéreos. Sin `IgnoreTransaction`: lo commiteado no
    * se deshace.
    *
-   * También un `booking.cancel` con `VOID` que llegó con un error y con `voidedTickets` a la vez:
-   * los anulados van en `tickets` y el error de Sabre en `cause`.
+   * También un void que anuló solo una parte, con los anulados en `tickets`: en `booking.cancel` con
+   * `VOID` y en `tickets.void`, un error junto con `voidedTickets` (va en `cause`); en
+   * `tickets.void`, además, menos boletos que los pedidos o un aviso `UNABLE_TO_VOID_TICKET`, sin
+   * `ALLOW_PARTIAL_CANCEL`.
    */
   | 'PARTIALLY_APPLIED';
 
@@ -190,13 +192,16 @@ export interface SabreUncertainTicket {
 
 export interface SabreUncertainOutcomeErrorOptions extends Omit<SabreErrorOptions, 'retryable'> {
   /**
-   * Método público sin `sabre.`: `'tickets.fulfill'`, `'booking.cancel'`,
+   * Método público sin `sabre.`: `'tickets.fulfill'`, `'tickets.void'`, `'booking.cancel'`,
    * `'reservation.confirmAirSegments'` o `'reservation.removeAirSegments'`.
    */
   operation: string;
+  /** Vacío (`''`) en un `tickets.void` por `tickets`: ese request no lleva localizador. */
   confirmationId: string;
   reason: SabreUncertainOutcomeReason;
   tickets?: readonly SabreUncertainTicket[];
+  /** Los boletos del request, en un `tickets.void` por `tickets`. */
+  requestedTickets?: readonly string[];
   warnings?: readonly SabreWarning[];
 }
 
@@ -207,8 +212,8 @@ export interface SabreUncertainOutcomeErrorOptions extends Omit<SabreErrorOption
  *
  * - Emisión (`tickets.fulfill`): con `sabre.tickets.verify`, pasando los `tickets` de este error
  *   como `expectedTickets`.
- * - Void (`booking.cancel` con `VOID`): con `sabre.booking.get`, por el `ticketStatusCode` de
- *   `flightTickets` (`TV` es anulado). No con `tickets.verify`, que responde si se emitió.
+ * - Void (`tickets.void`, o `booking.cancel` con `VOID`): con `sabre.booking.get`, por el
+ *   `ticketStatusCode` de `flightTickets` (`TV` es anulado). No con `tickets.verify`, que responde si se emitió.
  * - `reservation.*`: no hay boletos que verificar. Se cierra la sesión y se relee el PNR
  *   (`sabre.booking.get` o `GetReservationRQ`) en una sesión nueva.
  *
@@ -224,9 +229,13 @@ export interface SabreUncertainOutcomeErrorOptions extends Omit<SabreErrorOption
 export class SabreUncertainOutcomeError extends SabreError {
   override name = 'SabreUncertainOutcomeError';
   readonly operation: string;
+  /** Vacío (`''`) en un `tickets.void` por `tickets`: ese request no lleva localizador. */
   readonly confirmationId: string;
   readonly reason: SabreUncertainOutcomeReason;
+  /** Los boletos que Sabre alcanzó a devolver. */
   readonly tickets: readonly SabreUncertainTicket[];
+  /** Los boletos pedidos, solo en un `tickets.void` por `tickets`: son los que hay que verificar. */
+  readonly requestedTickets?: readonly string[];
   readonly warnings: readonly SabreWarning[];
 
   constructor(message: string, options: SabreUncertainOutcomeErrorOptions) {
@@ -235,6 +244,7 @@ export class SabreUncertainOutcomeError extends SabreError {
     this.confirmationId = options.confirmationId;
     this.reason = options.reason;
     this.tickets = options.tickets ?? [];
+    if (options.requestedTickets !== undefined) this.requestedTickets = options.requestedTickets;
     this.warnings = options.warnings ?? [];
   }
 }

@@ -205,6 +205,15 @@ export type {
 } from './tickets/fulfill-tickets.js';
 export type { VerifiedTicket, VerifyTicketsOptions, VerifyTicketsRequest, VerifyTicketsResponse } from './tickets/verify-tickets.js';
 export type {
+  RawVoidTicketsResponse,
+  VoidTicketsByBookingRequest,
+  VoidTicketsByNumberRequest,
+  VoidTicketsOptions,
+  VoidTicketsRequest,
+  VoidTicketsRequestEcho,
+  VoidTicketsResponse,
+} from './tickets/void-tickets.js';
+export type {
   Booking,
   CreateBookingOptions,
   CreateBookingResponse,

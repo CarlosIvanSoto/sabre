@@ -14,6 +14,17 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `timestamp` stays as it arrived. `respondedAt` is missing if Sabre does not send `timestamp` or
   its format is not recognized. The `sabre-client/testing` fake now sends `timestamp` in Get
   Booking, so `respondedAt` is there too. (#273)
+- `sabre.tickets.void` (Void Flight Tickets): voids tickets without cancelling the booking, by
+  `tickets` or by `confirmationId`, never both. It is never retried, and two tickets with the same
+  13 characters throw a `TypeError` without calling Sabre. It returns `status: 'voided'`, or
+  `'partial'` if `ALLOW_PARTIAL_CANCEL` left some out. An outcome the SDK cannot confirm throws
+  `SabreUncertainOutcomeError` with `operation: 'tickets.void'`. What counts as a rejection
+  (`SabreBusinessError`) is the rule of `booking.cancel` with `VOID` described in *Fixed* (#298),
+  plus `UNABLE_TO_VOID_TICKET` when a single ticket was requested by number: the README lists the
+  cases. The `sabre-client/testing` fake simulates it and records it as `voidTickets`; it shares
+  the `ticketing.void` list, and all its outcomes, with `booking.cancel`. (#237)
+- `SabreUncertainOutcomeError.requestedTickets`, optional: the tickets of the request, when
+  `tickets.void` was called by `tickets`. (#237)
 
 ### Changed
 

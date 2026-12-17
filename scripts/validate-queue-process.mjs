@@ -13,8 +13,12 @@
 // sale de su cola ni se mueve. Los contadores de actividad de la cola (`Ignored`) sí pueden subir.
 //
 // Pasos: count → `process` con `limit: 1` (si hay 2 PNR o más) → count → `process` hasta el fin de
-// cola → count. Termina con código 1 si el conteo cambia, si un recorrido no da lo esperado, si la
-// cola está vacía o si la sesión no se cierra.
+// cola → count. Si falla un count o un recorrido, el conteo cambia, el recorrido no da lo esperado,
+// la cola está vacía o la sesión no se cierra: imprime los resultados anonimizados, no escribe la
+// fixture (no pisa la anterior) y termina con código 1.
+//
+// Interrumpir con Ctrl+C (o SIGTERM) deja la sesión SOAP abierta hasta que expire: no corre el
+// cierre.
 //
 // Variables: el juego único de credenciales de scripts/lib/env-credentials.mjs (SABRE_USERNAME,
 // SABRE_PCC, SABRE_DOMAIN, SABRE_PASSWORD, SABRE_CLIENT_ID, SABRE_CLIENT_SECRET), SABRE_QUEUE (el
@@ -25,7 +29,7 @@
 // La anonimización y la protección contra fugas están en scripts/lib/legacy-recorder.mjs: si queda
 // un dato real, no se escribe la fixture. La consola solo muestra los alias.
 import { createRecorder, legacyClient, legacyEnvironment } from './lib/legacy-recorder.mjs';
-import { isCert, MIN_TEST_QUEUE, testQueue, walkQueue } from './lib/queue-process.mjs';
+import { isCert, MIN_TEST_QUEUE, saveRun, testQueue, walkQueue } from './lib/queue-process.mjs';
 
 const fail = (message) => {
   console.error(message);
@@ -39,7 +43,7 @@ const max = Number(process.env.SABRE_QUEUE_LIMIT ?? 10);
 if (!Number.isInteger(max) || max < 1) fail('SABRE_QUEUE_LIMIT debe ser un entero ≥ 1');
 
 const { credentials, queuePcc, queuePccLabel, secrets } = legacyEnvironment();
-const { aliasOf, step, options, logger, writeFixture, rawBodies } = createRecorder(secrets);
+const { aliasOf, anonymize, step, results, options, logger, writeFixture, rawBodies } = createRecorder(secrets);
 const legacy = legacyClient('sandbox', credentials, logger);
 
 console.log(`entorno sandbox (CERT) · cola ${queue} · PCC de las colas: ${queuePccLabel}`);
@@ -53,18 +57,10 @@ const findings = await walkQueue(session, {
   aliasOf,
 });
 
-// Sin PNR no hay recorrido que grabar: no se pisa una fixture anterior.
-if (findings.countBefore === 0) {
-  console.error(findings.problems.join('\n'));
-  process.exit(1);
-}
-
-writeFixture(
-  'queue.sandbox-process',
-  { environment: 'sandbox', scenario: 'process', queue },
-  { ...findings, operations: rawBodies().map(({ operation }) => operation) },
-);
-if (findings.problems.length > 0) {
-  console.error(`⚠️ ${findings.problems.join('\n⚠️ ')}`);
-  process.exitCode = 1;
-}
+process.exitCode = saveRun(findings, {
+  results,
+  rawBodies,
+  anonymize,
+  writeFixture: (recorded) =>
+    writeFixture('queue.sandbox-process', { environment: 'sandbox', scenario: 'process', queue }, recorded),
+});

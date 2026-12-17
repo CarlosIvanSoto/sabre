@@ -1,21 +1,25 @@
 // El recorrido de scripts/validate-queue-process.mjs (#262) contra el fake de `sabre-client/testing`:
 // sin Sabre.
 import { describe, expect, it } from 'vitest';
-import { createQueueFake } from '../src/testing/index.js';
+import { createAnonymizer, createQueueFake } from '../src/testing/index.js';
 import { SabreLegacy } from '../src/index.js';
-import { isCert, testQueue, walkQueue } from '../scripts/lib/queue-process.mjs';
+import { isCert, saveRun, testQueue, walkQueue } from '../scripts/lib/queue-process.mjs';
 
 const signature = (locator: string) => `ABCD.ABCD*AAA 1200/01NOV26 ${locator} H`;
 const pnr = (locator: string) => [' 1.1PRUEBA/UNA', signature(locator)];
 const LOCATORS = ['AAAAAA', 'BBBBBB', 'CCCCCC'];
 
-async function setup(locators: readonly string[]) {
+/** `failOn`: el nombre de un servicio SOAP cuyas llamadas se cortan como un fallo de red. */
+async function setup(locators: readonly string[], failOn?: string) {
   const fake = createQueueFake({ queues: { '50': locators.map(pnr) } });
   const legacy = new SabreLegacy({
     environment: 'sandbox',
     authVersion: 'v2',
     credentials: { username: 'V1:7971:ABCD:AA', password: 'epr-pass' },
-    fetch: fake.fetch,
+    fetch: async (input, init) => {
+      if (failOn !== undefined && String(init?.body).includes(`>${failOn}<`)) throw new TypeError('fetch failed');
+      return fake.fetch(input, init);
+    },
     retry: { maxRetries: 0 },
   });
   const session = await legacy.openSession();
@@ -123,6 +127,62 @@ describe('validate-queue-process: recorrido', () => {
     ).rejects.toThrow('falla a media cola');
     expect(commands(fake)).toEqual(['open', 'count', 'access', 'exit', 'close']);
     expect(fake.openSessions).toBe(0);
+  });
+
+  const save = (findings: { problems: string[] }) => {
+    const written: unknown[] = [];
+    const printed: string[] = [];
+    const code = saveRun(findings, {
+      results: [],
+      rawBodies: () => [{ operation: 'queue.count', body: '<x/>' }],
+      anonymize: createAnonymizer().anonymize,
+      writeFixture: (recorded: unknown) => written.push(recorded),
+      print: (text: string) => printed.push(text),
+    });
+    return { code, written, output: printed.join('\n') };
+  };
+
+  it('con el recorrido completo escribe la fixture', async () => {
+    const { walk } = await setup(LOCATORS);
+    const { code, written, output } = save(await walk());
+
+    expect(code).toBe(0);
+    expect(written).toEqual([expect.objectContaining({ countBefore: 3, operations: ['queue.count'] })]);
+    expect(output).toBe('');
+  });
+
+  it.each([
+    ['el count inicial falla', 'QueueCountLLSRQ', 'count antes: falló'],
+    ['process falla', 'QueueAccessLLSRQ', 'process con limit 1: falló'],
+    ['close falla', 'SessionCloseRQ', 'la sesión SOAP no se pudo cerrar'],
+  ])('si %s, no escribe la fixture y sale con código 1', async (_, service, problem) => {
+    const { walk } = await setup(LOCATORS, service);
+    const findings = await walk();
+    const { code, written, output } = save(findings);
+
+    expect(findings.problems).toContain(problem);
+    expect(code).toBe(1);
+    expect(written).toEqual([]);
+    expect(output).toContain(problem);
+  });
+
+  it('con la cola vacía tampoco escribe la fixture', async () => {
+    const { walk } = await setup([]);
+    expect(save(await walk())).toMatchObject({ code: 1, written: [] });
+  });
+
+  it('el diagnóstico sale anonimizado, también lo que solo venía en los cuerpos', () => {
+    const printed: string[] = [];
+    saveRun({ problems: ['falló'] } as never, {
+      results: [{ step: 'process', error: { message: 'no se pudo con QWERTY' } }],
+      rawBodies: () => [{ operation: 'queue.access', body: '<UniqueID ID="QWERTY"/>' }],
+      anonymize: createAnonymizer().anonymize,
+      writeFixture: () => expect.unreachable(),
+      print: (text: string) => printed.push(text),
+    });
+
+    expect(printed.join('\n')).toContain('no se pudo con AAAAAA');
+    expect(printed.join('\n')).not.toContain('QWERTY');
   });
 
   it('solo corre en CERT y en una cola de prueba', () => {

@@ -109,3 +109,23 @@ export async function walkQueue(session, { queue, pccRequest = {}, max, step, op
     problems,
   };
 }
+
+/**
+ * La fixture solo se escribe si el recorrido salió completo (`findings.problems` vacío): un intento
+ * fallido no pisa la anterior. Si no, imprime los resultados anonimizados para diagnosticar.
+ * `results`, `rawBodies`, `anonymize` y `writeFixture` son los de `createRecorder`. Devuelve el
+ * código de salida.
+ */
+export function saveRun(findings, { results, rawBodies, anonymize, writeFixture, print = console.error }) {
+  const raws = rawBodies();
+  if (findings.problems.length === 0) {
+    writeFixture({ ...findings, operations: raws.map(({ operation }) => operation) });
+    return 0;
+  }
+  // Primero los cuerpos: de ellos salen los localizadores y nombres que puede repetir un error.
+  for (const { body } of raws) anonymize(body);
+  print(anonymize(JSON.stringify({ results, findings }, null, 2)));
+  print(`⚠️ ${findings.problems.join('\n⚠️ ')}`);
+  print('no se escribe la fixture');
+  return 1;
+}

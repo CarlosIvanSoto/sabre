@@ -48,7 +48,7 @@ export interface DailySalesPayments {
 
 /** Un movimiento del día: una venta, un reembolso, un void… */
 export interface DailySalesTransaction {
-  /** El reembolso llega como `RFD`, aunque la guía dice `RFND` (producción, 2026-11-12). */
+  /** El reembolso llega como `RFD`, aunque la guía dice `RFND` (producción). */
   documentType: 'TKT' | 'EMD' | 'RFD' | 'RFND' | 'RFEMD' | 'MCO' | (string & {});
   transactionCode: 'SALE' | 'RFND' | 'CNCL' | 'VOID' | (string & {});
   /** `A` additional collection, `E` even exchange, `N` net remit, `P`, `R`, `SF`, `V` void, `X` cancel refund. */
@@ -66,7 +66,7 @@ export interface DailySalesTransaction {
   agentPseudoCity?: string;
   /**
    * Fecha y hora **tal como llegan, sin zona**: `'YYYY-MM-DDTHH:MM:SS.sss'`. En producción vienen
-   * en hora local del PCC (México, 2026-11-12); el SDK no las convierte porque no conoce la zona.
+   * en hora local del PCC (México); el SDK no las convierte porque no conoce la zona.
    */
   transactionDateTime: string;
   electronicDocument?: boolean;

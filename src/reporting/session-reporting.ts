@@ -28,8 +28,8 @@ export class SessionReporting {
   /**
    * Ventas del día: el «Summary» del DQB (`TKT_TravelAgencyReportsRQ` / `DailySalesSummaryRQ`
    * 1.2.2). Una transacción por movimiento del PCC en el día: ventas, reembolsos, voids, EMD y MCO,
-   * sin tope. Sin `date`, da el día en curso, hasta minutos antes de la llamada (producción,
-   * 2026-11-12). **Trae datos del pasajero** (`passengerName`).
+   * sin tope. Sin `date`, da el día en curso, hasta minutos antes de la llamada (producción).
+   * **Trae datos del pasajero** (`passengerName`).
    *
    * - Las fechas y horas (`transactionDateTime`, `reportDate`) llegan **tal como vienen, sin zona**.
    *   En producción vienen en hora local del PCC; el SDK no las convierte.

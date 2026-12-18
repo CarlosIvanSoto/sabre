@@ -120,7 +120,7 @@ describe('producción: removeAirSegments, baja de tres UN', () => {
   });
 });
 
-describe('producción: confirmAirSegments sobre un TK ya volado (VB)', () => {
+describe('producción: confirmAirSegments sobre un TK ya volado', () => {
   it('Sabre responde Success, el segmento sigue en TK y sale NOT_APPLIED', async () => {
     const { fetch, session } = await replay(flownTk);
     const result = await session.reservation.confirmAirSegments({

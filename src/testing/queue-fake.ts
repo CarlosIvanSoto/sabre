@@ -119,7 +119,7 @@ export interface QueueFakeOptions {
    * transacciones del día, o un `QueueFakeDailySalesDay` para forzar `incomplete`, `deferred` o un
    * error. Sin `pcc` en el request vale el PCC de la sesión, y sin `date`, el día de `now()` en
    * `dailySalesTimeZone`. Un PCC o un día sin
-   * sembrar da un reporte `complete` vacío, como un PCC que no emite (producción, 2026-11-12).
+   * sembrar da un reporte `complete` vacío, como un PCC que no emite (producción).
    * Las transacciones se devuelven en el orden sembrado; el filtro `documentType` se simula
    * (con `RFND` también entran las `RFD`, el código real del reembolso), los demás no. Los
    * `totals` salen vacíos.
@@ -127,7 +127,7 @@ export interface QueueFakeOptions {
   dailySales?: Readonly<Record<string, Readonly<Record<string, readonly DailySalesTransaction[] | QueueFakeDailySalesDay>>>>;
   /**
    * La zona IANA del «día en curso» de `dailySalesSummary` sin `date`, p. ej. `'America/Mexico_City'`.
-   * Sabre usa el día local del PCC (producción, 2026-11-12, y Q-106 con `QD`): con México, entre
+   * Sabre usa el día local del PCC (producción, y Q-106 con `QD`): con México, entre
    * las 18:00 y las 24:00 locales el día UTC ya es el siguiente. Por defecto, `'UTC'`.
    */
   dailySalesTimeZone?: string;

@@ -58,8 +58,9 @@ export class BookingManagement {
    *
    * **Void** (`flightTicketOperation: 'VOID'`, ADR-031): anula los boletos y es **irreversible**.
    * Con `cancelAll` y `HALT_ON_ERROR`, una sola llamada anula y cancela la reserva; `voidedTickets`
-   * trae los números anulados (CERT, 2026-11-13). Un fallo de red, un 5xx, un cuerpo ilegible o
-   * cortado, un abort o un timeout con el request ya mandado, `END_TRANSACTION_PROBLEM` o
+   * trae los números anulados (CERT, 2026-11-13). Un fallo de red, un 5xx, un 4xx del gateway que
+   * no sea 400, 401, 403 ni 429 (`UNPARSEABLE`), un cuerpo ilegible o cortado, un abort o un
+   * timeout con el request ya mandado, `END_TRANSACTION_PROBLEM` o
    * `INTERNAL_SERVER_TIMEOUT` (solos o con otro error, que va en `cause`), un error junto con
    * `voidedTickets` (`PARTIALLY_APPLIED`, con los anulados en `tickets`) o un 200 sin
    * `voidedTickets` que no sea un rechazo (`DOWNLINE_SERVICE_ERROR` o `UNPARSEABLE`) lanzan
@@ -69,7 +70,7 @@ export class BookingManagement {
    * `CLOSE_SESSION_WARNING`), es de categoría `BAD_REQUEST` o `RESOURCE_NOT_FOUND`; nunca si hay
    * algo ilegible en `errors` o en `voidedTickets`. `SYSTEM_SLOW_DOWN` es incierto siempre,
    * y `UNABLE_TO_VOID_TICKET` solo, también. Si falla el token y el void nunca se mandó, sale el
-   * error original.
+   * error original. Un 400, 401, 403 o 429 lanza `SabreGatewayError` con `retryable: false`.
    * Verifica con `get` antes de reintentar: en `flightTickets`, un boleto anulado tiene
    * `ticketStatusCode: 'TV'`. No sirve `sabre.tickets.verify`, que responde si se emitió.
    *

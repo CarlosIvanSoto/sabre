@@ -356,10 +356,13 @@ Hay cuatro desenlaces:
   `INTERNAL_SERVER_TIMEOUT` (salvo que Sabre diga que no emitió boletos nuevos),
   `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, un fallo de red, un `5xx`, cualquier otro `4xx`
   del gateway (`404`, `408`, `409`, `499`…: `reason: 'UNPARSEABLE'`, con el `SabreGatewayError`
-  en `cause`), un cuerpo ilegible o cortado, y un abort con el request ya mandado (`ABORTED`, con el motivo del `signal` en `cause`:
-  el `AbortError`, el `TimeoutError` de `AbortSignal.timeout(ms)` o uno propio). Un abort antes de
-  mandarlo se propaga tal cual, igual que un `5xx` o un fallo de red al pedir el token si el fulfill
-  nunca se mandó: no se emitió nada.
+  en `cause`), un cuerpo ilegible o cortado, y un abort con el request ya mandado (`ABORTED`, con
+  el motivo del `signal` en `cause`: el `AbortError`, el `TimeoutError` de
+  `AbortSignal.timeout(ms)` o uno propio). Un abort antes de mandarlo se propaga tal cual, igual
+  que un `5xx` o un fallo de red al pedir el token si el fulfill nunca se mandó: no se emitió nada.
+- Un `429` de Fulfill sale con `retryable: false`, como todo rechazo aquí: la emisión nunca se
+  reintenta sola. Un `429` al pedir el token, si el fulfill nunca se mandó, sigue con
+  `retryable: true`.
 - Con `reason: 'NOT_COMMITTED'`, `tickets` trae los boletos que Sabre devolvió con
   `isCommitted: false`. **Esos boletos existen**, aunque el PNR todavía no los muestre: no vuelvas
   a emitir.
@@ -399,10 +402,12 @@ const result = await sabre.booking.cancel({
 result.voidedTickets; // ['0060000000001']
 ```
 
-- **Un void no se puede deshacer.** Un fallo de red, un `5xx`, un cuerpo ilegible o cortado, un
-  abort o un timeout con el request ya mandado, y un `200` que no lo aclara (abajo) lanzan
-  `SabreUncertainOutcomeError` (`operation: 'booking.cancel'`): no se sabe si se anularon los
-  boletos. Verifica con `sabre.booking.get` antes de reintentar: en `flightTickets`, un boleto
+- **Un void no se puede deshacer.** Un fallo de red, un `5xx`, un `4xx` del gateway que no sea
+  `400`, `401`, `403` ni `429` (`404`, `408`, `409`, `499`…: `reason: 'UNPARSEABLE'`), un cuerpo
+  ilegible o cortado, un abort o un timeout con el request ya mandado, y un `200` que no lo aclara
+  (abajo) lanzan `SabreUncertainOutcomeError` (`operation: 'booking.cancel'`): no se sabe si se
+  anularon los boletos. `400`, `401`, `403` y `429` lanzan `SabreGatewayError` con
+  `retryable: false`: no se anuló nada. Verifica con `sabre.booking.get` antes de reintentar: en `flightTickets`, un boleto
   anulado tiene `ticketStatusCode: 'TV'`. No uses `tickets.verify`, que responde si se emitió.
 - Un `200` no aclara el void en estos casos:
   - `END_TRANSACTION_PROBLEM` o `INTERNAL_SERVER_TIMEOUT`, solos o con otro error. Si hay un error
@@ -466,10 +471,9 @@ booking.flightTickets?.[0]?.ticketStatusCode; // 'TV'; isTicketed sigue en true
 - Por `confirmationId` el SDK no sabe cuántos boletos había, así que `'partial'` depende de ese
   aviso. Si `warnings` trae otros, `'voided'` no confirma que no faltara alguno: revísalo con
   `booking.get`.
-- Los casos inciertos de arriba lanzan `SabreUncertainOutcomeError` con `operation: 'tickets.void'`,
-  y también cualquier `4xx` del gateway que no sea `400`, `401`, `403` ni `429` (`404`, `408`,
-  `409`, `499`…: `reason: 'UNPARSEABLE'`, con el `SabreGatewayError` en `cause`), a diferencia de
-  `booking.cancel`. Lo mismo estas respuestas con HTTP 200. El `SabreBusinessError`, si lo hay, va en `cause`:
+- Los casos inciertos de arriba, `4xx` del gateway incluidos, lanzan `SabreUncertainOutcomeError`
+  con `operation: 'tickets.void'`, y también estas respuestas con HTTP 200. El
+  `SabreBusinessError`, si lo hay, va en `cause`:
 
   | Respuesta | `reason` |
   | --- | --- |

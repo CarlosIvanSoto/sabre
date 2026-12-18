@@ -1,6 +1,6 @@
 // Cancel Booking (`POST /v1/trip/orders/cancelBooking`).
 // Ver sabre-wiki/wiki/sdk/gestion-de-reserva.md y sabre-wiki/wiki/sources/cancel-booking.md.
-import { SabreError, SabreUncertainOutcomeError, type SabreUncertainOutcomeReason, type SabreWarning } from '../errors/index.js';
+import { SabreError, type SabreGatewayError, SabreUncertainOutcomeError, type SabreUncertainOutcomeReason, type SabreWarning } from '../errors/index.js';
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';
 import {
@@ -153,9 +153,10 @@ export interface CancelBookingResponse {
  * que el gateway rechaza antes de llegar al proveedor.
  *
  * Con `flightTicketOperation: 'VOID'` sigue ADR-031: lo que pudo haber llegado a Sabre sin una
- * respuesta legible (red, 5xx, cuerpo ilegible o cortado, abort o timeout en vuelo) y los 2xx que
- * no aclaran si se anuló (ver `classifyVoid`) lanzan `SabreUncertainOutcomeError`, porque el void es
- * irreversible.
+ * respuesta legible (red, 5xx, un 4xx que no sea 400, 401, 403 ni 429, cuerpo ilegible o
+ * cortado, abort o timeout en vuelo) y los 2xx que no aclaran si se anuló (ver `classifyVoid`)
+ * lanzan `SabreUncertainOutcomeError`, porque el void es irreversible. Un 429 sale con
+ * `retryable: false`.
  */
 export async function cancelBooking(
   transport: RestTransport,
@@ -165,9 +166,13 @@ export async function cancelBooking(
   validateCancelBookingRequest(request);
   const voiding = request.flightTicketOperation === 'VOID';
   let sent = false;
+  let reply: SabreGatewayError | undefined;
   const beforeSend = () => {
     options.signal?.throwIfAborted();
     sent = true;
+  };
+  const onHttpError = (error: SabreGatewayError) => {
+    reply = error;
   };
   let body: RawCancelBookingResponse;
   try {
@@ -178,13 +183,20 @@ export async function cancelBooking(
       idempotent: false,
       body: request,
       classify: voiding ? (parsed) => classifyVoid(parsed, request.confirmationId) : classifyCancelBooking,
-      ...(voiding ? { beforeSend } : {}),
+      ...(voiding ? { beforeSend, onHttpError } : {}),
       ...(options.signal === undefined ? {} : { signal: options.signal }),
       ...rawHooks(options, CANCEL_BOOKING_OPERATION),
     });
   } catch (error) {
     if (!voiding) throw error;
-    throw uncertainInFlight(error, sent, request.confirmationId, CANCEL_BOOKING_OPERATION, CANCEL_BOOKING_SERVICE, options.signal);
+    throw uncertainInFlight(error, {
+      sent,
+      confirmationId: request.confirmationId,
+      operation: CANCEL_BOOKING_OPERATION,
+      service: CANCEL_BOOKING_SERVICE,
+      signal: options.signal,
+      reply,
+    });
   }
   return toCancelBookingResponse(body);
 }

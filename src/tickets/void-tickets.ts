@@ -155,7 +155,15 @@ export async function voidTickets(
     });
   } catch (error) {
     // Con `tickets` no hay localizador: el error lleva `confirmationId: ''` y `requestedTickets`.
-    throw uncertainInFlight(error, sent, request.confirmationId ?? '', VOID_TICKETS_OPERATION, VOID_TICKETS_SERVICE, options.signal, request.tickets, reply);
+    throw uncertainInFlight(error, {
+      sent,
+      confirmationId: request.confirmationId ?? '',
+      operation: VOID_TICKETS_OPERATION,
+      service: VOID_TICKETS_SERVICE,
+      signal: options.signal,
+      requestedTickets: request.tickets,
+      reply,
+    });
   }
   const { errors: _errors, ...rest } = body;
   return {

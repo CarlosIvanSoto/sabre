@@ -26,7 +26,7 @@ export class TicketsManagement {
    *   o un error junto con boletos). **No es una emisión completa**: hay pasajeros sin boleto.
    *   Guarda los emitidos y verifica antes de completar.
    * - **No emitido**: lanza `SabreBusinessError` (p. ej. `PRICE_MISMATCH`, `BOOKING_FULFILLED`) o
-   *   `SabreGatewayError` (400, 401, 403, 429).
+   *   `SabreGatewayError` (400, 401, 403, 429), con `retryable: false`.
    * - **Incierto**: lanza `SabreUncertainOutcomeError`. Verifica con `verify`, pasando sus
    *   `tickets` como `expectedTickets`, antes de pensar en reintentar. Incluye cualquier otro 4xx
    *   del gateway (p. ej. 404, 408, 409 o 499), con `reason: 'UNPARSEABLE'` y el
@@ -66,8 +66,8 @@ export class TicketsManagement {
    *   con `ALLOW_PARTIAL_CANCEL`, es que faltó alguno. Sabre puede avisarlo en `warnings` como
    *   `UNABLE_TO_VOID_TICKET`, o no: compara tu lista con `voidedTickets`. Por `confirmationId`,
    *   `voided` con otros avisos no confirma que no faltara alguno.
-   * - **Rechazado**, no se anuló nada: `SabreGatewayError` (400, 401, 403, 429), o
-   *   `SabreBusinessError` con un 200 sin `voidedTickets`, solo si Sabre dice que no hizo nada
+   * - **Rechazado**, no se anuló nada: `SabreGatewayError` (400, 401, 403, 429, con
+   *   `retryable: false`), o `SabreBusinessError` con un 200 sin `voidedTickets`, solo si Sabre dice que no hizo nada
    *   (`NO_TICKETS_VOIDED`, que manda como aviso; la causa va en `errors`), si todo lo que trae,
    *   avisos incluidos (menos `CLOSE_SESSION_WARNING`), es de categoría `BAD_REQUEST` o
    *   `RESOURCE_NOT_FOUND`, o si es `UNABLE_TO_VOID_TICKET` y pediste **un solo boleto** por número.

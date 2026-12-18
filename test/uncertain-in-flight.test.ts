@@ -36,17 +36,20 @@ const onAbort = (signal: AbortSignal | undefined, act: (reason: unknown) => void
 };
 /** Nunca responde: solo termina si se aborta. */
 const hang: Reply = (signal) => new Promise((_, reject) => onAbort(signal, reject));
-/** Responde, manda medio cuerpo y se queda colgado hasta el abort. */
-const hangBody: Reply = (signal) =>
-  new Response(
-    new ReadableStream({
-      start(controller) {
-        controller.enqueue(new TextEncoder().encode('{"tickets":['));
-        onAbort(signal, (reason) => controller.error(reason));
-      },
-    }),
-    { status: 200 },
-  );
+/** Responde con `status`, manda medio cuerpo y se queda colgado hasta el abort. */
+const hangBodyWith =
+  (status: number): Reply =>
+  (signal) =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"tickets":['));
+          onAbort(signal, (reason) => controller.error(reason));
+        },
+      }),
+      { status },
+    );
+const hangBody = hangBodyWith(200);
 /** Responde, manda medio cuerpo y se corta la conexión. */
 const cutBody =
   (error: unknown, status = 200): Reply =>
@@ -332,6 +335,7 @@ const htmlBody = (status: number) => new Response('<html>Request Timeout</html>'
 describe.each([
   ['tickets.fulfill', fulfill],
   ['tickets.void', ticketsVoid],
+  ['booking.cancel', cancelVoid],
 ] as const)('%s: un 4xx del gateway fuera de la tabla es incierto (#304, Q-159)', (operation, call) => {
   it.each(OTHER_4XX)('un %i: UNPARSEABLE, con el SabreGatewayError en cause y sin reintento', async (status) => {
     for (const reply of [noBody, htmlBody, (code: number) => json(code, { errorCode: 'ERR' })]) {
@@ -355,13 +359,33 @@ describe.each([
     expect((thrown as Error).cause).toMatchObject({ name: 'SabreGatewayError', status });
   });
 
-  it.each([[400], [403], [429]])('un %i conserva su desenlace: SabreGatewayError, sin reintento', async (status) => {
+  it.each([[400], [403], [429]])('un %i conserva su desenlace: SabreGatewayError con retryable: false, sin reintento', async (status) => {
     const { fetch, state } = network([() => json(status, { errorCode: 'ERR' })]);
     const thrown = await rejection(call(fetch));
 
     expect(thrown).toBeInstanceOf(SabreGatewayError);
     expect(thrown).not.toBeInstanceOf(SabreUncertainOutcomeError);
-    expect(thrown).toMatchObject({ status, protocol: 'rest' });
+    expect(thrown).toMatchObject({ status, protocol: 'rest', code: 'ERR', retryable: false });
+    expect(state.sent).toBe(1);
+  });
+
+  it('el 429 conserva el mensaje y raw, y solo cambia retryable (ADR-031, tabla de la sección 2)', async () => {
+    const body = { errorCode: 'ERR.2SG.RATE', errors: [{ description: 'Too many requests' }] };
+    const { fetch } = network([() => json(429, body)]);
+    const thrown = (await rejection(call(fetch))) as SabreGatewayError;
+
+    expect(thrown.retryable).toBe(false);
+    expect(thrown.message).toContain('HTTP 429 ERR.2SG.RATE: Too many requests');
+    expect(thrown.raw).toEqual(body);
+  });
+
+  it('un abort mientras se lee el cuerpo de un 404: ABORTED, con el motivo en cause', async () => {
+    const reason = new Error('deadline');
+    const { fetch, state, signal } = abortOnceSent(hangBodyWith(404), reason);
+    const thrown = await rejection(call(fetch, { signal }));
+
+    expect(thrown).toMatchObject({ name: 'SabreUncertainOutcomeError', reason: 'ABORTED', operation });
+    expect((thrown as Error).cause).toBe(reason);
     expect(state.sent).toBe(1);
   });
 
@@ -417,14 +441,22 @@ it('tickets.void por tickets: un 409 es incierto con confirmationId vacío y req
   });
 });
 
-describe('booking.cancel con VOID: sus 4xx no cambian (#304 no lo incluye)', () => {
-  it.each([[404], [408], [409], [499]])('un %i sigue saliendo como SabreGatewayError', async (status) => {
+describe('booking.cancel sin VOID no cambia (#304)', () => {
+  it.each([[404], [499]])('un %i sigue saliendo como SabreGatewayError', async (status) => {
     const { fetch, state } = network([() => noBody(status)]);
-    const thrown = await rejection(cancelVoid(fetch));
+    const thrown = await rejection(cancelPlain(fetch));
 
     expect(thrown).toBeInstanceOf(SabreGatewayError);
     expect(thrown).not.toBeInstanceOf(SabreUncertainOutcomeError);
     expect(thrown).toMatchObject({ status });
+    expect(state.sent).toBe(1);
+  });
+
+  it('un 429 sigue con retryable: true, sin reintento porque no es idempotente', async () => {
+    const { fetch, state } = network([() => json(429, { errorCode: 'ERR' })]);
+    const thrown = await rejection(cancelPlain(fetch));
+
+    expect(thrown).toMatchObject({ name: 'SabreGatewayError', status: 429, retryable: true });
     expect(state.sent).toBe(1);
   });
 });

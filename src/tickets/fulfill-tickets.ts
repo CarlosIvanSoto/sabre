@@ -271,9 +271,32 @@ export async function fulfillTickets(
       ...rawHooks(options, FULFILL_TICKETS_OPERATION),
     });
   } catch (error) {
-    throw uncertainInFlight(error, sent, confirmationId, FULFILL_TICKETS_OPERATION, FULFILL_TICKETS_SERVICE, options.signal, undefined, reply);
+    throw uncertainInFlight(error, {
+      sent,
+      confirmationId,
+      operation: FULFILL_TICKETS_OPERATION,
+      service: FULFILL_TICKETS_SERVICE,
+      signal: options.signal,
+      reply,
+    });
   }
   return toFulfillTicketsResponse(response, confirmationId);
+}
+
+/** Lo que `uncertainInFlight` necesita saber de la llamada. */
+export interface InFlight {
+  /** Si el request llegó a mandarse (`beforeSend`). */
+  sent: boolean;
+  /** `''` en un `tickets.void` por `tickets`. */
+  confirmationId: string;
+  /** Método público sin `sabre.`. */
+  operation: string;
+  service: string;
+  signal?: AbortSignal | undefined;
+  /** Los boletos del request, en un `tickets.void` por `tickets`. */
+  requestedTickets?: readonly string[] | undefined;
+  /** El `SabreGatewayError` del HTTP no 2xx del propio servicio, si lo hubo (`onHttpError`). */
+  reply?: SabreGatewayError | undefined;
 }
 
 /**
@@ -283,28 +306,21 @@ export async function fulfillTickets(
  * - `TRANSPORT`: un fallo de red, o cualquier error que no es un `SabreError` con el request ya
  *   mandado (p. ej. la conexión se corta al leer el cuerpo).
  * - `GATEWAY_5XX`: cualquier HTTP `>= 500`, también los de un proxy o CDN (520, 522, 524).
- * - `UNPARSEABLE`: un 4xx del servicio que no es 400, 401, 403 ni 429 (p. ej. 404, 408, 409 o
- *   499), solo si quien llama pasa `reply`: `tickets.fulfill` y `tickets.void` (Q-159). La tabla
- *   de ADR-031 no le da desenlace, y no hay evidencia de que Sabre no lo haya hecho.
+ * - `UNPARSEABLE`: un 4xx del propio servicio (`reply`) que no es 400, 401, 403 ni 429 (p. ej.
+ *   404, 408, 409 o 499, Q-159). La tabla de ADR-031 no le da desenlace, y no hay evidencia de
+ *   que Sabre no lo haya hecho.
+ *
+ * El 429 del propio servicio sale como `SabreGatewayError` con `retryable: false`, como dice la
+ * tabla de ADR-031: la emisión y el void no se reintentan.
  *
  * El resto sale tal cual: los demás `SabreError`, y **todo** error si el request nunca se mandó,
  * también un 5xx o un fallo de red al pedir el token (Q-156). Si ya se había mandado, un 401 del
  * servicio seguido de un 5xx o un fallo de red al renovar el token sigue siendo incierto; seguido
  * de un 4xx del token, no: ese error no es `reply`.
- * @internal Lo usan también `tickets.void` y el void de `booking.cancel`.
- * @param reply El `SabreGatewayError` del HTTP no 2xx del propio servicio, si lo hubo
- *   (`onHttpError`). `booking.cancel` con `VOID` no lo pasa: sus 4xx salen tal cual.
+ * @internal Lo usan `tickets.fulfill`, `tickets.void` y el void de `booking.cancel`.
  */
-export function uncertainInFlight(
-  error: unknown,
-  sent: boolean,
-  confirmationId: string,
-  operation: string,
-  service: string,
-  signal?: AbortSignal,
-  requestedTickets?: readonly string[],
-  reply?: SabreGatewayError,
-): unknown {
+export function uncertainInFlight(error: unknown, flight: InFlight): unknown {
+  const { sent, confirmationId, operation, service, signal, requestedTickets, reply } = flight;
   const verify = operation === FULFILL_TICKETS_OPERATION ? 'tickets.verify' : VERIFY_VOID;
   const make = (reason: SabreUncertainOutcomeReason, detail: string) =>
     new SabreUncertainOutcomeError(`${service}: no se sabe si se hizo (${detail}). Verifica con ${verify} antes de reintentar.`, {
@@ -324,10 +340,23 @@ export function uncertainInFlight(
     if (error === reply && error.status >= 400 && !SETTLED_4XX.has(error.status)) {
       return make('UNPARSEABLE', `HTTP ${error.status} del gateway, sin desenlace conocido`);
     }
+    if (error === reply && error.status === 429 && error.retryable) return notRetryable(error);
   }
   if (error instanceof SabreError) return error;
   if (signal?.aborted === true || isAbortLike(error)) return aborted();
   return make('TRANSPORT', 'fallo sin una respuesta legible, con el request ya mandado');
+}
+
+/** El mismo `SabreGatewayError`, con `retryable: false`. */
+function notRetryable(error: SabreGatewayError): SabreGatewayError {
+  return new SabreGatewayError(error.message, {
+    protocol: error.protocol,
+    retryable: false,
+    raw: error.raw,
+    ...(error.status === undefined ? {} : { status: error.status }),
+    ...(error.code === undefined ? {} : { code: error.code }),
+    ...(error.cause === undefined ? {} : { cause: error.cause }),
+  });
 }
 
 /** Los 4xx del gateway que la tabla de ADR-031 da por «no emitido» (o «no anulado»). */

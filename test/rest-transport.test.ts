@@ -207,3 +207,63 @@ describe('RestTransport', () => {
     });
   });
 });
+
+// Contrato interno que usan la emisión y el void para separar el 4xx del servicio del 4xx del
+// token (ADR-031, Q-156 y Q-159).
+describe('RestRequest.onHttpError', () => {
+  const write: RestRequest = { method: 'POST', path: '/v1/trip/orders/fulfillFlightTickets', service: 'fulfillFlightTickets', idempotent: false };
+
+  it.each([[400], [404], [429], [499], [503]])('un HTTP %i: se llama una vez, con el mismo error que se lanza', async (status) => {
+    const onHttpError = vi.fn();
+    const error = await catchError(transport(mockFetch(json(status, { errorCode: 'ERR' }))).request({ ...write, onHttpError }));
+
+    expect(error).toBeInstanceOf(SabreGatewayError);
+    expect(onHttpError).toHaveBeenCalledOnce();
+    expect(onHttpError.mock.calls[0]![0]).toBe(error);
+  });
+
+  it('no se llama con un 2xx, tampoco si classify lo rechaza', async () => {
+    const onHttpError = vi.fn();
+    const rejected = new SabreBusinessError('rechazado', { service: write.service, code: 'X', retryable: false });
+    const fetch = mockFetch(json(200, {}), json(200, {}));
+    const t = transport(fetch);
+
+    await t.request({ ...write, onHttpError });
+    expect(await catchError(t.request({ ...write, onHttpError, classify: () => rejected }))).toBe(rejected);
+    expect(onHttpError).not.toHaveBeenCalled();
+  });
+
+  it('no se llama con un fallo de red ni con un corte al leer el cuerpo', async () => {
+    const onHttpError = vi.fn();
+    const network = vi.fn<typeof globalThis.fetch>(async () => {
+      throw new TypeError('fetch failed');
+    });
+    const cut = vi.fn<typeof globalThis.fetch>(
+      async () =>
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              controller.error(new TypeError('terminated'));
+            },
+          }),
+          { status: 404 },
+        ),
+    );
+
+    expect(await catchError(transport(network).request({ ...write, onHttpError }))).toBeInstanceOf(SabreGatewayError);
+    expect(await catchError(transport(cut).request({ ...write, onHttpError }))).toBeInstanceOf(TypeError);
+    expect(onHttpError).not.toHaveBeenCalled();
+  });
+
+  it('tras un 401, un fallo al renovar el token no llega a onHttpError: solo el 401 del servicio', async () => {
+    const onHttpError = vi.fn();
+    const tokenError = new SabreGatewayError('oauthTokenCreate: HTTP 404', { protocol: 'rest', status: 404, retryable: false });
+    const get = vi.fn().mockResolvedValueOnce('Bearer T1').mockRejectedValueOnce(tokenError);
+    const t = transport(mockFetch(json(401, {})));
+    t.setAuthorizationProvider({ get, invalidate: vi.fn() });
+
+    expect(await catchError(t.request({ ...write, onHttpError }))).toBe(tokenError);
+    expect(onHttpError).toHaveBeenCalledOnce();
+    expect(onHttpError.mock.calls[0]![0]).toMatchObject({ status: 401 });
+  });
+});

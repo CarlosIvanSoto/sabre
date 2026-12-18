@@ -7,6 +7,14 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-18
+
+Voiding tickets without cancelling the booking (`sabre.tickets.void`), and a stricter reading of
+what may or may not have happened in an issuance, a void or a PNR update: several cases that came
+out as a raw error, a rejection or a success now throw `SabreUncertainOutcomeError`. The entries
+marked **Behavior change** below can break code that catches the old errors. It is published under
+the `next` dist-tag first, and `0.9.3` stays on `latest`.
+
 ### Added
 
 - `booking.get` returns `respondedAt`: Sabre's `timestamp` in ISO 8601 UTC
@@ -25,6 +33,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the `ticketing.void` list, and all its outcomes, with `booking.cancel`. (#237)
 - `SabreUncertainOutcomeError.requestedTickets`, optional: the tickets of the request, when
   `tickets.void` was called by `tickets`. (#237)
+- Scripts to try the SDK against Sabre, in the repository and not part of the package:
+  `scripts/validate-queue-process.mjs` (`session.queue.process`, in CERT),
+  `scripts/validate-tickets.mjs` (`tickets.fulfill`, `tickets.verify` and `tickets.void`, in CERT)
+  and `scripts/validate-daily-sales.mjs` (`reporting.dailySalesSummary`). (#300, #301, #302)
 
 ### Changed
 
@@ -748,7 +760,10 @@ and queues). Get Ancillaries is NDC only and moved to after `0.3.0`.
 
 - The whole `0.2.4` API. There is no compatibility layer.
 
-[Unreleased]: https://github.com/CarlosIvanSoto/sabre/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/CarlosIvanSoto/sabre/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/CarlosIvanSoto/sabre/compare/v0.9.3...v0.10.0
+[0.9.3]: https://github.com/CarlosIvanSoto/sabre/compare/v0.9.2...v0.9.3
+[0.9.2]: https://github.com/CarlosIvanSoto/sabre/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/CarlosIvanSoto/sabre/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/CarlosIvanSoto/sabre/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/CarlosIvanSoto/sabre/compare/v0.7.0...v0.8.0

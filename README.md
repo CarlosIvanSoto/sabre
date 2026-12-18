@@ -40,7 +40,7 @@ const counts = await legacy.withSession((session) => session.queue.count());
 
 ## Status
 
-The `0.9.x` versions are published under the `next` dist-tag while they are tested; `latest` stays on `0.8.0`.
+The `0.10.x` versions are published under the `next` dist-tag while they are tested; `latest` stays on `0.9.3`.
 It covers Tier 1 and Tier 2 of the Air Booking flow over REST, Tier 3 (SOAP sessions and queues)
 and Tier 4: queue activity, PNR history, the `S` message queue, `selection` in `list` and
 `onRawRequest`, plus the queue filters of `0.6.0`. `0.7.0` adds ticket issuance and void
@@ -52,15 +52,33 @@ and Tier 4: queue activity, PNR history, the `S` message queue, `selection` in `
 changes. `0.9.0` adds `session.reservation.confirmAirSegments` and `removeAirSegments`
 ([Confirming a schedule change](#confirming-a-schedule-change)) and their fake, also with no
 breaking changes. `0.9.1` adds the `seats` of `session.reservation.history` and the package metadata and this
-README (see the [CHANGELOG](./CHANGELOG.md)).
+README. `0.10.0` adds `sabre.tickets.void`
+([Voiding without cancelling](#voiding-without-cancelling)) and its fake, and several cases of an
+issuance, a void or a PNR update that may or may not have happened now throw
+`SabreUncertainOutcomeError`: see [Upgrading from 0.9](#upgrading-from-09) and the
+[CHANGELOG](./CHANGELOG.md).
 
 ```sh
-npm install sabre-client@next   # 0.9.x
-npm install sabre-client        # 0.8.0
+npm install sabre-client@next   # 0.10.x
+npm install sabre-client        # 0.9.3
 ```
 
 The package is still `0.x`: a minor version may include breaking changes, and the
 [CHANGELOG](./CHANGELOG.md) marks them.
+
+### Upgrading from 0.9
+
+- **More cases are uncertain.** `tickets.fulfill`, `tickets.void` and `booking.cancel` with
+  `flightTicketOperation: 'VOID'` throw `SabreUncertainOutcomeError`, instead of a raw error, a
+  `SabreBusinessError`, a `SabreGatewayError` or a success, when Sabre may have issued or voided:
+  a timeout or an abort after the request was sent (`ABORTED`), a connection cut while reading
+  (`TRANSPORT`), any `5xx`, a gateway `4xx` other than `400`, `401`, `403` and `429`, and a `200`
+  that does not settle it (`UNPARSEABLE`, `PARTIALLY_APPLIED`). `reservation.confirmAirSegments`
+  and `removeAirSegments` do the same with any error after the update was sent. If you catch
+  `TimeoutError`, `SabreBusinessError` or `SabreGatewayError` around these calls, catch
+  `SabreUncertainOutcomeError` too, and verify before retrying (see [Voiding](#voiding)).
+- **A gateway `429` in these calls has `retryable: false`.** The SDK never retried it, but code
+  that read `retryable` could have issued or voided again.
 
 ### Upgrading from 0.6
 

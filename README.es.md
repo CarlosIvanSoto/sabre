@@ -40,7 +40,7 @@ const counts = await legacy.withSession((session) => session.queue.count());
 
 ## Estado
 
-Las versiones `0.9.x` están publicadas con el dist-tag `next` mientras se prueban; `latest` sigue en la `0.8.0`.
+Las versiones `0.10.x` están publicadas con el dist-tag `next` mientras se prueban; `latest` sigue en la `0.9.3`.
 Cubre el Tier 1 y el Tier 2 del flujo de Air Booking por REST, el Tier 3 (sesiones SOAP y colas) y
 el Tier 4: actividad de colas, historial del PNR, la cola de mensajes `S`, `selection` en `list` y
 `onRawRequest`, además de los filtros de cola de la `0.6.0`. La `0.7.0` suma la emisión y el void
@@ -52,15 +52,33 @@ de modificación ([Buscar PNR por fecha de modificación](#buscar-pnr-por-fecha-
 su fake, sin cambios incompatibles. La `0.9.0` suma `session.reservation.confirmAirSegments` y
 `removeAirSegments` ([Confirmar un cambio de horario](#confirmar-un-cambio-de-horario)) y su fake,
 también sin cambios incompatibles. La `0.9.1` suma los `seats` de `session.reservation.history` y cambia los metadatos del
-paquete y este README (ver el [CHANGELOG](./CHANGELOG.md)).
+paquete y este README. La `0.10.0` suma `sabre.tickets.void`
+([Anular sin cancelar](#anular-sin-cancelar)) y su fake, y varios casos de una emisión, un void o un
+cambio del PNR que pudieron haberse hecho, o no, ahora lanzan `SabreUncertainOutcomeError`: ver
+[Actualizar desde la 0.9](#actualizar-desde-la-09) y el [CHANGELOG](./CHANGELOG.md).
 
 ```sh
-npm install sabre-client@next   # 0.9.x
-npm install sabre-client        # 0.8.0
+npm install sabre-client@next   # 0.10.x
+npm install sabre-client        # 0.9.3
 ```
 
 El paquete sigue en `0.x`: una versión minor puede traer cambios incompatibles, y el
 [CHANGELOG](./CHANGELOG.md) los marca.
+
+### Actualizar desde la 0.9
+
+- **Hay más casos inciertos.** `tickets.fulfill`, `tickets.void` y `booking.cancel` con
+  `flightTicketOperation: 'VOID'` lanzan `SabreUncertainOutcomeError`, en vez de un error crudo, un
+  `SabreBusinessError`, un `SabreGatewayError` o un éxito, cuando Sabre pudo haber emitido o
+  anulado: un timeout o un abort después de enviar el request (`ABORTED`), un corte de la conexión
+  al leer (`TRANSPORT`), cualquier `5xx`, un `4xx` del gateway que no sea `400`, `401`, `403` ni
+  `429`, y un `200` que no lo aclara (`UNPARSEABLE`, `PARTIALLY_APPLIED`).
+  `reservation.confirmAirSegments` y `removeAirSegments` hacen lo mismo con cualquier error después
+  de enviar el cambio. Si atrapas `TimeoutError`, `SabreBusinessError` o `SabreGatewayError`
+  alrededor de estas llamadas, atrapa también `SabreUncertainOutcomeError` y verifica antes de
+  reintentar (ver [Anular](#anular)).
+- **Un `429` del gateway en estas llamadas trae `retryable: false`.** El SDK nunca lo reintentó,
+  pero el código que leía `retryable` pudo haber emitido o anulado de nuevo.
 
 ### Actualizar desde la 0.6
 

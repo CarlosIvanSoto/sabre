@@ -203,6 +203,89 @@ export function summarizeDailySales(result) {
   };
 }
 
+/** El «hoy» de las fixtures de producción: ficticio, y el día anterior es consecutivo. */
+const FICTIONAL_TODAY = '2026-03-12';
+/** Marcadores, no pretenden ser códigos asignables (los primeros, XX/YY/ZZ; después, solo dígitos). */
+const fictionalAirline = (index) => ({ code: index < 3 ? 'XYZ'[index].repeat(2) : `0${index}`, number: String(990 + index) });
+
+const addDays = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+const pad = (value) => String(value).padStart(2, '0');
+
+/**
+ * Reemplaza fechas, horas y aerolíneas reales de un reporte de producción por unas ficticias,
+ * coherentes entre sí; es el texto completo de la fixture (sobres y resultados). No hay un
+ * desplazamiento fijo que permita recuperar los originales: cada valor sale de su posición.
+ *
+ * - `today` es el `ReportDate` real del día en curso. Ese día pasa a `2026-03-12`, el anterior a
+ *   `2026-03-11`, uno posterior a su distancia y los más viejos (reembolsos de boletos antiguos) a
+ *   fechas lejanas que conservan solo el orden;
+ * - las horas locales (`TransactionDateTime`) pasan a un reloj que arranca a las 09:00 y conserva
+ *   su orden; las UTC (`Timestamp` de los sobres, `respondedAt`, `recordedAt`) pasan al día
+ *   siguiente a las 03:00Z, o sea después de todas las ventas; el sello de tiempo de los
+ *   `messageID` sigue la misma regla;
+ * - cada aerolínea (código y número, también en los números de documento y en la frase de
+ *   `Incomplete`) pasa a un marcador ficticio, el mismo para el mismo número.
+ */
+export function fictionalizeSales(text, { today }) {
+  const yesterday = dayBefore(today);
+  const tomorrow = addDays(FICTIONAL_TODAY, 1);
+  const dateTime = /(?<!\d)(\d{4}-\d{2}-\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?(\.\d+)?(Z)?)?(?![\d-])/g;
+  const isUtc = (match, offset, whole) => match[6] !== undefined || whole.slice(Math.max(0, offset - 10), offset).endsWith('Timestamp>');
+
+  const olderDates = new Set();
+  const localTimes = new Set();
+  const utcTimes = new Set();
+  const epochs = new Set();
+  for (const match of text.matchAll(dateTime)) {
+    const [, date, hour, minute, second = '00'] = match;
+    if (date < yesterday) olderDates.add(date);
+    if (hour === undefined) continue;
+    if (isUtc(match, match.index, text)) utcTimes.add(`${date}T${hour}:${minute}:${second}`);
+    else localTimes.add(`${hour}:${minute}`);
+  }
+  for (const [, epoch] of text.matchAll(/(?<=-)(\d{13})(?=-)/g)) if (Number(epoch) > 1.5e12 && Number(epoch) < 4.1e12) epochs.add(epoch);
+
+  const ranked = (values) => new Map([...values].sort().map((value, index) => [value, index]));
+  const older = ranked(olderDates);
+  const local = ranked(localTimes);
+  const utc = ranked(utcTimes);
+  const epoch = ranked(epochs);
+  const step = Math.max(1, Math.min(7, Math.floor(600 / Math.max(1, local.size))));
+  const date = (real) => {
+    if (real === today) return FICTIONAL_TODAY;
+    if (real === yesterday) return addDays(FICTIONAL_TODAY, -1);
+    if (real > today) return addDays(FICTIONAL_TODAY, daysBetween(today, real));
+    return addDays(FICTIONAL_TODAY, -(3 + 9 * (older.size - 1 - (older.get(real) ?? 0))));
+  };
+  const zeros = (fraction = '') => fraction.replace(/\d/g, '0');
+
+  let result = text
+    .replace(dateTime, (token, real, hour, minute, second, fraction, zone, offset, whole) => {
+      if (hour === undefined) return date(real);
+      const parts = [hour, minute, second, fraction, zone];
+      if (isUtc([token, real, ...parts], offset, whole)) {
+        const seconds = 5 * (utc.get(`${real}T${hour}:${minute}:${second ?? '00'}`) ?? 0);
+        const clock = `03:${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`;
+        return `${tomorrow}T${second === undefined ? clock.slice(0, 5) : clock}${zeros(fraction)}${zone ?? ''}`;
+      }
+      const minutes = 9 * 60 + step * (local.get(`${hour}:${minute}`) ?? 0);
+      return `${date(real)}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}${second === undefined ? '' : ':00'}${zeros(fraction)}${zone ?? ''}`;
+    })
+    .replace(/(?<=-)(\d{13})(?=-)/g, (value) => (epoch.has(value) ? String(Date.parse(`${tomorrow}T03:00:00Z`) + 5000 * epoch.get(value)) : value));
+
+  const airlines = new Map();
+  const airline = (number) => {
+    if (!airlines.has(number)) airlines.set(number, fictionalAirline(airlines.size));
+    return airlines.get(number);
+  };
+  result = result
+    .replace(/(AirlineNumber=\\?")(\d{3})(\\?">)[A-Z0-9]{2,3}</g, (_, head, number, tail) => `${head}${airline(number).number}${tail}${airline(number).code}<`)
+    .replace(/(DocumentNumber>)(\d{3})(\d+<)/g, (_, head, number, rest) => `${head}${airline(number).number}${rest}`)
+    .replace(/(failed transactions : \[)([^\]]*)\]/g, (_, head, list) => `${head}${list.replace(/(\d{3})(-?\d{7,})/g, (__, number, rest) => `${airline(number).number}${rest}`)}]`);
+  return result;
+}
+
 const elements = (xml, name) => [...xml.matchAll(new RegExp(`<(?:[\\w-]+:)?${name}[\\s>]`, 'g'))].length;
 
 /** CERT salvo `SABRE_ENVIRONMENT=production`. Con cualquier otro valor, `undefined`. */
@@ -275,9 +358,10 @@ export async function readDailySales(openSession, { pccRequest = {}, step, optio
  * original. Si no, imprime de cada paso fallido su nombre, el tipo y el código del error, sin el
  * mensaje de Sabre ni los sobres; y los resultados y hallazgos solo si no queda ningún valor
  * original. Devuelve el código de salida. `recorder` es el de `createRecorder` y `scrubber`, el de
- * `createDailySalesScrubber`.
+ * `createDailySalesScrubber`. Con `fictional` (producción), la fixture sale con fechas, horas y
+ * aerolíneas ficticias (`fictionalizeSales`).
  */
-export function saveDailySales(findings, { recorder, scrubber, writeFixture, print = console.error }) {
+export function saveDailySales(findings, { recorder, scrubber, writeFixture, print = console.error, fictional = false }) {
   const { anonymize, rawBodies, results } = recorder;
   const bodies = rawBodies().map(({ body }) => anonymize(scrubber.scrub(body)));
   const clean = (value) => anonymize(JSON.stringify(value, null, 2)).replace(/\d{10,}/g, (number) => '9'.repeat(number.length));
@@ -290,6 +374,11 @@ export function saveDailySales(findings, { recorder, scrubber, writeFixture, pri
   if (findings.problems.length === 0 && !unsafe) {
     for (const mismatch of findings.mismatches) print(`⚠️ ${mismatch}`);
     recorder.transformBodies(scrubber.scrub);
+    if (fictional) {
+      const today = findings.days.find((day) => day.label === 'today')?.reportDate;
+      const known = /^\d{4}-\d{2}-\d{2}$/.test(today ?? '') ? today : new Date().toISOString().slice(0, 10);
+      recorder.transformFixture((text) => fictionalizeSales(text, { today: known }));
+    }
     writeFixture({ ...findings, masked: scrubber.unknown() });
     return 0;
   }

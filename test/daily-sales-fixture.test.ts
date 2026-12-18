@@ -1,6 +1,7 @@
 // La fixture del «Summary» del DQB (#223, ADR-030): qué trae y que no quede ningún dato real.
 import { describe, expect, it } from 'vitest';
 import fixture from './fixtures/reporting.production-daily-sales-summary.json';
+import validateFixture from './fixtures/reporting.production-daily-sales-validate.json';
 import voidFixture from './fixtures/reporting.sandbox-daily-sales-void.json';
 
 const texts = (body: string, name: string): string[] =>
@@ -66,5 +67,44 @@ describe('fixture reporting.sandbox-daily-sales-void (#243)', () => {
     for (const pcc of [...voidAll('AgentPseudoCity'), ...voidAll('PseudoCityCode'), ...voidAll('CPAId')]) expect(pcc).toBe('XXXX');
     expect(new Set(voidAll('AgencyName'))).toEqual(new Set(['AGENCIA']));
     for (const body of voidBodies) expect(body).not.toMatch(/BinarySecurityToken[^>]*>(?!\[REDACTED\])[^<]+</);
+  });
+});
+
+describe('fixture reporting.production-daily-sales-validate (#261, #308)', () => {
+  const validateBodies = validateFixture.responses.map((response) => response.body);
+  const text = JSON.stringify(validateFixture);
+  const validateAll = (name: string): string[] => validateBodies.flatMap((body) => texts(body, name));
+
+  it('trae el día en curso y el anterior, consecutivos y ficticios (2026-03-12 y 2026-03-11)', () => {
+    expect(validateFixture.findings.days.map((day) => [day.label, day.reportDate])).toEqual([
+      ['today', '2026-03-12'],
+      ['previousDay', '2026-03-11'],
+    ]);
+    expect(validateBodies.map((body) => texts(body, 'ReportDate'))).toEqual([['2026-03-12'], ['2026-03-11']]);
+    expect(validateFixture.findings.days.map((day) => day.transactions)).toEqual([14, 8]);
+    expect(new Set(validateAll('DocumentType'))).toEqual(new Set(['TKT', 'EMD', 'RFD']));
+    expect(new Set(validateAll('TransactionCode'))).toEqual(new Set(['SALE', 'RFND']));
+    expect(new Set(validateAll('DocumentStatusCode'))).toEqual(new Set(['N']));
+  });
+
+  it('no trae fechas ni horas reales: todo cae en febrero y marzo ficticios y las ventas, antes del sobre', () => {
+    const dates = [...text.matchAll(/(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)/g)].map((match) => match[1] as string);
+    expect(dates.length).toBeGreaterThan(0);
+    for (const date of dates) expect(date >= '2026-02-01' && date <= '2026-03-13').toBe(true);
+    const sales = validateAll('TransactionDateTime');
+    expect(sales).toHaveLength(22);
+    for (const sale of sales) expect(sale).toMatch(/^2026-0[23]-\d{2}T(09|10):\d{2}:00\.000$/);
+    for (const day of validateFixture.findings.days) {
+      expect(day.lastTransactionDateTime).toBe(sales.filter((sale) => sale.startsWith(day.reportDate)).sort().at(-1));
+      expect(day.respondedAt).toBe('2026-03-13T03:00:00Z');
+    }
+    expect(validateFixture.recordedAt).toBe('2026-03-13');
+  });
+
+  it('no trae aerolíneas reales: solo marcadores, con su número en los boletos', () => {
+    const airlines = validateBodies.flatMap((body) => [...body.matchAll(/<(?:[\w-]+:)?AirlineCode AirlineNumber="(\d{3})">([^<]*)</g)].map((match) => `${match[1]}:${match[2]}`));
+    expect(airlines).toHaveLength(22);
+    expect(new Set(airlines)).toEqual(new Set(['990:XX', '991:YY', '992:ZZ', '993:03']));
+    for (const document of validateAll('DocumentNumber')) expect(document).toMatch(/^99[0-3]0{3,}\d{1,7}$/);
   });
 });

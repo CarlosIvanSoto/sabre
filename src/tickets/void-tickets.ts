@@ -20,7 +20,7 @@ import {
   toWarning,
   voidFailureOutcome,
 } from '../booking/booking-errors.js';
-import { type SabreBusinessError, type SabreError, SabreUncertainOutcomeError, type SabreUncertainOutcomeReason, type SabreWarning } from '../errors/index.js';
+import { type SabreBusinessError, type SabreError, type SabreGatewayError, SabreUncertainOutcomeError, type SabreUncertainOutcomeReason, type SabreWarning } from '../errors/index.js';
 import { rawHooks, type SabreRawRequestCallback } from '../http/raw-request.js';
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';
@@ -132,6 +132,7 @@ export async function voidTickets(
 ): Promise<VoidTicketsResponse> {
   validateVoidTicketsRequest(request, options);
   let sent = false;
+  let reply: SabreGatewayError | undefined;
   let body: RawVoidTicketsResponse;
   try {
     body = await transport.request<RawVoidTicketsResponse>({
@@ -146,12 +147,15 @@ export async function voidTickets(
         options.signal?.throwIfAborted();
         sent = true;
       },
+      onHttpError: (error) => {
+        reply = error;
+      },
       ...(options.signal === undefined ? {} : { signal: options.signal }),
       ...rawHooks(options, VOID_TICKETS_OPERATION),
     });
   } catch (error) {
     // Con `tickets` no hay localizador: el error lleva `confirmationId: ''` y `requestedTickets`.
-    throw uncertainInFlight(error, sent, request.confirmationId ?? '', VOID_TICKETS_OPERATION, VOID_TICKETS_SERVICE, options.signal, request.tickets);
+    throw uncertainInFlight(error, sent, request.confirmationId ?? '', VOID_TICKETS_OPERATION, VOID_TICKETS_SERVICE, options.signal, request.tickets, reply);
   }
   const { errors: _errors, ...rest } = body;
   return {

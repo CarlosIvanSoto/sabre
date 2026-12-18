@@ -49,6 +49,12 @@ export interface RestRequest {
    * propaga tal cual. Lo usan la emisión y el void para saber si algo pudo llegar a Sabre (ADR-031).
    */
   beforeSend?: () => void;
+  /**
+   * Se llama con el `SabreGatewayError` de un status HTTP no 2xx **de este request**, justo antes
+   * de lanzarlo; no con los de la petición del token. Lo usan la emisión y el void para separar un
+   * 4xx del servicio de uno del token (ADR-031, Q-156 y Q-159).
+   */
+  onHttpError?: (error: SabreGatewayError) => void;
 }
 
 /**
@@ -247,6 +253,7 @@ export class RestTransport {
     if (!response.ok) {
       const error = gatewayError(request.service, response.status, parsed);
       this.#log.emit('error', 'sabre.request.end', { ...endContext, error });
+      request.onHttpError?.(error);
       throw error;
     }
 

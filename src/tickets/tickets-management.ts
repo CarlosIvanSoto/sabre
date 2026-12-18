@@ -28,7 +28,9 @@ export class TicketsManagement {
    * - **No emitido**: lanza `SabreBusinessError` (p. ej. `PRICE_MISMATCH`, `BOOKING_FULFILLED`) o
    *   `SabreGatewayError` (400, 401, 403, 429).
    * - **Incierto**: lanza `SabreUncertainOutcomeError`. Verifica con `verify`, pasando sus
-   *   `tickets` como `expectedTickets`, antes de pensar en reintentar.
+   *   `tickets` como `expectedTickets`, antes de pensar en reintentar. Incluye cualquier otro 4xx
+   *   del gateway (p. ej. 404, 408, 409 o 499), con `reason: 'UNPARSEABLE'` y el
+   *   `SabreGatewayError` en `cause`.
    *
    * `BOOKING_FULFILLED` quiere decir que la reserva ya tiene boletos, **no** que sean de esta
    * emisión: verifica con `verify`. Los errores de configuración del PCC (comisión, impresora,
@@ -72,8 +74,9 @@ export class TicketsManagement {
    *   Nunca si trae algo ilegible. Si falla el token y el void nunca se mandó, sale el error
    *   original.
    * - **Incierto**: lanza `SabreUncertainOutcomeError` con `operation: 'tickets.void'`. Pasa con
-   *   un fallo de red, cualquier HTTP `>= 500`, un cuerpo ilegible o cortado, un abort o un timeout
-   *   con el request ya mandado, y con estas respuestas 200:
+   *   un fallo de red, cualquier HTTP `>= 500`, cualquier otro 4xx (p. ej. 404, 408, 409 o 499,
+   *   con `reason: 'UNPARSEABLE'`), un cuerpo ilegible o cortado, un abort o un timeout con el
+   *   request ya mandado, y con estas respuestas 200:
    *   - `END_TRANSACTION_PROBLEM` o `INTERNAL_SERVER_TIMEOUT`, con esa `reason`, aunque
    *     lleguen como aviso;
    *   - `PARTIALLY_APPLIED`: un error junto con `voidedTickets`, o, sin `ALLOW_PARTIAL_CANCEL`,

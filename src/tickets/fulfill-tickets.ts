@@ -249,6 +249,7 @@ export async function fulfillTickets(
   const { confirmationId } = request;
   const body: FulfillTicketsRequest = { acceptPriceChanges: false, priceQuoteExpirationMethod: 'Quit', ...request };
   let sent = false;
+  let reply: SabreGatewayError | undefined;
   let response: RawFulfillTicketsResponse;
   try {
     response = await transport.request<RawFulfillTicketsResponse>({
@@ -263,11 +264,14 @@ export async function fulfillTickets(
         options.signal?.throwIfAborted();
         sent = true;
       },
+      onHttpError: (error) => {
+        reply = error;
+      },
       ...(options.signal === undefined ? {} : { signal: options.signal }),
       ...rawHooks(options, FULFILL_TICKETS_OPERATION),
     });
   } catch (error) {
-    throw uncertainInFlight(error, sent, confirmationId, FULFILL_TICKETS_OPERATION, FULFILL_TICKETS_SERVICE, options.signal);
+    throw uncertainInFlight(error, sent, confirmationId, FULFILL_TICKETS_OPERATION, FULFILL_TICKETS_SERVICE, options.signal, undefined, reply);
   }
   return toFulfillTicketsResponse(response, confirmationId);
 }
@@ -279,11 +283,17 @@ export async function fulfillTickets(
  * - `TRANSPORT`: un fallo de red, o cualquier error que no es un `SabreError` con el request ya
  *   mandado (p. ej. la conexión se corta al leer el cuerpo).
  * - `GATEWAY_5XX`: cualquier HTTP `>= 500`, también los de un proxy o CDN (520, 522, 524).
+ * - `UNPARSEABLE`: un 4xx del servicio que no es 400, 401, 403 ni 429 (p. ej. 404, 408, 409 o
+ *   499), solo si quien llama pasa `reply`: `tickets.fulfill` y `tickets.void` (Q-159). La tabla
+ *   de ADR-031 no le da desenlace, y no hay evidencia de que Sabre no lo haya hecho.
  *
  * El resto sale tal cual: los demás `SabreError`, y **todo** error si el request nunca se mandó,
  * también un 5xx o un fallo de red al pedir el token (Q-156). Si ya se había mandado, un 401 del
- * servicio seguido de un 5xx o un fallo de red al renovar el token sigue siendo incierto.
+ * servicio seguido de un 5xx o un fallo de red al renovar el token sigue siendo incierto; seguido
+ * de un 4xx del token, no: ese error no es `reply`.
  * @internal Lo usan también `tickets.void` y el void de `booking.cancel`.
+ * @param reply El `SabreGatewayError` del HTTP no 2xx del propio servicio, si lo hubo
+ *   (`onHttpError`). `booking.cancel` con `VOID` no lo pasa: sus 4xx salen tal cual.
  */
 export function uncertainInFlight(
   error: unknown,
@@ -293,6 +303,7 @@ export function uncertainInFlight(
   service: string,
   signal?: AbortSignal,
   requestedTickets?: readonly string[],
+  reply?: SabreGatewayError,
 ): unknown {
   const verify = operation === FULFILL_TICKETS_OPERATION ? 'tickets.verify' : VERIFY_VOID;
   const make = (reason: SabreUncertainOutcomeReason, detail: string) =>
@@ -310,11 +321,17 @@ export function uncertainInFlight(
   if (error instanceof SabreGatewayError && error.protocol === 'rest') {
     if (error.status === undefined) return make('TRANSPORT', 'fallo de red sin respuesta');
     if (error.status >= 500) return make('GATEWAY_5XX', `HTTP ${error.status} del gateway`);
+    if (error === reply && error.status >= 400 && !SETTLED_4XX.has(error.status)) {
+      return make('UNPARSEABLE', `HTTP ${error.status} del gateway, sin desenlace conocido`);
+    }
   }
   if (error instanceof SabreError) return error;
   if (signal?.aborted === true || isAbortLike(error)) return aborted();
   return make('TRANSPORT', 'fallo sin una respuesta legible, con el request ya mandado');
 }
+
+/** Los 4xx del gateway que la tabla de ADR-031 da por «no emitido» (o «no anulado»). */
+const SETTLED_4XX = new Set([400, 401, 403, 429]);
 
 /** El `AbortError` de un abort o el `TimeoutError` de `AbortSignal.timeout`. */
 function isAbortLike(error: unknown): boolean {

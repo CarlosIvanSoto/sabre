@@ -104,7 +104,16 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Behavior change** in `tickets.fulfill` and `booking.cancel` with `VOID`: any HTTP status
   `>= 500` gives `reason: 'GATEWAY_5XX'`. Before, only `500`, `502`, `503` and `504` did, and
   others, such as a proxy's `520` or `524`, threw `SabreGatewayError`, which is now in `cause`.
-  `4xx` statuses do not change. (#298)
+  For `4xx` statuses, see the next entry. (#298)
+- **Behavior change** in `tickets.fulfill` and `tickets.void`: a gateway `4xx` other than `400`,
+  `401`, `403` and `429` (for example `404`, `408`, `409` or `499`, usually without a Sabre body)
+  now throws `SabreUncertainOutcomeError` with `reason: 'UNPARSEABLE'`, and the
+  `SabreGatewayError` in `cause`. Before, `tickets.fulfill` threw that `SabreGatewayError`, which
+  read as "not issued" although Sabre may have issued. It is never retried. `400`, `401`, `403`
+  and `429` do not change, nor does a `4xx` from the token request after a `401` (the original
+  error is thrown). `booking.cancel` with `VOID` does not change. **If you catch
+  `SabreGatewayError` around `tickets.fulfill`, catch `SabreUncertainOutcomeError` too, and verify
+  before retrying.** (#304)
 - **Behavior change** in `reservation.confirmAirSegments` and `reservation.removeAirSegments`: once
   the update was sent, any error that is not a `SabreError` gives `SabreUncertainOutcomeError` with
   `reason: 'TRANSPORT'` and the original error in `cause`. Before, it was thrown raw. The usual

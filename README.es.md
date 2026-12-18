@@ -354,8 +354,9 @@ Hay cuatro desenlaces:
 
 - **Incierto** cubre `UNABLE_TO_RETRIEVE_TICKETS`, `FULFILLMENT_NOT_CONFIRMED`,
   `INTERNAL_SERVER_TIMEOUT` (salvo que Sabre diga que no emitió boletos nuevos),
-  `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, un fallo de red, un `5xx`, un cuerpo ilegible o
-  cortado, y un abort con el request ya mandado (`ABORTED`, con el motivo del `signal` en `cause`:
+  `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, un fallo de red, un `5xx`, cualquier otro `4xx`
+  del gateway (`404`, `408`, `409`, `499`…: `reason: 'UNPARSEABLE'`, con el `SabreGatewayError`
+  en `cause`), un cuerpo ilegible o cortado, y un abort con el request ya mandado (`ABORTED`, con el motivo del `signal` en `cause`:
   el `AbortError`, el `TimeoutError` de `AbortSignal.timeout(ms)` o uno propio). Un abort antes de
   mandarlo se propaga tal cual, igual que un `5xx` o un fallo de red al pedir el token si el fulfill
   nunca se mandó: no se emitió nada.
@@ -466,7 +467,9 @@ booking.flightTickets?.[0]?.ticketStatusCode; // 'TV'; isTicketed sigue en true
   aviso. Si `warnings` trae otros, `'voided'` no confirma que no faltara alguno: revísalo con
   `booking.get`.
 - Los casos inciertos de arriba lanzan `SabreUncertainOutcomeError` con `operation: 'tickets.void'`,
-  y también estas respuestas con HTTP 200. El `SabreBusinessError`, si lo hay, va en `cause`:
+  y también cualquier `4xx` del gateway que no sea `400`, `401`, `403` ni `429` (`404`, `408`,
+  `409`, `499`…: `reason: 'UNPARSEABLE'`, con el `SabreGatewayError` en `cause`), a diferencia de
+  `booking.cancel`. Lo mismo estas respuestas con HTTP 200. El `SabreBusinessError`, si lo hay, va en `cause`:
 
   | Respuesta | `reason` |
   | --- | --- |

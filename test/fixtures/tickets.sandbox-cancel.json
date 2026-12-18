@@ -1,0 +1,1770 @@
+{
+  "recordedAt": "2026-12-17",
+  "environment": "sandbox",
+  "variant": "cancel",
+  "steps": [
+    {
+      "step": "opciones",
+      "value": {
+        "bfm": 11
+      }
+    },
+    {
+      "step": "itinerario",
+      "value": [
+        "AA2900 DFW-LAX"
+      ]
+    },
+    {
+      "step": "create",
+      "value": {
+        "ok": false,
+        "ms": 1796,
+        "error": {
+          "name": "SabreBusinessError",
+          "code": "UNABLE_TO_BOOK_FLIGHTS_CHECK_SCHEDULE",
+          "message": "createBooking: BAD_REQUEST UNABLE_TO_BOOK_FLIGHTS_CHECK_SCHEDULE en CreateBookingRequest.flightDetails.flights[]: The flight does not operate on the given departure date or the flight number is invalid."
+        }
+      }
+    },
+    {
+      "step": "itinerario",
+      "value": [
+        "AA1247 DFW-LAX"
+      ]
+    },
+    {
+      "step": "create-2",
+      "value": {
+        "ok": true,
+        "ms": 7801,
+        "warnings": [],
+        "errors": []
+      }
+    },
+    {
+      "step": "fulfill",
+      "value": {
+        "ok": true,
+        "ms": 8782,
+        "status": "issued",
+        "tickets": [
+          {
+            "number": "0010000000001",
+            "ticketStatusCode": "TE",
+            "isCommitted": true
+          }
+        ],
+        "warnings": [],
+        "errors": []
+      }
+    },
+    {
+      "step": "verify (0 s)",
+      "value": {
+        "ok": true,
+        "ms": 2419,
+        "status": "issued",
+        "tickets": [
+          {
+            "number": "0010000000001",
+            "code": "TE"
+          }
+        ]
+      }
+    },
+    {
+      "step": "cancel-void",
+      "value": {
+        "ok": true,
+        "ms": 3423,
+        "voidedTickets": [
+          "0010000000001"
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "step": "get-void (0 s)",
+      "value": {
+        "ok": true,
+        "ms": 1308,
+        "flights": 0,
+        "isTicketed": true,
+        "tickets": [
+          {
+            "number": "0010000000001",
+            "code": "TV",
+            "name": "Voided"
+          }
+        ],
+        "warnings": [],
+        "errors": []
+      }
+    },
+    {
+      "step": "verify-despues-del-void",
+      "value": {
+        "ok": true,
+        "ms": 1206,
+        "status": "notFound"
+      }
+    }
+  ],
+  "exchanges": [
+    {
+      "operation": "createBooking",
+      "request": {
+        "targetPcc": "XXXX",
+        "flightDetails": {
+          "flights": [
+            {
+              "flightNumber": 2900,
+              "airlineCode": "AA",
+              "fromAirportCode": "DFW",
+              "toAirportCode": "LAX",
+              "departureDate": "2027-01-16",
+              "departureTime": "13:05",
+              "bookingClass": "B",
+              "flightStatusCode": "NN",
+              "isMarriageGroup": false
+            }
+          ],
+          "flightPricing": [
+            {
+              "qualifiers": {
+                "passengersPricing": [
+                  {
+                    "passengerCode": "ADT",
+                    "numberOfpassengers": 1
+                  }
+                ],
+                "validatingAirlineCode": "AA"
+              }
+            }
+          ]
+        },
+        "travelers": [
+          {
+            "givenName": "TEST",
+            "surname": "PASSENGER",
+            "passengerCode": "ADT",
+            "birthDate": "1980-01-01",
+            "emails": [
+              "test@example.com"
+            ],
+            "phones": [
+              {
+                "number": "5550000000",
+                "label": "M"
+              }
+            ],
+            "identityDocuments": [
+              {
+                "documentType": "SECURE_FLIGHT_PASSENGER_DATA",
+                "givenName": "TEST",
+                "surname": "PASSENGER",
+                "birthDate": "1980-01-01",
+                "gender": "MALE"
+              }
+            ]
+          }
+        ],
+        "contactInfo": {
+          "emails": [
+            "test@example.com"
+          ],
+          "phones": [
+            "5550000000"
+          ]
+        },
+        "agency": {
+          "ticketingPolicy": "TODAY",
+          "agencyCustomerNumber": "XXXX"
+        }
+      },
+      "ms": 1793,
+      "response": {
+        "status": 200,
+        "body": {
+          "timestamp": "2026-12-17T23:59:30",
+          "errors": [
+            {
+              "category": "BAD_REQUEST",
+              "type": "UNABLE_TO_BOOK_FLIGHTS_CHECK_SCHEDULE",
+              "description": "The flight does not operate on the given departure date or the flight number is invalid.",
+              "fieldPath": "CreateBookingRequest.flightDetails.flights[]",
+              "fieldName": "flightNumber"
+            }
+          ],
+          "request": {
+            "targetPcc": "XXXX",
+            "receivedFrom": "Create Booking",
+            "asynchronousUpdateWaitTime": 0,
+            "agency": {
+              "ticketingPolicy": "TODAY",
+              "agencyCustomerNumber": "XXXX"
+            },
+            "flightDetails": {
+              "flights": [
+                {
+                  "flightNumber": 2900,
+                  "airlineCode": "AA",
+                  "fromAirportCode": "DFW",
+                  "toAirportCode": "LAX",
+                  "departureDate": "2027-01-16",
+                  "departureTime": "13:05",
+                  "bookingClass": "B",
+                  "isMarriageGroup": false,
+                  "flightStatusCode": "NN"
+                }
+              ],
+              "flightPricing": [
+                {
+                  "qualifiers": {
+                    "validatingAirlineCode": "AA",
+                    "priceWithTaxes": true,
+                    "passengersPricing": [
+                      {
+                        "passengerCode": "ADT",
+                        "numberOfpassengers": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "travelers": [
+              {
+                "givenName": "TEST",
+                "surname": "PASSENGER",
+                "birthDate": "1980-01-01",
+                "passengerCode": "ADT",
+                "identityDocuments": [
+                  {
+                    "documentType": "SECURE_FLIGHT_PASSENGER_DATA",
+                    "givenName": "TEST",
+                    "surname": "PASSENGER",
+                    "birthDate": "1980-01-01",
+                    "gender": "MALE"
+                  }
+                ],
+                "emails": [
+                  "test@example.com"
+                ],
+                "phones": [
+                  {
+                    "number": "5550000000",
+                    "label": "M"
+                  }
+                ]
+              }
+            ],
+            "contactInfo": {
+              "emails": [
+                "test@example.com"
+              ],
+              "phones": [
+                "5550000000"
+              ]
+            },
+            "returnRequest": true,
+            "retrieveBooking": true
+          }
+        }
+      }
+    },
+    {
+      "operation": "createBooking",
+      "request": {
+        "targetPcc": "XXXX",
+        "flightDetails": {
+          "flights": [
+            {
+              "flightNumber": 1247,
+              "airlineCode": "AA",
+              "fromAirportCode": "DFW",
+              "toAirportCode": "LAX",
+              "departureDate": "2027-01-16",
+              "departureTime": "15:17",
+              "bookingClass": "B",
+              "flightStatusCode": "NN",
+              "isMarriageGroup": false
+            }
+          ],
+          "flightPricing": [
+            {
+              "qualifiers": {
+                "passengersPricing": [
+                  {
+                    "passengerCode": "ADT",
+                    "numberOfpassengers": 1
+                  }
+                ],
+                "validatingAirlineCode": "AA"
+              }
+            }
+          ]
+        },
+        "travelers": [
+          {
+            "givenName": "TEST",
+            "surname": "PASSENGER",
+            "passengerCode": "ADT",
+            "birthDate": "1980-01-01",
+            "emails": [
+              "test@example.com"
+            ],
+            "phones": [
+              {
+                "number": "5550000000",
+                "label": "M"
+              }
+            ],
+            "identityDocuments": [
+              {
+                "documentType": "SECURE_FLIGHT_PASSENGER_DATA",
+                "givenName": "TEST",
+                "surname": "PASSENGER",
+                "birthDate": "1980-01-01",
+                "gender": "MALE"
+              }
+            ]
+          }
+        ],
+        "contactInfo": {
+          "emails": [
+            "test@example.com"
+          ],
+          "phones": [
+            "5550000000"
+          ]
+        },
+        "agency": {
+          "ticketingPolicy": "TODAY",
+          "agencyCustomerNumber": "XXXX"
+        }
+      },
+      "ms": 7801,
+      "response": {
+        "status": 200,
+        "body": {
+          "timestamp": "2026-12-17T23:59:38",
+          "confirmationId": "AAAAAA",
+          "booking": {
+            "bookingId": "AAAAAA",
+            "startDate": "2027-01-16",
+            "endDate": "2027-01-16",
+            "isCancelable": false,
+            "isTicketed": false,
+            "agencyCustomerNumber": "XXXX",
+            "creationDetails": {
+              "creationUserSine": "AAA",
+              "creationDate": "2026-12-17",
+              "creationTime": "17:59",
+              "userWorkPcc": "XXXX",
+              "userHomePcc": "XXXX",
+              "primeHostId": "1S",
+              "lastUpdateDate": "2026-12-17",
+              "lastUpdateTime": "17:59",
+              "numberOfUpdates": 2
+            },
+            "contactInfo": {
+              "emails": [
+                "test@example.com"
+              ],
+              "phones": [
+                "5550000000",
+                "5550000000"
+              ]
+            },
+            "travelers": [
+              {
+                "givenName": "TEST",
+                "surname": "PASSENGER",
+                "type": "ADULT",
+                "passengerCode": "ADT",
+                "nameAssociationId": "1",
+                "emails": [
+                  "test@example.com"
+                ],
+                "phones": [
+                  {
+                    "number": "5550000000",
+                    "label": "M"
+                  }
+                ],
+                "identityDocuments": [
+                  {
+                    "documentType": "SECURE_FLIGHT_PASSENGER_DATA",
+                    "givenName": "TEST",
+                    "surname": "PASSENGER",
+                    "birthDate": "1980-01-01",
+                    "gender": "MALE",
+                    "itemId": "957314c5000c34c24a200081b28fd8397d7b2a9cdc61d625a3883ecdca26317cf999d3252f9ca4403d668b0cba7d64fb81c6767dae44189c5245db5be4116154"
+                  }
+                ]
+              }
+            ],
+            "flights": [
+              {
+                "itemId": "11",
+                "confirmationId": "AAAAAB",
+                "sourceType": "ATPCO",
+                "flightNumber": 1247,
+                "airlineCode": "AA",
+                "airlineName": "AMERICAN AIRLINES",
+                "operatingFlightNumber": 1247,
+                "operatingAirlineCode": "AA",
+                "operatingAirlineName": "AMERICAN AIRLINES",
+                "fromAirportCode": "DFW",
+                "toAirportCode": "LAX",
+                "departureDate": "2027-01-16",
+                "departureTime": "15:17:00",
+                "arrivalDate": "2027-01-16",
+                "arrivalTime": "16:44:00",
+                "numberOfSeats": 1,
+                "cabinTypeName": "ECONOMY",
+                "cabinTypeCode": "Y",
+                "aircraftTypeCode": "321",
+                "aircraftTypeName": "AIRBUS",
+                "bookingClass": "B",
+                "meals": [
+                  {
+                    "code": "F",
+                    "description": "Food for purchase"
+                  }
+                ],
+                "flightStatusCode": "HK",
+                "flightStatusName": "Confirmed",
+                "durationInMinutes": 207,
+                "distanceInMiles": 1235,
+                "travelerIndices": [
+                  1
+                ],
+                "identityDocuments": [
+                  {
+                    "itemId": "957314c5000c34c24a200081b28fd8397d7b2a9cdc61d625a3883ecdca26317cf999d3252f9ca4403d668b0cba7d64fb81c6767dae44189c5245db5be4116154",
+                    "status": "Confirmed"
+                  }
+                ],
+                "creationDate": "2026-12-17",
+                "creationTime": "17:59"
+              }
+            ],
+            "journeys": [
+              {
+                "firstAirportCode": "DFW",
+                "departureDate": "2027-01-16",
+                "departureTime": "15:17",
+                "lastAirportCode": "LAX",
+                "numberOfFlights": 1
+              }
+            ],
+            "fareRules": [
+              {
+                "originAirportCode": "DFW",
+                "destinationAirportCode": "LAX",
+                "owningAirlineCode": "AA",
+                "passengerCode": "ADT",
+                "isRefundable": false,
+                "isChangeable": false
+              }
+            ],
+            "fareOffers": [
+              {
+                "travelerIndices": [
+                  1
+                ],
+                "flights": [
+                  {
+                    "itemId": "11"
+                  }
+                ],
+                "cabinBaggageAllowance": {
+                  "maximumPieces": 2,
+                  "baggagePieces": [
+                    {
+                      "maximumSizeInInches": 45,
+                      "maximumSizeInCentimeters": 115,
+                      "numberOfPieces": 1
+                    },
+                    {
+                      "maximumSizeInInches": 40,
+                      "maximumSizeInCentimeters": 101,
+                      "numberOfPieces": 1
+                    }
+                  ]
+                },
+                "checkedBaggageAllowance": {
+                  "maximumPieces": 0,
+                  "baggagePieces": [
+                    {
+                      "maximumSizeInInches": 62,
+                      "maximumSizeInCentimeters": 158,
+                      "maximumWeightInPounds": 50,
+                      "maximumWeightInKilograms": 23,
+                      "numberOfPieces": 0
+                    },
+                    {
+                      "numberOfPieces": 1,
+                      "specialItemDescription": "ASSISTIVE DEVICES"
+                    },
+                    {
+                      "numberOfPieces": 1,
+                      "specialItemDescription": "INFANT CAR SEAT"
+                    },
+                    {
+                      "numberOfPieces": 1,
+                      "specialItemDescription": "STROLLER OR PUSHCHAIR"
+                    }
+                  ]
+                },
+                "checkedBaggageCharges": [
+                  {
+                    "maximumSizeInInches": 62,
+                    "maximumSizeInCentimeters": 158,
+                    "maximumWeightInPounds": 50,
+                    "maximumWeightInKilograms": 23,
+                    "numberOfPieces": 1,
+                    "isCheckInOnly": true,
+                    "fee": {
+                      "amount": "55.00",
+                      "currencyCode": "USD"
+                    }
+                  },
+                  {
+                    "maximumSizeInInches": 62,
+                    "maximumSizeInCentimeters": 158,
+                    "maximumWeightInPounds": 50,
+                    "maximumWeightInKilograms": 23,
+                    "numberOfPieces": 1,
+                    "isCheckInOnly": true,
+                    "fee": {
+                      "amount": "65.00",
+                      "currencyCode": "USD"
+                    }
+                  }
+                ]
+              }
+            ],
+            "fares": [
+              {
+                "creationDetails": {
+                  "creationUserSine": "AAA",
+                  "creationDate": "2026-12-17",
+                  "creationTime": "17:59",
+                  "purchaseDeadlineDate": "2026-12-17",
+                  "purchaseDeadlineTime": "23:59",
+                  "userWorkPcc": "XXXX",
+                  "userHomePcc": "XXXX"
+                },
+                "airlineCode": "AA",
+                "fareCalculationLine": "DFW AA LAX95.81USD95.81END ZPDFW XFDFW4.5",
+                "isNegotiatedFare": false,
+                "fareConstruction": [
+                  {
+                    "fareBasisCode": "OWAHUTBX/C009",
+                    "baseRate": {
+                      "amount": "95.81",
+                      "currencyCode": "USD"
+                    },
+                    "brandFareCode": "BASIC",
+                    "brandFareName": "BASIC ECONOMY",
+                    "brandProgramCode": "AADOM",
+                    "brandProgramName": "AABFDOM1S",
+                    "isCurrentItinerary": true
+                  }
+                ],
+                "taxBreakdown": [
+                  {
+                    "taxCode": "US",
+                    "taxAmount": {
+                      "amount": "142.80",
+                      "currencyCode": "MXN"
+                    }
+                  },
+                  {
+                    "taxCode": "ZP",
+                    "taxAmount": {
+                      "amount": "105.33",
+                      "currencyCode": "MXN"
+                    }
+                  },
+                  {
+                    "taxCode": "AY",
+                    "taxAmount": {
+                      "amount": "111.30",
+                      "currencyCode": "MXN"
+                    }
+                  },
+                  {
+                    "taxCode": "XF",
+                    "taxAmount": {
+                      "amount": "89.44",
+                      "currencyCode": "MXN"
+                    }
+                  }
+                ],
+                "totals": {
+                  "subtotal": "1904.00",
+                  "taxes": "448.87",
+                  "total": "2352.87",
+                  "currencyCode": "MXN"
+                },
+                "originalTotalValues": {
+                  "total": "95.81",
+                  "currencyCode": "USD"
+                },
+                "pricingTypeCode": "S",
+                "pricingTypeName": "System",
+                "pricingStatusCode": "A",
+                "pricingStatusName": "Active",
+                "hasValidPricing": true,
+                "requestedTravelerType": "ADT",
+                "pricedTravelerType": "ADT",
+                "recordTypeCode": "PQ",
+                "recordTypeName": "Price Quote",
+                "recordId": "1"
+              }
+            ],
+            "allSegments": [
+              {
+                "id": "11",
+                "type": "FLIGHT",
+                "text": "1247",
+                "vendorCode": "AA",
+                "startDate": "2027-01-16",
+                "startTime": "15:17:00",
+                "startLocationCode": "DFW",
+                "endDate": "2027-01-16",
+                "endTime": "16:44:00",
+                "endLocationCode": "LAX"
+              }
+            ],
+            "payments": {
+              "flightTotals": [
+                {
+                  "subtotal": "1904.00",
+                  "taxes": "448.87",
+                  "total": "2352.87",
+                  "currencyCode": "MXN"
+                }
+              ]
+            },
+            "specialServices": [
+              {
+                "travelerIndices": [
+                  1
+                ],
+                "code": "DOCS",
+                "name": "API-Passenger Travel Document",
+                "message": "/DB/01JAN1980/M/PASSENGER/TEST",
+                "statusCode": "HK",
+                "statusName": "Confirmed"
+              }
+            ]
+          },
+          "request": {
+            "targetPcc": "XXXX",
+            "receivedFrom": "Create Booking",
+            "asynchronousUpdateWaitTime": 0,
+            "agency": {
+              "ticketingPolicy": "TODAY",
+              "agencyCustomerNumber": "XXXX"
+            },
+            "flightDetails": {
+              "flights": [
+                {
+                  "flightNumber": 1247,
+                  "airlineCode": "AA",
+                  "fromAirportCode": "DFW",
+                  "toAirportCode": "LAX",
+                  "departureDate": "2027-01-16",
+                  "departureTime": "15:17",
+                  "bookingClass": "B",
+                  "isMarriageGroup": false,
+                  "flightStatusCode": "NN"
+                }
+              ],
+              "flightPricing": [
+                {
+                  "qualifiers": {
+                    "validatingAirlineCode": "AA",
+                    "priceWithTaxes": true,
+                    "passengersPricing": [
+                      {
+                        "passengerCode": "ADT",
+                        "numberOfpassengers": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "travelers": [
+              {
+                "givenName": "TEST",
+                "surname": "PASSENGER",
+                "birthDate": "1980-01-01",
+                "passengerCode": "ADT",
+                "identityDocuments": [
+                  {
+                    "documentType": "SECURE_FLIGHT_PASSENGER_DATA",
+                    "givenName": "TEST",
+                    "surname": "PASSENGER",
+                    "birthDate": "1980-01-01",
+                    "gender": "MALE"
+                  }
+                ],
+                "emails": [
+                  "test@example.com"
+                ],
+                "phones": [
+                  {
+                    "number": "5550000000",
+                    "label": "M"
+                  }
+                ]
+              }
+            ],
+            "contactInfo": {
+              "emails": [
+                "test@example.com"
+              ],
+              "phones": [
+                "5550000000"
+              ]
+            },
+            "returnRequest": true,
+            "retrieveBooking": true
+          }
+        }
+      }
+    },
+    {
+      "operation": "fulfillFlightTickets",
+      "request": {
+        "acceptPriceChanges": false,
+        "priceQuoteExpirationMethod": "Quit",
+        "confirmationId": "AAAAAA",
+        "targetPcc": "XXXX",
+        "fulfillments": [
+          {
+            "payment": {
+              "primaryFormOfPayment": 1
+            },
+            "ticketingQualifiers": {
+              "commissionPercentage": "0.00"
+            }
+          }
+        ],
+        "formsOfPayment": [
+          {
+            "type": "CASH"
+          }
+        ],
+        "designatePrinters": [
+          {
+            "profileNumber": 1
+          }
+        ]
+      },
+      "ms": 8781,
+      "response": {
+        "status": 200,
+        "body": {
+          "timestamp": "2026-12-17T23:59:47",
+          "tickets": [
+            {
+              "isCommitted": true,
+              "number": "0010000000001",
+              "date": "2026-12-17",
+              "travelerGivenName": "TEST",
+              "travelerSurname": "PASSENGER",
+              "payment": {
+                "total": "2352.87",
+                "currencyCode": "MXN"
+              },
+              "ticketStatusName": "Issued",
+              "ticketStatusCode": "TE",
+              "ticketingPcc": "XXXX"
+            }
+          ],
+          "request": {
+            "confirmationId": "AAAAAA",
+            "retainAccounting": false,
+            "fulfillments": [
+              {
+                "ticketingQualifiers": {
+                  "commissionPercentage": "0.00",
+                  "priceWithTaxes": true,
+                  "returnFareFlexibilityDetails": false,
+                  "isNetFareCommission": false
+                },
+                "payment": {
+                  "primaryFormOfPayment": 1
+                }
+              }
+            ],
+            "targetPcc": "XXXX",
+            "receivedFrom": "Fulfill Flight Tickets",
+            "designatePrinters": [
+              {
+                "profileNumber": 1
+              }
+            ],
+            "formsOfPayment": [
+              {
+                "type": "CASH"
+              }
+            ],
+            "generateSingleInvoice": false,
+            "commitTicketToBookingWaitTime": 0,
+            "acceptNegotiatedFare": true,
+            "acceptPriceChanges": false,
+            "backDatePriceQuoteMethod": "Reprice",
+            "priceQuoteExpirationMethod": "Quit",
+            "returnRequest": true
+          }
+        }
+      }
+    },
+    {
+      "operation": "getBooking",
+      "request": {
+        "confirmationId": "AAAAAA",
+        "targetPcc": "XXXX"
+      },
+      "ms": 2418,
+      "response": {
+        "status": 200,
+        "body": {
+          "bookingId": "AAAAAA",
+          "startDate": "2027-01-16",
+          "endDate": "2027-01-16",
+          "isCancelable": false,
+          "isTicketed": true,
+          "agencyCustomerNumber": "XXXX",
+          "creationDetails": {
+            "creationUserSine": "AAA",
+            "creationDate": "2026-12-17",
+            "creationTime": "17:59",
+            "userWorkPcc": "XXXX",
+            "userHomePcc": "XXXX",
+            "primeHostId": "1S",
+            "lastUpdateDate": "2026-12-17",
+            "lastUpdateTime": "17:59",
+            "numberOfUpdates": 3
+          },
+          "contactInfo": {
+            "emails": [
+              "test@example.com"
+            ],
+            "phones": [
+              "5550000000",
+              "5550000000"
+            ]
+          },
+          "travelers": [
+            {
+              "givenName": "TEST",
+              "surname": "PASSENGER",
+              "type": "ADULT",
+              "passengerCode": "ADT",
+              "nameAssociationId": "1",
+              "emails": [
+                "test@example.com"
+              ],
+              "phones": [
+                {
+                  "number": "5550000000",
+                  "label": "M"
+                }
+              ],
+              "identityDocuments": [
+                {
+                  "documentType": "SECURE_FLIGHT_PASSENGER_DATA",
+                  "givenName": "TEST",
+                  "surname": "PASSENGER",
+                  "birthDate": "1980-01-01",
+                  "gender": "MALE",
+                  "itemId": "957314c5000c34c24a200081b28fd8397d7b2a9cdc61d625a3883ecdca26317cf999d3252f9ca4403d668b0cba7d64fb81c6767dae44189c5245db5be4116154"
+                }
+              ]
+            }
+          ],
+          "flights": [
+            {
+              "itemId": "11",
+              "confirmationId": "AAAAAB",
+              "sourceType": "ATPCO",
+              "flightNumber": 1247,
+              "airlineCode": "AA",
+              "airlineName": "AMERICAN AIRLINES",
+              "operatingFlightNumber": 1247,
+              "operatingAirlineCode": "AA",
+              "operatingAirlineName": "AMERICAN AIRLINES",
+              "fromAirportCode": "DFW",
+              "toAirportCode": "LAX",
+              "departureDate": "2027-01-16",
+              "departureTime": "15:17:00",
+              "arrivalDate": "2027-01-16",
+              "arrivalTime": "16:44:00",
+              "numberOfSeats": 1,
+              "cabinTypeName": "ECONOMY",
+              "cabinTypeCode": "Y",
+              "aircraftTypeCode": "321",
+              "aircraftTypeName": "AIRBUS",
+              "bookingClass": "B",
+              "meals": [
+                {
+                  "code": "F",
+                  "description": "Food for purchase"
+                }
+              ],
+              "flightStatusCode": "HK",
+              "flightStatusName": "Confirmed",
+              "durationInMinutes": 207,
+              "distanceInMiles": 1235,
+              "travelerIndices": [
+                1
+              ],
+              "identityDocuments": [
+                {
+                  "itemId": "957314c5000c34c24a200081b28fd8397d7b2a9cdc61d625a3883ecdca26317cf999d3252f9ca4403d668b0cba7d64fb81c6767dae44189c5245db5be4116154",
+                  "status": "Confirmed"
+                }
+              ],
+              "creationDate": "2026-12-17",
+              "creationTime": "17:59"
+            }
+          ],
+          "journeys": [
+            {
+              "firstAirportCode": "DFW",
+              "departureDate": "2027-01-16",
+              "departureTime": "15:17",
+              "lastAirportCode": "LAX",
+              "numberOfFlights": 1
+            }
+          ],
+          "fareRules": [
+            {
+              "originAirportCode": "DFW",
+              "destinationAirportCode": "LAX",
+              "owningAirlineCode": "AA",
+              "passengerCode": "ADT",
+              "isRefundable": false,
+              "isChangeable": false
+            }
+          ],
+          "fareOffers": [
+            {
+              "travelerIndices": [
+                1
+              ],
+              "flights": [
+                {
+                  "itemId": "11"
+                }
+              ],
+              "cabinBaggageAllowance": {
+                "maximumPieces": 2,
+                "baggagePieces": [
+                  {
+                    "maximumSizeInInches": 45,
+                    "maximumSizeInCentimeters": 115,
+                    "numberOfPieces": 1
+                  },
+                  {
+                    "maximumSizeInInches": 40,
+                    "maximumSizeInCentimeters": 101,
+                    "numberOfPieces": 1
+                  }
+                ]
+              },
+              "checkedBaggageAllowance": {
+                "maximumPieces": 0,
+                "baggagePieces": [
+                  {
+                    "maximumSizeInInches": 62,
+                    "maximumSizeInCentimeters": 158,
+                    "maximumWeightInPounds": 50,
+                    "maximumWeightInKilograms": 23,
+                    "numberOfPieces": 0
+                  },
+                  {
+                    "numberOfPieces": 0,
+                    "specialItemDescription": "ASSISTIVE DEVICES"
+                  },
+                  {
+                    "numberOfPieces": 0,
+                    "specialItemDescription": "INFANT CAR SEAT"
+                  },
+                  {
+                    "numberOfPieces": 0,
+                    "specialItemDescription": "STROLLER OR PUSHCHAIR"
+                  }
+                ]
+              },
+              "checkedBaggageCharges": [
+                {
+                  "maximumSizeInInches": 62,
+                  "maximumSizeInCentimeters": 158,
+                  "maximumWeightInPounds": 50,
+                  "maximumWeightInKilograms": 23,
+                  "numberOfPieces": 1,
+                  "isCheckInOnly": true,
+                  "fee": {
+                    "amount": "55.00",
+                    "currencyCode": "USD"
+                  }
+                },
+                {
+                  "maximumSizeInInches": 62,
+                  "maximumSizeInCentimeters": 158,
+                  "maximumWeightInPounds": 50,
+                  "maximumWeightInKilograms": 23,
+                  "numberOfPieces": 1,
+                  "isCheckInOnly": true,
+                  "fee": {
+                    "amount": "65.00",
+                    "currencyCode": "USD"
+                  }
+                }
+              ]
+            }
+          ],
+          "fares": [
+            {
+              "creationDetails": {
+                "creationUserSine": "AAA",
+                "creationDate": "2026-12-17",
+                "creationTime": "17:59",
+                "purchaseDeadlineDate": "2026-12-17",
+                "purchaseDeadlineTime": "23:59",
+                "userWorkPcc": "XXXX",
+                "userHomePcc": "XXXX"
+              },
+              "airlineCode": "AA",
+              "fareCalculationLine": "DFW AA LAX95.81USD95.81END ZPDFW XFDFW4.5",
+              "isNegotiatedFare": false,
+              "fareConstruction": [
+                {
+                  "fareBasisCode": "OWAHUTBX/C009",
+                  "baseRate": {
+                    "amount": "95.81",
+                    "currencyCode": "USD"
+                  },
+                  "brandFareCode": "BASIC",
+                  "brandFareName": "BASIC ECONOMY",
+                  "brandProgramCode": "AADOM",
+                  "brandProgramName": "AABFDOM1S",
+                  "isCurrentItinerary": true
+                }
+              ],
+              "taxBreakdown": [
+                {
+                  "taxCode": "US",
+                  "taxAmount": {
+                    "amount": "142.80",
+                    "currencyCode": "MXN"
+                  }
+                },
+                {
+                  "taxCode": "ZP",
+                  "taxAmount": {
+                    "amount": "105.33",
+                    "currencyCode": "MXN"
+                  }
+                },
+                {
+                  "taxCode": "AY",
+                  "taxAmount": {
+                    "amount": "111.30",
+                    "currencyCode": "MXN"
+                  }
+                },
+                {
+                  "taxCode": "XF",
+                  "taxAmount": {
+                    "amount": "89.44",
+                    "currencyCode": "MXN"
+                  }
+                }
+              ],
+              "totals": {
+                "subtotal": "1904.00",
+                "taxes": "448.87",
+                "total": "2352.87",
+                "currencyCode": "MXN"
+              },
+              "originalTotalValues": {
+                "total": "95.81",
+                "currencyCode": "USD"
+              },
+              "pricingTypeCode": "S",
+              "pricingTypeName": "System",
+              "pricingStatusCode": "A",
+              "pricingStatusName": "Active",
+              "requestedTravelerType": "ADT",
+              "pricedTravelerType": "ADT",
+              "recordTypeCode": "PQ",
+              "recordTypeName": "Price Quote",
+              "recordId": "1"
+            }
+          ],
+          "remarks": [
+            {
+              "type": "GENERAL",
+              "text": "XXTAW/"
+            }
+          ],
+          "allSegments": [
+            {
+              "id": "11",
+              "type": "FLIGHT",
+              "text": "1247",
+              "vendorCode": "AA",
+              "startDate": "2027-01-16",
+              "startTime": "15:17:00",
+              "startLocationCode": "DFW",
+              "endDate": "2027-01-16",
+              "endTime": "16:44:00",
+              "endLocationCode": "LAX"
+            }
+          ],
+          "flightTickets": [
+            {
+              "number": "0010000000001",
+              "date": "2026-12-17",
+              "agencyIataNumber": "00000000",
+              "airlineCode": "AA",
+              "travelerIndex": 1,
+              "flightCoupons": [
+                {
+                  "itemId": "11",
+                  "couponStatus": "Not Flown",
+                  "couponStatusCode": "I"
+                }
+              ],
+              "payment": {
+                "subtotal": "1904.00",
+                "taxes": "448.87",
+                "total": "2352.87",
+                "currencyCode": "MXN"
+              },
+              "ticketStatusName": "Issued",
+              "ticketStatusCode": "TE",
+              "ticketingPcc": "XXXX",
+              "commission": {
+                "commissionAmount": "0.00",
+                "currencyCode": "MXN",
+                "commissionPercentage": "0.00"
+              }
+            }
+          ],
+          "payments": {
+            "flightTotals": [
+              {
+                "subtotal": "1904.00",
+                "taxes": "448.87",
+                "total": "2352.87",
+                "currencyCode": "MXN"
+              }
+            ],
+            "flightCurrentTotals": [
+              {
+                "subtotal": "1904.00",
+                "taxes": "448.87",
+                "total": "2352.87",
+                "currencyCode": "MXN"
+              }
+            ]
+          },
+          "specialServices": [
+            {
+              "travelerIndices": [
+                1
+              ],
+              "code": "DOCS",
+              "name": "API-Passenger Travel Document",
+              "message": "/DB/01JAN1980/M/PASSENGER/TEST",
+              "statusCode": "HK",
+              "statusName": "Confirmed"
+            },
+            {
+              "travelerIndices": [
+                1
+              ],
+              "flights": [
+                {
+                  "itemId": "11"
+                }
+              ],
+              "code": "TKNE",
+              "message": "/0010000000001C1",
+              "statusCode": "HK",
+              "statusName": "Confirmed"
+            }
+          ],
+          "accountingItems": [
+            {
+              "fareApplicationType": "Single Traveler",
+              "formOfPaymentType": "Cash",
+              "creationType": "First Issuance",
+              "airlineCode": "AA",
+              "ticketNumber": "0010000000001",
+              "commission": {
+                "commissionAmount": ".00"
+              },
+              "fareAmount": "1904.00",
+              "taxAmount": "448.87",
+              "travelerIndices": [
+                1
+              ],
+              "tariffBasisType": "Foreign",
+              "goodsAndServicesTax": {
+                "code": "D",
+                "amount": "0.00"
+              },
+              "text": "AA$0000000001/ .00/ 1904.00/ 448.87/D0.00/D0.00/ONE/CA 1.1PASSENGER TEST/1/F/E"
+            }
+          ],
+          "timestamp": "2026-12-17T23:59:49",
+          "bookingSignature": "XXXX",
+          "request": {
+            "confirmationId": "AAAAAA",
+            "targetPcc": "XXXX"
+          },
+          "minimumConnectingTimeStatus": "Not Required"
+        }
+      }
+    },
+    {
+      "operation": "cancelBooking",
+      "request": {
+        "confirmationId": "AAAAAA",
+        "targetPcc": "XXXX",
+        "cancelAll": true,
+        "flightTicketOperation": "VOID",
+        "retrieveBooking": true
+      },
+      "ms": 3422,
+      "response": {
+        "status": 200,
+        "body": {
+          "timestamp": "2026-12-17T23:59:53",
+          "request": {
+            "confirmationId": "AAAAAA",
+            "retrieveBooking": true,
+            "flightTicketOperation": "VOID",
+            "errorHandlingPolicy": "HALT_ON_ERROR",
+            "cancelAll": true,
+            "targetPcc": "XXXX",
+            "voidNonElectronicTickets": false,
+            "refundDocumentsType": "Tickets"
+          },
+          "booking": {
+            "bookingId": "AAAAAA",
+            "agencyCustomerNumber": "XXXX",
+            "travelers": [
+              {
+                "givenName": "TEST",
+                "surname": "PASSENGER",
+                "type": "ADULT",
+                "passengerCode": "ADT",
+                "nameAssociationId": "1",
+                "emails": [
+                  "test@example.com"
+                ],
+                "phones": [
+                  {
+                    "number": "5550000000",
+                    "label": "M"
+                  }
+                ],
+                "identityDocuments": [
+                  {
+                    "documentType": "SECURE_FLIGHT_PASSENGER_DATA",
+                    "givenName": "TEST",
+                    "surname": "PASSENGER",
+                    "birthDate": "1980-01-01",
+                    "gender": "MALE",
+                    "itemId": "957314c5000c34c24a200081b28fd8397d7b2a9cdc61d625a3883ecdca26317cf999d3252f9ca4403d668b0cba7d64fb81c6767dae44189c5245db5be4116154"
+                  }
+                ]
+              }
+            ]
+          },
+          "voidedTickets": [
+            "0010000000001"
+          ]
+        }
+      }
+    },
+    {
+      "operation": "getBooking",
+      "request": {
+        "confirmationId": "AAAAAA",
+        "targetPcc": "XXXX"
+      },
+      "ms": 1307,
+      "response": {
+        "status": 200,
+        "body": {
+          "bookingId": "AAAAAA",
+          "isCancelable": true,
+          "isTicketed": true,
+          "agencyCustomerNumber": "XXXX",
+          "creationDetails": {
+            "creationUserSine": "AAA",
+            "creationDate": "2026-12-17",
+            "creationTime": "17:59",
+            "userWorkPcc": "XXXX",
+            "userHomePcc": "XXXX",
+            "primeHostId": "1S",
+            "lastUpdateDate": "2026-12-17",
+            "lastUpdateTime": "17:59",
+            "numberOfUpdates": 4
+          },
+          "contactInfo": {
+            "emails": [
+              "test@example.com"
+            ],
+            "phones": [
+              "5550000000",
+              "5550000000"
+            ]
+          },
+          "travelers": [
+            {
+              "givenName": "TEST",
+              "surname": "PASSENGER",
+              "type": "ADULT",
+              "passengerCode": "ADT",
+              "nameAssociationId": "1",
+              "emails": [
+                "test@example.com"
+              ],
+              "phones": [
+                {
+                  "number": "5550000000",
+                  "label": "M"
+                }
+              ],
+              "identityDocuments": [
+                {
+                  "documentType": "SECURE_FLIGHT_PASSENGER_DATA",
+                  "givenName": "TEST",
+                  "surname": "PASSENGER",
+                  "birthDate": "1980-01-01",
+                  "gender": "MALE",
+                  "itemId": "957314c5000c34c24a200081b28fd8397d7b2a9cdc61d625a3883ecdca26317cf999d3252f9ca4403d668b0cba7d64fb81c6767dae44189c5245db5be4116154"
+                }
+              ]
+            }
+          ],
+          "fares": [
+            {
+              "creationDetails": {
+                "creationUserSine": "AAA",
+                "creationDate": "2026-12-17",
+                "creationTime": "17:59",
+                "purchaseDeadlineDate": "2026-12-17",
+                "purchaseDeadlineTime": "23:59",
+                "userWorkPcc": "XXXX",
+                "userHomePcc": "XXXX"
+              },
+              "airlineCode": "AA",
+              "fareCalculationLine": "DFW AA LAX95.81USD95.81END ZPDFW XFDFW4.5",
+              "isNegotiatedFare": false,
+              "fareConstruction": [
+                {
+                  "fareBasisCode": "OWAHUTBX/C009",
+                  "baseRate": {
+                    "amount": "95.81",
+                    "currencyCode": "USD"
+                  },
+                  "brandFareCode": "BASIC",
+                  "brandFareName": "BASIC ECONOMY",
+                  "brandProgramCode": "AADOM",
+                  "brandProgramName": "AABFDOM1S",
+                  "isCurrentItinerary": false
+                }
+              ],
+              "taxBreakdown": [
+                {
+                  "taxCode": "US",
+                  "taxAmount": {
+                    "amount": "142.80",
+                    "currencyCode": "MXN"
+                  }
+                },
+                {
+                  "taxCode": "ZP",
+                  "taxAmount": {
+                    "amount": "105.33",
+                    "currencyCode": "MXN"
+                  }
+                },
+                {
+                  "taxCode": "AY",
+                  "taxAmount": {
+                    "amount": "111.30",
+                    "currencyCode": "MXN"
+                  }
+                },
+                {
+                  "taxCode": "XF",
+                  "taxAmount": {
+                    "amount": "89.44",
+                    "currencyCode": "MXN"
+                  }
+                }
+              ],
+              "totals": {
+                "subtotal": "1904.00",
+                "taxes": "448.87",
+                "total": "2352.87",
+                "currencyCode": "MXN"
+              },
+              "originalTotalValues": {
+                "total": "95.81",
+                "currencyCode": "USD"
+              },
+              "pricingTypeCode": "S",
+              "pricingTypeName": "System",
+              "pricingStatusCode": "A",
+              "pricingStatusName": "Active",
+              "requestedTravelerType": "ADT",
+              "pricedTravelerType": "ADT",
+              "recordTypeCode": "PQ",
+              "recordTypeName": "Price Quote",
+              "recordId": "1"
+            }
+          ],
+          "remarks": [
+            {
+              "type": "GENERAL",
+              "text": "XXTAW/"
+            }
+          ],
+          "flightTickets": [
+            {
+              "number": "0010000000001",
+              "date": "2026-12-17",
+              "agencyIataNumber": "00000000",
+              "airlineCode": "AA",
+              "travelerIndex": 1,
+              "allCoupons": [
+                {
+                  "couponStatus": "Voided",
+                  "couponStatusCode": "V"
+                }
+              ],
+              "payment": {
+                "subtotal": "1904.00",
+                "taxes": "448.87",
+                "total": "2352.87",
+                "currencyCode": "MXN"
+              },
+              "ticketStatusName": "Voided",
+              "ticketStatusCode": "TV",
+              "ticketingPcc": "XXXX",
+              "commission": {
+                "commissionAmount": "0.00",
+                "currencyCode": "MXN",
+                "commissionPercentage": "0.00"
+              }
+            }
+          ],
+          "payments": {
+            "flightTotals": [
+              {
+                "subtotal": "1904.00",
+                "taxes": "448.87",
+                "total": "2352.87",
+                "currencyCode": "MXN"
+              }
+            ]
+          },
+          "specialServices": [
+            {
+              "travelerIndices": [
+                1
+              ],
+              "code": "DOCS",
+              "name": "API-Passenger Travel Document",
+              "message": "/DB/01JAN1980/M/PASSENGER/TEST",
+              "statusCode": "HK",
+              "statusName": "Confirmed"
+            }
+          ],
+          "accountingItems": [
+            {
+              "fareApplicationType": "Single Traveler",
+              "formOfPaymentType": "Cash",
+              "creationType": "First Issuance",
+              "airlineCode": "AA",
+              "ticketNumber": "0010000000001",
+              "commission": {
+                "commissionAmount": ".00"
+              },
+              "fareAmount": "1904.00",
+              "taxAmount": "448.87",
+              "travelerIndices": [
+                1
+              ],
+              "tariffBasisType": "Foreign",
+              "goodsAndServicesTax": {
+                "code": "D",
+                "amount": "0.00"
+              },
+              "text": "AA$0000000001/ .00/ 1904.00/ 448.87/D0.00/D0.00/ONE/CA 1.1PASSENGER TEST/1/F/E"
+            }
+          ],
+          "timestamp": "2026-12-17T23:59:54",
+          "bookingSignature": "XXXX",
+          "request": {
+            "confirmationId": "AAAAAA",
+            "targetPcc": "XXXX"
+          },
+          "minimumConnectingTimeStatus": "Not Required"
+        }
+      }
+    },
+    {
+      "operation": "getBooking",
+      "request": {
+        "confirmationId": "AAAAAA",
+        "targetPcc": "XXXX"
+      },
+      "ms": 1206,
+      "response": {
+        "status": 200,
+        "body": {
+          "bookingId": "AAAAAA",
+          "isCancelable": true,
+          "isTicketed": true,
+          "agencyCustomerNumber": "XXXX",
+          "creationDetails": {
+            "creationUserSine": "AAA",
+            "creationDate": "2026-12-17",
+            "creationTime": "17:59",
+            "userWorkPcc": "XXXX",
+            "userHomePcc": "XXXX",
+            "primeHostId": "1S",
+            "lastUpdateDate": "2026-12-17",
+            "lastUpdateTime": "17:59",
+            "numberOfUpdates": 4
+          },
+          "contactInfo": {
+            "emails": [
+              "test@example.com"
+            ],
+            "phones": [
+              "5550000000",
+              "5550000000"
+            ]
+          },
+          "travelers": [
+            {
+              "givenName": "TEST",
+              "surname": "PASSENGER",
+              "type": "ADULT",
+              "passengerCode": "ADT",
+              "nameAssociationId": "1",
+              "emails": [
+                "test@example.com"
+              ],
+              "phones": [
+                {
+                  "number": "5550000000",
+                  "label": "M"
+                }
+              ],
+              "identityDocuments": [
+                {
+                  "documentType": "SECURE_FLIGHT_PASSENGER_DATA",
+                  "givenName": "TEST",
+                  "surname": "PASSENGER",
+                  "birthDate": "1980-01-01",
+                  "gender": "MALE",
+                  "itemId": "957314c5000c34c24a200081b28fd8397d7b2a9cdc61d625a3883ecdca26317cf999d3252f9ca4403d668b0cba7d64fb81c6767dae44189c5245db5be4116154"
+                }
+              ]
+            }
+          ],
+          "fares": [
+            {
+              "creationDetails": {
+                "creationUserSine": "AAA",
+                "creationDate": "2026-12-17",
+                "creationTime": "17:59",
+                "purchaseDeadlineDate": "2026-12-17",
+                "purchaseDeadlineTime": "23:59",
+                "userWorkPcc": "XXXX",
+                "userHomePcc": "XXXX"
+              },
+              "airlineCode": "AA",
+              "fareCalculationLine": "DFW AA LAX95.81USD95.81END ZPDFW XFDFW4.5",
+              "isNegotiatedFare": false,
+              "fareConstruction": [
+                {
+                  "fareBasisCode": "OWAHUTBX/C009",
+                  "baseRate": {
+                    "amount": "95.81",
+                    "currencyCode": "USD"
+                  },
+                  "brandFareCode": "BASIC",
+                  "brandFareName": "BASIC ECONOMY",
+                  "brandProgramCode": "AADOM",
+                  "brandProgramName": "AABFDOM1S",
+                  "isCurrentItinerary": false
+                }
+              ],
+              "taxBreakdown": [
+                {
+                  "taxCode": "US",
+                  "taxAmount": {
+                    "amount": "142.80",
+                    "currencyCode": "MXN"
+                  }
+                },
+                {
+                  "taxCode": "ZP",
+                  "taxAmount": {
+                    "amount": "105.33",
+                    "currencyCode": "MXN"
+                  }
+                },
+                {
+                  "taxCode": "AY",
+                  "taxAmount": {
+                    "amount": "111.30",
+                    "currencyCode": "MXN"
+                  }
+                },
+                {
+                  "taxCode": "XF",
+                  "taxAmount": {
+                    "amount": "89.44",
+                    "currencyCode": "MXN"
+                  }
+                }
+              ],
+              "totals": {
+                "subtotal": "1904.00",
+                "taxes": "448.87",
+                "total": "2352.87",
+                "currencyCode": "MXN"
+              },
+              "originalTotalValues": {
+                "total": "95.81",
+                "currencyCode": "USD"
+              },
+              "pricingTypeCode": "S",
+              "pricingTypeName": "System",
+              "pricingStatusCode": "A",
+              "pricingStatusName": "Active",
+              "requestedTravelerType": "ADT",
+              "pricedTravelerType": "ADT",
+              "recordTypeCode": "PQ",
+              "recordTypeName": "Price Quote",
+              "recordId": "1"
+            }
+          ],
+          "remarks": [
+            {
+              "type": "GENERAL",
+              "text": "XXTAW/"
+            }
+          ],
+          "flightTickets": [
+            {
+              "number": "0010000000001",
+              "date": "2026-12-17",
+              "agencyIataNumber": "00000000",
+              "airlineCode": "AA",
+              "travelerIndex": 1,
+              "allCoupons": [
+                {
+                  "couponStatus": "Voided",
+                  "couponStatusCode": "V"
+                }
+              ],
+              "payment": {
+                "subtotal": "1904.00",
+                "taxes": "448.87",
+                "total": "2352.87",
+                "currencyCode": "MXN"
+              },
+              "ticketStatusName": "Voided",
+              "ticketStatusCode": "TV",
+              "ticketingPcc": "XXXX",
+              "commission": {
+                "commissionAmount": "0.00",
+                "currencyCode": "MXN",
+                "commissionPercentage": "0.00"
+              }
+            }
+          ],
+          "payments": {
+            "flightTotals": [
+              {
+                "subtotal": "1904.00",
+                "taxes": "448.87",
+                "total": "2352.87",
+                "currencyCode": "MXN"
+              }
+            ]
+          },
+          "specialServices": [
+            {
+              "travelerIndices": [
+                1
+              ],
+              "code": "DOCS",
+              "name": "API-Passenger Travel Document",
+              "message": "/DB/01JAN1980/M/PASSENGER/TEST",
+              "statusCode": "HK",
+              "statusName": "Confirmed"
+            }
+          ],
+          "accountingItems": [
+            {
+              "fareApplicationType": "Single Traveler",
+              "formOfPaymentType": "Cash",
+              "creationType": "First Issuance",
+              "airlineCode": "AA",
+              "ticketNumber": "0010000000001",
+              "commission": {
+                "commissionAmount": ".00"
+              },
+              "fareAmount": "1904.00",
+              "taxAmount": "448.87",
+              "travelerIndices": [
+                1
+              ],
+              "tariffBasisType": "Foreign",
+              "goodsAndServicesTax": {
+                "code": "D",
+                "amount": "0.00"
+              },
+              "text": "AA$0000000001/ .00/ 1904.00/ 448.87/D0.00/D0.00/ONE/CA 1.1PASSENGER TEST/1/F/E"
+            }
+          ],
+          "timestamp": "2026-12-17T23:59:55",
+          "bookingSignature": "XXXX",
+          "request": {
+            "confirmationId": "AAAAAA",
+            "targetPcc": "XXXX"
+          },
+          "minimumConnectingTimeStatus": "Not Required"
+        }
+      }
+    }
+  ]
+}

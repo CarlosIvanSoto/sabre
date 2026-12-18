@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Fixture del «Summary» del DQB (`TKT_TravelAgencyReportsRQ` / `DailySalesSummaryRQ` 1.2.2, ADR-030,
 // #223), a partir de sobres `DailySalesSummaryRS` reales ya guardados en disco. No llama a Sabre:
-// recibe los XML de la prueba de solo lectura (sabre-wiki: wiki/sources/dqb-prueba-2026-11-12.md),
-// los anonimiza por estructura y escribe test/fixtures/reporting.production-daily-sales-summary.json.
+// recibe los XML de la prueba de solo lectura del DQB (sabre-wiki: wiki/sources/), los anonimiza por
+// estructura y escribe test/fixtures/reporting.production-daily-sales-summary.json. En producción,
+// la fixture sale con fechas, horas y aerolíneas ficticias (`fictionalizeSales`, #310): los
+// originales no entran al repo.
 // Lo corre el usuario o el agente con su confirmación; nunca la CI.
 //
 //   node --env-file=.env.production scripts/record-daily-sales.mjs <hoy.xml> <ayer.xml>
@@ -12,7 +14,7 @@
 // `--environment`, `--recorded-at` y `--source`:
 //
 //   node --env-file=.env scripts/record-daily-sales.mjs --name daily-sales-void \
-//     --environment sandbox --labels 2026-11-12,2026-11-13 --recorded-at 2026-11-13 \
+//     --environment sandbox --labels dia1,dia2 --recorded-at 2026-03-13 \
 //     --source '…' <dia1.xml> <dia2.xml>
 //
 // escribe test/fixtures/reporting.sandbox-daily-sales-void.json.
@@ -26,7 +28,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { createAnonymizer } from '../dist/testing.js';
-import { createDailySalesScrubber } from './lib/daily-sales.mjs';
+import { createDailySalesScrubber, fictionalizeSales } from './lib/daily-sales.mjs';
 import { envCredentials } from './lib/env-credentials.mjs';
 
 const USAGE = 'uso: record-daily-sales.mjs [--name <nombre> --labels <a,b…> --environment <sandbox|production> --recorded-at <fecha> --source <texto>] <xml>…';
@@ -91,13 +93,20 @@ const responses = files.map((file, index) => ({
 const fixture = custom
   ? { recordedAt: options['recorded-at'], environment, scenario: options.name, source: options.source, responses }
   : {
-      recordedAt: '2026-11-12',
+      recordedAt: new Date().toISOString().slice(0, 10),
       environment: 'production',
       scenario: 'daily-sales-summary',
-      source: 'sabre-wiki: wiki/sources/dqb-prueba-2026-11-12.md (PCC P8, día en curso y día anterior)',
+      source: 'sabre-wiki: prueba de solo lectura del DQB (PCC P8, día en curso y día anterior)',
       responses,
     };
-const text = `${JSON.stringify(fixture, null, 2)}\n`;
+let text = `${JSON.stringify(fixture, null, 2)}\n`;
+if (environment === 'production') {
+  // El «hoy» real es el `ReportDate` del primer sobre; `recordedAt` pasa al día siguiente del «hoy» ficticio.
+  const reportDate = /ReportDate>(\d{4}-\d{2}-\d{2})</.exec(responses[0].body)?.[1];
+  const today = reportDate ?? new Date().toISOString().slice(0, 10);
+  const fictional = JSON.parse(fictionalizeSales(text, { today }));
+  text = `${JSON.stringify({ ...fictional, recordedAt: '2026-03-13' }, null, 2)}\n`;
+}
 
 const remaining = scrubber.remaining(text);
 const found = leaks(text);

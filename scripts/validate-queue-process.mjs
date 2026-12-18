@@ -28,6 +28,7 @@
 //
 // La anonimización y la protección contra fugas están en scripts/lib/legacy-recorder.mjs: si queda
 // un dato real, no se escribe la fixture. La consola solo muestra los alias.
+import { fictionalizeDates, recordedDay } from './lib/fictional-dates.mjs';
 import { createRecorder, legacyClient, legacyEnvironment } from './lib/legacy-recorder.mjs';
 import { isCert, MIN_TEST_QUEUE, saveRun, testQueue, walkQueue } from './lib/queue-process.mjs';
 
@@ -43,7 +44,7 @@ const max = Number(process.env.SABRE_QUEUE_LIMIT ?? 10);
 if (!Number.isInteger(max) || max < 1) fail('SABRE_QUEUE_LIMIT debe ser un entero ≥ 1');
 
 const { credentials, queuePcc, queuePccLabel, secrets } = legacyEnvironment();
-const { aliasOf, anonymize, step, results, options, logger, writeFixture, rawBodies } = createRecorder(secrets);
+const { aliasOf, anonymize, step, results, options, logger, writeFixture, rawBodies, transformFixture } = createRecorder(secrets);
 const legacy = legacyClient('sandbox', credentials, logger);
 
 console.log(`entorno sandbox (CERT) · cola ${queue} · PCC de las colas: ${queuePccLabel}`);
@@ -56,6 +57,9 @@ const findings = await walkQueue(session, {
   options,
   aliasOf,
 });
+
+// Los `Timestamp` y las horas de los sobres de CERT pasan a fechas y horas ficticias (#310).
+transformFixture((text) => fictionalizeDates(text, { today: recordedDay(text) }));
 
 process.exitCode = saveRun(findings, {
   results,

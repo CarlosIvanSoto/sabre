@@ -1,5 +1,5 @@
 // session.reporting.dailySalesSummary (#224, ADR-030) contra la fixture de producción de P8
-// (#223, 2026-11-12) y sobres armados desde el design 1.2.2 y la guía v4.
+// (#223) y sobres armados desde el design 1.2.2 y la guía v4.
 import { describe, expect, it } from 'vitest';
 import { SabreBusinessError, type SabreRawResponse } from '../src/index.js';
 import { dailySalesSummaryPayload } from '../src/reporting/daily-sales-summary.js';
@@ -23,7 +23,7 @@ const summaryRS = (attributes: string, header: string, body = '') =>
 const success = '<stl:Results><stl:Success><stl:System>T2-ASR</stl:System></stl:Success></stl:Results>';
 const errorResults = (attributes: string, code: string, message: string) =>
   `<stl:Results><stl:Error ${attributes}><stl:System>T2-ASR</stl:System><stl:ErrorCode>${code}</stl:ErrorCode><stl:Message>${message}</stl:Message></stl:Error></stl:Results>`;
-const oneTransaction = `<asr:DSHeader><asr:PseudoCityCode>ABCD</asr:PseudoCityCode></asr:DSHeader><asr:DailySalesReport><asr:ReportDate>2026-11-12</asr:ReportDate><asr:Transaction><asr:DocumentType>TKT</asr:DocumentType><asr:SettlementType>TKT</asr:SettlementType><asr:DocumentDetails><asr:DocumentNumber>1390000000001</asr:DocumentNumber><asr:TransactionCode>SALE</asr:TransactionCode></asr:DocumentDetails><asr:AirlineCode AirlineNumber="139">AM</asr:AirlineCode><asr:AgentSine>AAA</asr:AgentSine><asr:TransactionDateTime>2026-11-12T10:00:00.000</asr:TransactionDateTime></asr:Transaction></asr:DailySalesReport>`;
+const oneTransaction = `<asr:DSHeader><asr:PseudoCityCode>ABCD</asr:PseudoCityCode></asr:DSHeader><asr:DailySalesReport><asr:ReportDate>2026-03-12</asr:ReportDate><asr:Transaction><asr:DocumentType>TKT</asr:DocumentType><asr:SettlementType>TKT</asr:SettlementType><asr:DocumentDetails><asr:DocumentNumber>9900000000001</asr:DocumentNumber><asr:TransactionCode>SALE</asr:TransactionCode></asr:DocumentDetails><asr:AirlineCode AirlineNumber="990">XX</asr:AirlineCode><asr:AgentSine>AAA</asr:AgentSine><asr:TransactionDateTime>2026-03-12T10:00:00.000</asr:TransactionDateTime></asr:Transaction></asr:DailySalesReport>`;
 
 async function openWith(...responses: Array<Response | Error>) {
   const fetch = mockFetch(sessionOpened(), ...responses);
@@ -48,14 +48,14 @@ describe('reporting.dailySalesSummary: request', () => {
     expect(
       dailySalesSummaryPayload({
         pcc: 'P8X1',
-        date: '2026-11-11',
+        date: '2026-03-11',
         documentType: 'RFND',
         settlementType: 'TKT',
-        airline: { code: 'AM', number: '139' },
-        documentNumber: '1390000000001',
+        airline: { code: 'XX', number: '990' },
+        documentNumber: '9900000000001',
       }),
     ).toContain(
-      '<SelectionCriteria isCacheLateLargeReports="false" clientTimeoutSecs="25"><PseudoCityCode>P8X1</PseudoCityCode><Airline><AirlineCode>AM</AirlineCode><AirlineNumber>139</AirlineNumber></Airline><ReportDate>2026-11-11</ReportDate><SettlementType>TKT</SettlementType><DocumentType>RFND</DocumentType><DocumentNumber>1390000000001</DocumentNumber></SelectionCriteria>',
+      '<SelectionCriteria isCacheLateLargeReports="false" clientTimeoutSecs="25"><PseudoCityCode>P8X1</PseudoCityCode><Airline><AirlineCode>XX</AirlineCode><AirlineNumber>990</AirlineNumber></Airline><ReportDate>2026-03-11</ReportDate><SettlementType>TKT</SettlementType><DocumentType>RFND</DocumentType><DocumentNumber>9900000000001</DocumentNumber></SelectionCriteria>',
     );
   });
 
@@ -78,7 +78,7 @@ describe('reporting.dailySalesSummary: request', () => {
   });
 });
 
-describe('reporting.dailySalesSummary: respuesta de producción (P8, 2026-11-12)', () => {
+describe('reporting.dailySalesSummary: respuesta de producción (P8, fechas y aerolíneas ficticias)', () => {
   it('el día en curso: complete, con ventas, EMD y reembolsos', async () => {
     const { session } = await openWith(recorded('today'));
     const result = await session.reporting.dailySalesSummary();
@@ -86,7 +86,7 @@ describe('reporting.dailySalesSummary: respuesta de producción (P8, 2026-11-12)
     expect(result.status).toBe('complete');
     expect(result.pcc).toBe('XXXX');
     expect(result.agencyName).toBe('AGENCIA');
-    expect(result.reportDate).toBe('2026-11-12');
+    expect(result.reportDate).toBe('2026-03-12');
     expect(result.failedDocuments).toBeUndefined();
     expect(result.deferred).toBeUndefined();
     expect(result.transactions).toHaveLength(10);
@@ -108,14 +108,14 @@ describe('reporting.dailySalesSummary: respuesta de producción (P8, 2026-11-12)
       settlementType: 'TKT',
       pnrLocator: 'AAAAAA',
       passengerName: 'PASAJERO/UNO',
-      documentNumber: '1390000000001',
+      documentNumber: '9900000000001',
       stockType: 'MX',
-      airline: { code: 'AM', number: '139' },
+      airline: { code: 'XX', number: '990' },
       commission: { amount: '100.00', percent: '1.0' },
       payments: { currencyCode: 'MXN', total: '100.00', details: [{ fop: 'CA', category: 'Cash', amount: '100.00' }] },
       agentSine: 'AAA',
       agentPseudoCity: 'XXXX',
-      transactionDateTime: '2026-11-12T11:02:00.000',
+      transactionDateTime: '2026-03-12T09:14:00.000',
       electronicDocument: true,
       nonInteractive: false,
       itineraryType: 'D',
@@ -145,10 +145,10 @@ describe('reporting.dailySalesSummary: respuesta de producción (P8, 2026-11-12)
 
   it('el día anterior, con un DocumentStatusCode A', async () => {
     const { session } = await openWith(recorded('previousDay'));
-    const result = await session.reporting.dailySalesSummary({ date: '2026-11-11' });
+    const result = await session.reporting.dailySalesSummary({ date: '2026-03-11' });
 
     expect(result.status).toBe('complete');
-    expect(result.reportDate).toBe('2026-11-11');
+    expect(result.reportDate).toBe('2026-03-11');
     expect(result.transactions).toHaveLength(8);
     expect(result.transactions.filter((t) => t.documentStatusCode === 'A')).toHaveLength(1);
   });

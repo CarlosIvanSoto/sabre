@@ -20,18 +20,13 @@
 // Variables: las credenciales (como en los demás scripts) y SABRE_TARGET_PCC, si el reporte es de
 // otro PCC: todos entran como secretos.
 //
-// Anonimización, además de `createAnonymizer` (secretos, `PseudoCityCode`, `AgentSine` y
-// `PassengerName`, que pasa a `PASAJERO/UNO`, `PASAJERO/DOS`…):
-// - `PnrLocator` pasa al alias del anonimizador (`AAAAAA`, `AAAAAB`…), igual en los dos sobres;
-// - `DocumentNumber` conserva los 3 dígitos de la aerolínea y el resto pasa a un consecutivo;
-// - los importes (`Amount`, `PaymentTotal`, `PaymentAmount`, `CashTotals`, `CreditTotals`,
-//   `CommissionTotals`) pasan a valores fijos con los mismos decimales;
-// - `AgentSine` a `AAA`, `AgentPseudoCity` a `XXXX` y `AgencyName` a `AGENCIA`.
-// Se conservan los enums, los atributos (`count`, `fop`, `category`…), las fechas y las horas.
-// Si después de todo queda un valor original, corta con código 1 sin escribir.
+// La anonimización es la de `createDailySalesScrubber` (scripts/lib/daily-sales.mjs) y, después, la
+// de `createAnonymizer` (secretos y `PassengerName`, que pasa a `PASAJERO/UNO`, `PASAJERO/DOS`…). Si
+// después de todo queda un valor original, corta con código 1 sin escribir.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { createAnonymizer } from '../dist/testing.js';
+import { createDailySalesScrubber } from './lib/daily-sales.mjs';
 import { envCredentials } from './lib/env-credentials.mjs';
 
 const USAGE = 'uso: record-daily-sales.mjs [--name <nombre> --labels <a,b…> --environment <sandbox|production> --recorded-at <fecha> --source <texto>] <xml>…';
@@ -85,40 +80,13 @@ if (custom && (options['recorded-at'] === undefined || options.source === undefi
 const { secrets } = envCredentials({ authVersion: 'v3' });
 const { anonymize, aliasOf, leaks } = createAnonymizer({ secrets: [...secrets, process.env.SABRE_TARGET_PCC] });
 
-const names = new Set();
-const documents = new Map();
-const originals = new Set();
-
-/** Reemplaza el texto de cada `<prefijo:name>…</prefijo:name>` con `replace(texto)`. */
-const element = (xml, name, replace) =>
-  xml.replace(new RegExp(`(<(?:[\\w-]+:)?${name}\\b[^>]*>)([^<]*)(</(?:[\\w-]+:)?${name}>)`, 'g'), (_, open, text, close) => {
-    if (text.trim() !== '') originals.add(text.trim());
-    return `${open}${replace(text.trim())}${close}`;
-  });
-
-const fakeAmount = (fixed) => (text) => (/\.\d+$/.test(text) ? `${fixed}.${'0'.repeat(text.split('.')[1].length)}` : String(fixed));
-
-function anonymizeSummary(xml) {
-  let out = xml;
-  out = element(out, 'PnrLocator', (text) => aliasOf(text));
-  // `PassengerName` lo reemplaza `anonymize` (`PASAJERO/UNO`…); aquí solo se cuenta.
-  for (const match of out.matchAll(/<(?:[\w-]+:)?PassengerName\b[^>]*>([^<]*)</g)) {
-    originals.add(match[1].trim());
-    names.add(match[1].trim());
-  }
-  out = element(out, 'DocumentNumber', (text) => {
-    if (!documents.has(text)) documents.set(text, `${text.slice(0, 3)}${String(documents.size + 1).padStart(text.length - 3, '0')}`);
-    return documents.get(text);
-  });
-  for (const name of ['Amount', 'PaymentTotal', 'PaymentAmount']) out = element(out, name, fakeAmount(100));
-  for (const name of ['CashTotals', 'CreditTotals', 'CommissionTotals']) out = element(out, name, fakeAmount(1000));
-  out = element(out, 'AgentSine', () => 'AAA');
-  out = element(out, 'AgentPseudoCity', () => 'XXXX');
-  out = element(out, 'AgencyName', () => 'AGENCIA');
-  return anonymize(out);
-}
-
-const responses = files.map((file, index) => [labels[index], file]).map(([label, file]) => ({ operation: 'reporting.dailySalesSummary', label, status: 200, body: anonymizeSummary(readFileSync(file, 'utf8')) }));
+const scrubber = createDailySalesScrubber(aliasOf);
+const responses = files.map((file, index) => ({
+  operation: 'reporting.dailySalesSummary',
+  label: labels[index],
+  status: 200,
+  body: anonymize(scrubber.scrub(readFileSync(file, 'utf8'))),
+}));
 
 const fixture = custom
   ? { recordedAt: options['recorded-at'], environment, scenario: options.name, source: options.source, responses }
@@ -131,11 +99,7 @@ const fixture = custom
     };
 const text = `${JSON.stringify(fixture, null, 2)}\n`;
 
-// Los importes y los números de documento originales pueden ser cortos o repetirse en valores
-// legítimos (`count="1"`), así que se buscan solo los que tienen forma de dato real.
-const realValues = [...originals].filter((value) => /^[A-Z]{6}$|\/|^\d{10,}$|^\d+\.\d{2}$/.test(value) && !/^(PASAJERO|AAAA)/.test(value));
-// Se busca como texto completo de un elemento o un atributo: `0.00` está dentro de `100.00`.
-const remaining = realValues.filter((value) => text.includes(`>${value}<`) || text.includes(`"${value}"`));
+const remaining = scrubber.remaining(text);
 const found = leaks(text);
 if (found.length > 0 || remaining.length > 0) {
   for (const value of remaining) console.error(`  queda: ${value.replace(/[A-Z]/g, 'A').replace(/\d/g, '9')}`);
@@ -144,4 +108,7 @@ if (found.length > 0 || remaining.length > 0) {
 }
 const file = new URL(`../test/fixtures/reporting.${fixture.environment}-${fixture.scenario}.json`, import.meta.url);
 writeFileSync(file, text);
-console.log(`fixture: ${file.pathname} (${responses.length} sobres, ${documents.size} documentos, ${names.size} pasajeros)`);
+const masked = scrubber.unknown();
+if (masked.length > 0) console.log(`enmascarado por no estar en la lista: ${masked.join(', ')}`);
+const { documents, passengers } = scrubber.counts();
+console.log(`fixture: ${file.pathname} (${responses.length} sobres, ${documents} documentos, ${passengers} pasajeros)`);

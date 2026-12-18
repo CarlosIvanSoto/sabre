@@ -130,7 +130,7 @@ export function createRecorder(secretValues) {
    */
   const transformBodies = (transform) => transforms.push(transform);
 
-  return { aliasOf, anonymize, maskLine, step, stepSummary, results, options, logger, writeFixture, rawBodies, transformBodies };
+  return { aliasOf, anonymize, leaks, maskLine, step, stepSummary, results, options, logger, writeFixture, rawBodies, transformBodies };
 }
 
 /** Un `SabreLegacy` sin reintentos genéricos, para ver la primera respuesta de Sabre. */

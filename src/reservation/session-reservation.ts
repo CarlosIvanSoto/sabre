@@ -76,8 +76,8 @@ export class SessionReservation {
   /**
    * Search For Itineraries por fecha de modificación (`Trip_SearchRQ` 4.5.0, vista
    * `TripSearchTN`): los localizadores de los PNR del `pcc` que cambiaron en la ventana
-   * `[from, to]`. La creación, un remark, la emisión y la cancelación cuentan como cambio
-   * (2026-11-16). Solo trae localizadores: para saber qué cambió, se relee cada uno
+   * `[from, to]`. La creación, un remark, la emisión y la cancelación cuentan como cambio.
+   * Solo trae localizadores: para saber qué cambió, se relee cada uno
    * (`getBooking`).
    *
    * - **Hora local.** Sabre lee `UpdateDate@After`/`@Before` en hora local, sin zona. El SDK

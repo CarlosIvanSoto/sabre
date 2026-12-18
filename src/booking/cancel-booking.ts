@@ -30,7 +30,7 @@ export const INTERNAL_SERVER_TIMEOUT = 'INTERNAL_SERVER_TIMEOUT';
 /**
  * Volcado de objetos Java que Sabre puede poner en la `description` de `END_TRANSACTION_PROBLEM`:
  * `SystemSpecificResults@…[messages={MessageCondition@…[value=…, code=…]}]`. Es la forma
- * abreviada que reportó el consumidor, vista en producción el 2026-10-30, sin captura completa
+ * abreviada que reportó el consumidor, vista en producción, sin captura completa
  * (#273). Solo se reconoce esta forma.
  */
 const MESSAGE_CONDITION = String.raw`MessageCondition@[0-9a-fA-F]+\[value=((?:(?!MessageCondition@)[\s\S])*?),\s*code=([\w.-]+)\]`;

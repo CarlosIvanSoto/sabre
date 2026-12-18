@@ -8,7 +8,7 @@ export const CONFIRM_RUN = 'emitir-y-anular-en-cert';
 export const CONFIRM_CLEANUP = 'limpiar-en-cert';
 /**
  * Cierra una emisión incierta a la que le faltan boletos. En CERT no hay forma de comprobar que no
- * queden: cerrar asume el riesgo de dejar un boleto sin anular (decisión del usuario, 2026-12-17).
+ * queden: cerrar asume el riesgo de dejar un boleto sin anular (decisión del usuario).
  */
 export const CONFIRM_CLOSE = 'limpiar-sin-boleto-en-cert';
 const RECEIVED_FROM = 'SABRE CLIENT TICKETS';

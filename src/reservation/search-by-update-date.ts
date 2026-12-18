@@ -27,7 +27,7 @@ export interface SearchByUpdateDateRequest {
   timeZone: string;
   /**
    * `true` (default): todos los PNR que el PCC puede ver. `false`: solo los que creó ese PCC, así
-   * que se pierden los creados por otro PCC y emitidos por este (producción, 2026-11-16).
+   * que se pierden los creados por otro PCC y emitidos por este (producción).
    */
   anyBranch?: boolean;
   /** `ACTIVE` (default), `INACTIVE` (PNR ya depurados, "Past Date") o `BOTH`. */

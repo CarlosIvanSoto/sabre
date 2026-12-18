@@ -175,7 +175,7 @@ export interface SeatTax {
 
 /**
  * `PriceBreakdown` del spec, en la moneda del `PriceDefinition`. El spec dice string, pero en
- * producción los importes llegaron como número (`1200`, 2026-10-31): se acepta cualquiera.
+ * producción los importes llegaron como número (`1200`): se acepta cualquiera.
  */
 export interface SeatPriceBreakdown {
   /** Con impuestos. */

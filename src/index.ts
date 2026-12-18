@@ -1,4 +1,4 @@
-export const VERSION = '0.9.3';
+export const VERSION = '0.10.0';
 
 export { Sabre } from './sabre.js';
 export { SabreLegacy } from './sabre-legacy.js';

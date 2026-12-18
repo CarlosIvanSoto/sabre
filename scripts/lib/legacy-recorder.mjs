@@ -50,6 +50,7 @@ export function createRecorder(secretValues) {
 
   const raws = [];
   const transforms = [];
+  const textTransforms = [];
   const results = [];
   const events = [];
   const logger = Object.fromEntries(
@@ -109,7 +110,7 @@ export function createRecorder(secretValues) {
       events: JSON.parse(anonymize(JSON.stringify(events))),
       responses: raws.map((raw) => ({ ...raw, body: anonymize(raw.body) })),
     };
-    const text = `${JSON.stringify(fixture, null, 2)}\n`;
+    const text = textTransforms.reduce((current, transform) => transform(current), `${JSON.stringify(fixture, null, 2)}\n`);
     const found = leaks(text);
     for (const r of fixture.results) console.log(`${r.ok ? '✔' : '✘'} ${r.step} ${JSON.stringify({ ...r, step: undefined, ok: undefined })}`);
     console.log('\nhallazgos:', JSON.stringify(fixture.findings, null, 2));
@@ -129,8 +130,13 @@ export function createRecorder(secretValues) {
    * (p. ej. el historial del PNR, que trae datos fuera de `<Text>`).
    */
   const transformBodies = (transform) => transforms.push(transform);
+  /**
+   * Una transformación del texto completo de la fixture (resultados, hallazgos y sobres), después de
+   * la anonimización y antes de la revisión de datos reales (p. ej. fechas y aerolíneas ficticias).
+   */
+  const transformFixture = (transform) => textTransforms.push(transform);
 
-  return { aliasOf, anonymize, leaks, maskLine, step, stepSummary, results, options, logger, writeFixture, rawBodies, transformBodies };
+  return { aliasOf, anonymize, leaks, maskLine, step, stepSummary, results, options, logger, writeFixture, rawBodies, transformBodies, transformFixture };
 }
 
 /** Un `SabreLegacy` sin reintentos genéricos, para ver la primera respuesta de Sabre. */

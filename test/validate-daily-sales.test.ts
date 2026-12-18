@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { type DailySalesTransaction, SabreLegacy } from '../src/index.js';
 import { createAnonymizer, createQueueFake, type QueueFakeOptions } from '../src/testing/index.js';
-import { createDailySalesScrubber, dayBefore, readDailySales, salesEnvironment, saveDailySales } from '../scripts/lib/daily-sales.mjs';
+import { createDailySalesScrubber, dayBefore, fictionalizeSales, readDailySales, salesEnvironment, saveDailySales } from '../scripts/lib/daily-sales.mjs';
 
 const NOW = new Date('2026-11-12T17:14:00Z');
 
@@ -39,6 +39,8 @@ interface Setup {
   failOn?: (body: string) => boolean;
   /** Cambia las respuestas del fake: para meter texto que el fake no sabe mandar. */
   rewrite?: (response: string) => string;
+  /** Producción: la fixture sale con fechas, horas y aerolíneas ficticias. */
+  fictional?: boolean;
 }
 
 /** Texto libre de Sabre con datos que no vienen en ningún otro campo. */
@@ -46,7 +48,7 @@ const FREE_TEXT = 'No data for PEREZ/JUAN MR LOCZZZ sine QRS 8765.43 VI4111-1111
 const FREE_DATA = ['No data for', 'PEREZ', 'LOCZZZ', 'QRS', '8765.43', '4111'];
 
 /** El recorrido más lo que el script toma de `createRecorder`, sin dist/. */
-async function run({ dailySales = TWO_DAYS, failOn, rewrite }: Setup = {}) {
+async function run({ dailySales = TWO_DAYS, failOn, rewrite, fictional }: Setup = {}) {
   const fake = createQueueFake({ now: () => NOW, dailySales });
   const legacy = new SabreLegacy({
     environment: 'sandbox',
@@ -64,6 +66,7 @@ async function run({ dailySales = TWO_DAYS, failOn, rewrite }: Setup = {}) {
   const raws: { operation: string; body: string }[] = [];
   const results: Record<string, unknown>[] = [];
   const transforms: ((body: string) => string)[] = [];
+  const textTransforms: ((text: string) => string)[] = [];
   const printed: string[] = [];
   const written: { findings: Record<string, unknown>; bodies: string[] }[] = [];
   const recorder = {
@@ -72,6 +75,7 @@ async function run({ dailySales = TWO_DAYS, failOn, rewrite }: Setup = {}) {
     results,
     rawBodies: () => raws,
     transformBodies: (transform: (body: string) => string) => transforms.push(transform),
+    transformFixture: (transform: (text: string) => string) => textTransforms.push(transform),
   };
   const step = async (name: string, action: () => Promise<unknown>, summarize: (value: never) => object = () => ({})) => {
     try {
@@ -97,10 +101,14 @@ async function run({ dailySales = TWO_DAYS, failOn, rewrite }: Setup = {}) {
     recorder,
     scrubber,
     print: (line: string) => printed.push(line),
+    fictional,
     writeFixture: (recorded: Record<string, unknown>) =>
       written.push({ findings: recorded, bodies: raws.map((raw) => anonymize(transforms.reduce((body, transform) => transform(body), raw.body))) }),
   });
-  return { fake, findings, code, printed: printed.join('\n'), written, scrubber };
+  // Lo que `writeFixture` del recorder escribiría: los hallazgos y los sobres, con las transformaciones del texto.
+  const fixtureText = () =>
+    textTransforms.reduce((text, transform) => transform(text), JSON.stringify({ ...written[0], reportedAt: new Date(NOW).toISOString() }, null, 2));
+  return { fake, findings, code, printed: printed.join('\n'), written, scrubber, fixtureText };
 }
 
 const commands = (fake: ReturnType<typeof createQueueFake>) => fake.calls.map((call) => call.command);
@@ -333,5 +341,55 @@ describe('validate-daily-sales: anonimización', () => {
 
   it('dayBefore cruza el mes y el año', () => {
     expect([dayBefore('2026-12-01'), dayBefore('2027-01-01')]).toEqual(['2026-11-30', '2026-12-31']);
+  });
+});
+
+describe('validate-daily-sales: fechas, horas y aerolíneas ficticias en producción (#308)', () => {
+  const REAL_DATES = ['2026-11-12', '2026-11-11'];
+
+  it('con fictional, la fixture sale sin el día, la hora ni la aerolínea reales y con los días consecutivos', async () => {
+    const { code, fixtureText } = await run({ fictional: true });
+    const text = fixtureText();
+
+    expect(code).toBe(0);
+    for (const real of [...REAL_DATES, '11:02', '2026-11-12T17:14', 'AirlineNumber=\\"139\\">AM<', 'DocumentNumber>139', '[139']) expect(text).not.toContain(real);
+    expect(text).toContain('<asr:ReportDate>2026-03-12<');
+    expect(text).toContain('failed transactions : [9900000000003]');
+    expect(text).toContain('AirlineNumber=\\"990\\">XX<');
+    expect(text).toContain('DocumentNumber>9900000000001<');
+    expect(text).toContain('"reportedAt": "2026-03-13T03:00:00.000Z"');
+  });
+
+  it('sin fictional (CERT), la fixture conserva lo que trae', async () => {
+    const { fixtureText } = await run();
+
+    expect(fixtureText()).toContain('<asr:ReportDate>2026-11-12<');
+    expect(fixtureText()).toContain('AirlineNumber=\\"139\\">AM<');
+  });
+
+  it('conserva el orden, y la hora del sobre es posterior a todas las ventas', () => {
+    const body = (date: string, times: string[]) => times.map((time) => `<ns2:TransactionDateTime>${date}T${time}:00.000</ns2:TransactionDateTime>`).join('');
+    const text = [
+      `<eb:Timestamp>2026-12-18T00:48:43</eb:Timestamp>`,
+      body('2026-12-17', ['17:37', '10:16', '14:27']),
+      body('2026-12-16', ['20:46', '16:41']),
+      body('2026-07-16', ['13:34']),
+      body('2026-12-10', ['19:24']),
+      `"respondedAt": "2026-12-18T00:48:43Z", "recordedAt": "2026-12-18"`,
+    ].join('\n');
+
+    const out = fictionalizeSales(text, { today: '2026-12-17' });
+    const times = (date: string) => [...out.matchAll(new RegExp(`${date}T(\\d{2}:\\d{2})`, 'g'))].map((match) => match[1]);
+
+    const today = times('2026-03-12') as string[];
+    expect(today[1]! < today[2]! && today[2]! < today[0]!).toBe(true);
+    const yesterday = times('2026-03-11') as string[];
+    expect(yesterday[1]! < yesterday[0]!).toBe(true);
+    expect(out).toContain('<eb:Timestamp>2026-03-13T03:00:00</eb:Timestamp>');
+    expect(out).toContain('"respondedAt": "2026-03-13T03:00:00Z", "recordedAt": "2026-03-13"');
+    // Los boletos viejos de los reembolsos quedan en fechas lejanas y distintas, y en su orden.
+    expect(out).toMatch(/2026-03-09T\d{2}:\d{2}/);
+    expect(out).toMatch(/2026-02-2\d?T\d{2}:\d{2}/);
+    expect(out).not.toMatch(/2026-(07|12)-/);
   });
 });

@@ -29,7 +29,8 @@
 // Otro PCC necesita Branch Access.
 //
 // La anonimización es la de record-daily-sales.mjs (scripts/lib/daily-sales.mjs): localizadores,
-// nombres, boletos, importes, firmas, PCC, agencia y el texto libre de los errores y avisos. La
+// nombres, boletos, importes, firmas, PCC, agencia y el texto libre de los errores y avisos. En
+// producción, además, fechas, horas y aerolíneas pasan a unas ficticias coherentes (#308). La
 // consola solo muestra conteos, formatos y los tipos y códigos de error.
 import { createRecorder, legacyClient } from './lib/legacy-recorder.mjs';
 import { env, envCredentials } from './lib/env-credentials.mjs';
@@ -63,6 +64,7 @@ const findings = await readDailySales(() => legacy.openSession(), {
 process.exitCode = saveDailySales(findings, {
   recorder,
   scrubber,
+  fictional: environment === 'production',
   writeFixture: (recorded) =>
     recorder.writeFixture(
       `reporting.${environment}-daily-sales-validate`,

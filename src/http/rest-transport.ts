@@ -5,7 +5,7 @@ import { SabreError, SabreGatewayError } from '../errors/index.js';
 import { EventLogger } from '../logging/logger.js';
 import { type RawRequestCapture, rawRequestHeaders, type SabreRawRequestCallback } from './raw-request.js';
 import type { SabreRawResponse, SabreRawResponseCallback } from './raw-response.js';
-import { type RetryOptions, retryDelay, shouldRetry, sleep, validateRetryOptions } from './retry.js';
+import { type RetryOptions, retryDelay, runWithRetries, shouldRetry, sleep, validateRetryOptions } from './retry.js';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -125,45 +125,52 @@ export class RestTransport {
 
   async #attempts<T>(request: RestRequest, capture: RawCapture | undefined): Promise<T> {
     const retry = { ...this.#config.retry, ...definedOnly(request.retry ?? {}) };
-
+    let authorization: string | undefined;
     let reauthorized = false;
-    for (let attempt = 0; ; attempt++) {
-      // Fuera del try: un fallo al obtener el token ya pasó por sus propios reintentos.
-      const authorization = await this.#authorizationFor(request);
-      try {
-        return await this.#send<T>(request, attempt, authorization, capture);
-      } catch (error) {
+    return runWithRetries<T>({
+      // Fuera del manejo de errores: un fallo al obtener el token ya pasó por sus propios reintentos.
+      prepare: async () => {
+        authorization = await this.#authorizationFor(request);
+      },
+      send: (attempt) => this.#send<T>(request, attempt, authorization, capture),
+      next: (error, attempt) => {
         // Refresco reactivo: un solo reintento con token nuevo, fuera del presupuesto genérico.
         // Aplica también a escrituras: el 401 del gateway rechaza la request antes del proveedor.
         // El motivo de un abort no cuenta: puede ser el 401 de otra operación del consumidor.
         if (authorization !== undefined && !reauthorized && isUnauthorized(error) && !isAbortReason(error, request.signal)) {
           reauthorized = true;
           this.#authorization?.invalidate(authorization);
-          this.#log.emit('warn', 'sabre.request.retry', {
+          return {
+            immediate: true,
+            event: {
+              service: request.service,
+              method: request.method,
+              path: request.path,
+              attempt: attempt + 1,
+              reason: 'unauthorized',
+              error: error as SabreError,
+            },
+          };
+        }
+        if (attempt >= retry.maxRetries || !shouldRetry(error, request.idempotent)) return undefined;
+        const delayMs = retryDelay(attempt, retry.baseDelayMs, this.#random);
+        return {
+          delayMs,
+          event: {
             service: request.service,
             method: request.method,
             path: request.path,
             attempt: attempt + 1,
-            reason: 'unauthorized',
+            maxRetries: retry.maxRetries,
+            delayMs,
             error: error as SabreError,
-          });
-          attempt--;
-          continue;
-        }
-        if (attempt >= retry.maxRetries || !shouldRetry(error, request.idempotent)) throw error;
-        const delayMs = retryDelay(attempt, retry.baseDelayMs, this.#random);
-        this.#log.emit('warn', 'sabre.request.retry', {
-          service: request.service,
-          method: request.method,
-          path: request.path,
-          attempt: attempt + 1,
-          maxRetries: retry.maxRetries,
-          delayMs,
-          error: error as SabreError,
-        });
-        await this.#sleep(delayMs, request.signal);
-      }
-    }
+          },
+        };
+      },
+      log: this.#log,
+      sleep: this.#sleep,
+      signal: request.signal,
+    });
   }
 
   /** Un callback que lanza no rompe la operación: Create Booking no puede perder su localizador. */

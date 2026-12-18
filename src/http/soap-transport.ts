@@ -8,7 +8,7 @@ import { EventLogger } from '../logging/logger.js';
 import { REDACTED, redactSoapEnvelope } from '../logging/redact.js';
 import { type RawRequestCapture, rawRequestHeaders, type SabreRawRequestCallback } from './raw-request.js';
 import type { SabreRawResponseCallback } from './raw-response.js';
-import { type RetryOptions, retryDelay, sleep, validateRetryOptions } from './retry.js';
+import { type RetryOptions, retryDelay, runWithRetries, sleep, validateRetryOptions } from './retry.js';
 import { utcTimestamp } from './utc-timestamp.js';
 
 /**
@@ -210,10 +210,9 @@ export class SoapTransport {
     const retry = { ...this.#config.retry, ...definedOnly(request.retry ?? {}) };
     let generic = 0;
     let previousEntryActive = 0;
-    for (let attempt = 0; ; attempt++) {
-      try {
-        return await this.#send(request, attempt, capture);
-      } catch (error) {
+    return runWithRetries({
+      send: (attempt) => this.#send(request, attempt, capture),
+      next: (error, attempt) => {
         const reason = retryReason(error, request.idempotent);
         let delayMs: number;
         if (
@@ -227,20 +226,25 @@ export class SoapTransport {
           delayMs = retryDelay(generic, retry.baseDelayMs, this.#random);
           generic++;
         } else {
-          throw error;
+          return undefined;
         }
-        this.#log.emit('warn', 'sabre.request.retry', {
-          protocol: 'soap',
-          service: request.service,
-          action: request.action,
-          attempt: attempt + 1,
-          reason,
+        return {
           delayMs,
-          error: error as SabreGatewayError,
-        });
-        await this.#sleep(delayMs, request.signal);
-      }
-    }
+          event: {
+            protocol: 'soap',
+            service: request.service,
+            action: request.action,
+            attempt: attempt + 1,
+            reason,
+            delayMs,
+            error: error as SabreGatewayError,
+          },
+        };
+      },
+      log: this.#log,
+      sleep: this.#sleep,
+      signal: request.signal,
+    });
   }
 
   async #send(request: SoapRequest, attempt: number, capture: RawCapture): Promise<SoapResponse> {

@@ -39,14 +39,11 @@ export interface QueueFake {
     readonly calls: readonly QueueFakeCall[];
     expireSessions(): void;
     readonly fetch: typeof fetch;
-    // Warning: (ae-forgotten-export) The symbol "QueueRef" needs to be exported by the entry point testing.d.ts
     locators(queue: QueueRef): string[];
     messages(): string[][];
     readonly openSessions: number;
 }
 
-// Warning: (ae-forgotten-export) The symbol "QueueActivityCounters" needs to be exported by the entry point testing.d.ts
-//
 // @public
 export type QueueFakeActivity = Partial<Omit<QueueActivityCounters, 'numMessages'>>;
 
@@ -88,9 +85,6 @@ export interface QueueFakeCall {
     receivedFrom?: string;
 }
 
-// Warning: (ae-forgotten-export) The symbol "ReservationUpdateFakeCommand" needs to be exported by the entry point testing.d.ts
-// Warning: (ae-forgotten-export) The symbol "BookingFakeCommand" needs to be exported by the entry point testing.d.ts
-//
 // @public
 export type QueueFakeCommand = 'open' | 'close' | 'ping' | 'count' | 'access' | 'list' | 'ignore' | 'remove' | 'exit' | 'place' | 'activity' | 'history' | 'dailySalesSummary' | 'tripSearch' | ReservationUpdateFakeCommand | BookingFakeCommand;
 
@@ -107,8 +101,6 @@ export interface QueueFakeDailySalesDay {
     errorCode?: string;
     failedDocuments?: readonly string[];
     status?: 'complete' | 'incomplete' | 'deferred';
-    // Warning: (ae-forgotten-export) The symbol "DailySalesTransaction" needs to be exported by the entry point testing.d.ts
-    //
     // (undocumented)
     transactions: readonly DailySalesTransaction[];
 }
@@ -141,8 +133,6 @@ export type QueueFakeFulfillOutcome = 'issued'
     description?: string;
 };
 
-// Warning: (ae-forgotten-export) The symbol "ReservationHistoryTransaction" needs to be exported by the entry point testing.d.ts
-//
 // @public
 export type QueueFakeHistoryTransaction = Omit<ReservationHistoryTransaction, 'flightSegments' | 'seats' | 'generalInfo' | 'remarks' | 'accounting'> & {
     flightSegments?: readonly ReservationHistoryFlightSegment[];
@@ -238,7 +228,6 @@ export interface QueueFakeTicketing {
 
 // @public (undocumented)
 export interface QueueFakeTripSearch {
-    // Warning: (ae-forgotten-export) The symbol "TripSearchErrorReason" needs to be exported by the entry point testing.d.ts
     errors?: readonly TripSearchErrorReason[];
     limit?: number;
     // (undocumented)
@@ -301,14 +290,6 @@ export interface RecordedResponse {
     // (undocumented)
     status: number;
 }
-
-// Warnings were encountered during analysis:
-//
-// dist/testing.d.ts:36:5 - (ae-forgotten-export) The symbol "SabreUncertainOutcomeReason" needs to be exported by the entry point testing.d.ts
-// dist/testing.d.ts:229:5 - (ae-forgotten-export) The symbol "ReservationHistoryFlightSegment" needs to be exported by the entry point testing.d.ts
-// dist/testing.d.ts:230:5 - (ae-forgotten-export) The symbol "ReservationHistorySeat" needs to be exported by the entry point testing.d.ts
-// dist/testing.d.ts:231:5 - (ae-forgotten-export) The symbol "ReservationHistoryText" needs to be exported by the entry point testing.d.ts
-// dist/testing.d.ts:233:5 - (ae-forgotten-export) The symbol "ReservationHistoryAccounting" needs to be exported by the entry point testing.d.ts
 
 // (No @packageDocumentation comment for this package)
 

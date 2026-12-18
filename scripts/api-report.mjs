@@ -7,21 +7,30 @@
 //
 // Los reportes de etc/ van en el commit. Un cambio en ellos es un cambio de la superficie
 // pública y se revisa en el PR.
-import { spawnSync } from 'node:child_process';
-import { createRequire } from 'node:module';
+//
+// Se usa la API de API Extractor, y no su CLI, para que `ae-forgotten-export` salga como warning
+// en la consola sin hacer fallar la verificación (el CLI falla ante cualquier warning fuera de
+// `--local`). Falla ante un error, un warning de otro tipo o un reporte distinto. Cuando #322
+// deje en cero los símbolos olvidados, conviene dejar de ignorarlos (y volver a incluirlos en el
+// reporte, ver config/api-extractor/base.json).
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Extractor, ExtractorConfig } from '@microsoft/api-extractor';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const require = createRequire(import.meta.url);
-const bin = join(dirname(require.resolve('@microsoft/api-extractor/package.json')), 'bin', 'api-extractor');
 const local = process.argv.includes('--local');
 
 let failed = false;
 for (const entry of ['index', 'testing', 'anonymize']) {
-  const args = [bin, 'run', '-c', `config/api-extractor/${entry}.json`, ...(local ? ['--local'] : [])];
-  const result = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit' });
-  if (result.status !== 0) {
+  const config = ExtractorConfig.loadFileAndPrepare(join(root, 'config', 'api-extractor', `${entry}.json`));
+  let otherWarnings = 0;
+  const result = Extractor.invoke(config, {
+    localBuild: local,
+    messageCallback: (message) => {
+      if (message.logLevel === 'warning' && message.messageId !== 'ae-forgotten-export') otherWarnings++;
+    },
+  });
+  if (result.errorCount > 0 || otherWarnings > 0 || (!local && result.apiReportChanged)) {
     failed = true;
     console.error(`\nAPI Extractor falló en la entrada «${entry}».`);
   }

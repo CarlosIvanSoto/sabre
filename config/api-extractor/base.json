@@ -18,7 +18,11 @@
     "extractorMessageReporting": {
       "default": { "logLevel": "warning", "addToApiReportFile": true },
       // El SDK no usa las etiquetas @public/@beta: todo lo exportado es público.
-      "ae-missing-release-tag": { "logLevel": "none" }
+      "ae-missing-release-tag": { "logLevel": "none" },
+      // Sigue como warning en la consola, pero fuera del reporte: lleva el número de línea del
+      // .d.ts, y un cambio solo de JSDoc corría las líneas y hacía fallar `api:check`. Volver a
+      // `addToApiReportFile: true` cuando #322 deje en cero los símbolos olvidados.
+      "ae-forgotten-export": { "logLevel": "warning", "addToApiReportFile": false }
     },
     "tsdocMessageReporting": { "default": { "logLevel": "none" } }
   }

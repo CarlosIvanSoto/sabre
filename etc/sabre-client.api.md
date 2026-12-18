@@ -6,8 +6,6 @@
 
 // @public (undocumented)
 export class Air {
-    // Warning: (ae-forgotten-export) The symbol "RestTransport" needs to be exported by the entry point index.d.ts
-    //
     // @internal
     constructor(transport: RestTransport);
     bargainFinderMax(request: BargainFinderMaxRequest, options?: RequestOptions): Promise<BargainFinderMaxResponse>;
@@ -23,8 +21,6 @@ export interface BaggageAllowanceDesc {
     pieceCount?: number;
 }
 
-// Warning: (ae-forgotten-export) The symbol "RawBaggageInformation" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export interface BaggageInformation extends Omit<RawBaggageInformation, 'allowance'> {
     // (undocumented)
@@ -1267,8 +1263,6 @@ export function buildCredentials(options: BuildCredentialsOptions): BuiltCredent
 // @public (undocumented)
 export type BuildCredentialsOptions = BuildCredentialsOptionsV3 | BuildCredentialsOptionsV2;
 
-// Warning: (ae-forgotten-export) The symbol "BuildCredentialsBase" needs to be exported by the entry point index.d.ts
-//
 // @public
 export interface BuildCredentialsOptionsV2 extends BuildCredentialsBase {
     // (undocumented)
@@ -1389,8 +1383,6 @@ export interface CancelSegmentReference {
 // @public (undocumented)
 export const CONFIRM_AIR_SEGMENTS_OPERATION = "reservation.confirmAirSegments";
 
-// Warning: (ae-forgotten-export) The symbol "AirSegmentUpdateOptions" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export interface ConfirmAirSegmentsOptions extends AirSegmentUpdateOptions {
 }
@@ -1611,8 +1603,6 @@ export interface DailySalesTransaction {
 // @public
 export const DEFAULT_REMOVABLE_STATUSES: readonly string[];
 
-// Warning: (ae-forgotten-export) The symbol "RawFare" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export interface Fare extends Omit<RawFare, 'passengerInfoList' | 'validatingCarriers'> {
     // (undocumented)
@@ -2014,8 +2004,6 @@ export type HostDateDirection = 'past' | 'nearest';
 // @public
 export function isMessageQueue(queue: QueueRef): boolean;
 
-// Warning: (ae-forgotten-export) The symbol "RawItinerary" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export interface Itinerary extends Omit<RawItinerary, 'legs' | 'pricingInformation'> {
     // (undocumented)
@@ -2253,8 +2241,6 @@ export function parseQueueParagraph(lines: readonly string[], options: QueuePara
 // @public
 export function parseQueuePlaceRemark(text: string): QueuePlaceRemark | null;
 
-// Warning: (ae-forgotten-export) The symbol "RawPassengerInfo" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export interface PassengerInfo extends Omit<RawPassengerInfo, 'fareComponents' | 'taxes' | 'taxSummaries' | 'obFees' | 'baggageInformation'> {
     // (undocumented)
@@ -2359,8 +2345,6 @@ export interface PricingDetails {
     qualifiers?: PricingQualifiers;
 }
 
-// Warning: (ae-forgotten-export) The symbol "RawPricingInformation" needs to be exported by the entry point index.d.ts
-//
 // @public (undocumented)
 export interface PricingInformation extends Omit<RawPricingInformation, 'fare'> {
     // (undocumented)
@@ -2540,8 +2524,6 @@ export interface QueueListResponse {
 
 // @public (undocumented)
 export class QueueManagement {
-    // Warning: (ae-forgotten-export) The symbol "QueueContext" needs to be exported by the entry point index.d.ts
-    //
     // @internal
     constructor(context: QueueContext);
     access(request: QueueAccessRequest, options?: QueueAccessOptions): Promise<QueueStep>;
@@ -2581,8 +2563,6 @@ export interface QueueParagraph {
     unparsed: string[];
 }
 
-// Warning: (ae-forgotten-export) The symbol "QueueParagraphSegmentBase" needs to be exported by the entry point index.d.ts
-//
 // @public
 export interface QueueParagraphAirSegment extends QueueParagraphSegmentBase {
     // (undocumented)
@@ -3055,8 +3035,6 @@ export interface SabreCommandResponse {
 // @public
 export type SabreConfig = SabreConfigV3 | SabreConfigV2 | SabreConfigV2FromCredentials | SabreConfigFromCredentials;
 
-// Warning: (ae-forgotten-export) The symbol "SabreBaseConfig" needs to be exported by the entry point index.d.ts
-//
 // @public
 export interface SabreConfigFromCredentials extends SabreBaseConfig {
     // (undocumented)
@@ -3279,13 +3257,8 @@ export interface SabreServiceErrorOptions extends Omit<SabreErrorOptions, 'retry
 
 // @public
 export class SabreSession {
-    // Warning: (ae-forgotten-export) The symbol "SessionSecurityChange" needs to be exported by the entry point index.d.ts
-    //
     // @internal
     [sessionSecurity](change: SessionSecurityChange): void;
-    // Warning: (ae-forgotten-export) The symbol "SessionRequest" needs to be exported by the entry point index.d.ts
-    // Warning: (ae-forgotten-export) The symbol "SoapResponse" needs to be exported by the entry point index.d.ts
-    //
     // @internal
     [sessionSend](request: SessionRequest): Promise<SoapResponse>;
     // @internal
@@ -3997,8 +3970,6 @@ export interface SeatTax {
 
 // @public (undocumented)
 export class SessionReporting {
-    // Warning: (ae-forgotten-export) The symbol "ReportingContext" needs to be exported by the entry point index.d.ts
-    //
     // @internal
     constructor(context: ReportingContext);
     dailySalesSummary(request?: DailySalesSummaryRequest, options?: DailySalesSummaryOptions): Promise<DailySalesSummaryResult>;
@@ -4006,8 +3977,6 @@ export class SessionReporting {
 
 // @public (undocumented)
 export class SessionReservation {
-    // Warning: (ae-forgotten-export) The symbol "ReservationContext" needs to be exported by the entry point index.d.ts
-    //
     // @internal
     constructor(context: ReservationContext);
     confirmAirSegments(request: ConfirmAirSegmentsRequest, options?: ConfirmAirSegmentsOptions): Promise<ConfirmAirSegmentsResult>;
@@ -4173,8 +4142,6 @@ export type VerifyTicketsResponse = {
 // @public (undocumented)
 export const VERSION = "0.10.0";
 
-// Warning: (ae-forgotten-export) The symbol "VoidTicketsCommon" needs to be exported by the entry point index.d.ts
-//
 // @public
 export interface VoidTicketsByBookingRequest extends VoidTicketsCommon {
     confirmationId: string;
@@ -4222,10 +4189,6 @@ export interface VoidTicketsResponse {
     voidedTickets: string[];
     warnings: SabreWarning[];
 }
-
-// Warnings were encountered during analysis:
-//
-// dist/index.d.ts:4848:9 - (ae-forgotten-export) The symbol "SoapTransport" needs to be exported by the entry point index.d.ts
 
 // (No @packageDocumentation comment for this package)
 

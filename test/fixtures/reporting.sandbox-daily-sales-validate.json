@@ -1,0 +1,233 @@
+{
+  "recordedAt": "2026-12-18",
+  "environment": "sandbox",
+  "scenario": "daily-sales-validate",
+  "source": "scripts/validate-daily-sales.mjs (#261): PCC SABRE_SALES_PCC, día en curso y día anterior",
+  "results": [
+    {
+      "step": "open",
+      "ok": true
+    },
+    {
+      "step": "today",
+      "ok": true,
+      "status": "complete",
+      "reportDate": "2026-12-17",
+      "respondedAt": "2026-12-18T00:39:00Z",
+      "transactions": 3,
+      "documentType": {
+        "TKT": 3
+      },
+      "transactionCode": {
+        "SALE": 3
+      },
+      "documentStatusCode": {
+        "V": 3
+      },
+      "settlementType": {
+        "TKT": 3
+      },
+      "withPnrLocator": 3,
+      "withConjunctive": 0,
+      "lastTransactionDateTime": "2026-12-17T18:14:00.000",
+      "totals": 0,
+      "failedDocuments": 0
+    },
+    {
+      "step": "previousDay",
+      "ok": true,
+      "requestedDate": "2026-12-16",
+      "status": "complete",
+      "reportDate": "2026-12-16",
+      "respondedAt": "2026-12-18T00:39:00Z",
+      "transactions": 0,
+      "documentType": {},
+      "transactionCode": {},
+      "documentStatusCode": {},
+      "settlementType": {},
+      "withPnrLocator": 0,
+      "withConjunctive": 0,
+      "totals": 0,
+      "failedDocuments": 0
+    },
+    {
+      "step": "close",
+      "ok": true
+    }
+  ],
+  "findings": {
+    "days": [
+      {
+        "label": "today",
+        "status": "complete",
+        "reportDate": "2026-12-17",
+        "respondedAt": "2026-12-18T00:39:00Z",
+        "transactions": 3,
+        "documentType": {
+          "TKT": 3
+        },
+        "transactionCode": {
+          "SALE": 3
+        },
+        "documentStatusCode": {
+          "V": 3
+        },
+        "settlementType": {
+          "TKT": 3
+        },
+        "withPnrLocator": 3,
+        "withConjunctive": 0,
+        "lastTransactionDateTime": "2026-12-17T18:14:00.000",
+        "totals": 0,
+        "failedDocuments": 0
+      },
+      {
+        "label": "previousDay",
+        "requestedDate": "2026-12-16",
+        "status": "complete",
+        "reportDate": "2026-12-16",
+        "respondedAt": "2026-12-18T00:39:00Z",
+        "transactions": 0,
+        "documentType": {},
+        "transactionCode": {},
+        "documentStatusCode": {},
+        "settlementType": {},
+        "withPnrLocator": 0,
+        "withConjunctive": 0,
+        "totals": 0,
+        "failedDocuments": 0
+      }
+    ],
+    "closed": true,
+    "problems": [],
+    "mismatches": [],
+    "masked": []
+  },
+  "events": [
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "sessionCreate",
+        "action": "SessionCreateRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "sessionCreate",
+        "action": "SessionCreateRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 269,
+        "messageId": "25273023403401060",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.session.open",
+      "context": {
+        "version": "2.0.0",
+        "pseudoCityCode": "XXXX"
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "dailySalesSummary",
+        "action": "TKT_TravelAgencyReportsRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "dailySalesSummary",
+        "action": "TKT_TravelAgencyReportsRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 342,
+        "messageId": "25277023405491060",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "dailySalesSummary",
+        "action": "TKT_TravelAgencyReportsRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "dailySalesSummary",
+        "action": "TKT_TravelAgencyReportsRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 144,
+        "messageId": "25295023408521060",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "sessionClose",
+        "action": "SessionCloseRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "sessionClose",
+        "action": "SessionCloseRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 108,
+        "messageId": "25302023409961060",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.session.close",
+      "context": {
+        "pseudoCityCode": "XXXX"
+      }
+    }
+  ],
+  "responses": [
+    {
+      "operation": "reporting.dailySalesSummary",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>a22c7aa7-023a-4ab2-b9dc-7ded0f4643d7</eb:ConversationId><eb:Service>TKT_TravelAgencyReportsRQ</eb:Service><eb:Action>TKT_TravelAgencyReportsRS</eb:Action><eb:MessageData><eb:MessageId>25277023405491060</eb:MessageId><eb:Timestamp>2026-12-18T00:39:00</eb:Timestamp><eb:RefToMessageId>mid:d440d77a-4d97-4116-b1f3-f55d0fc938b8</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><asr:DailySalesSummaryRS xmlns:asr=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" isQueryStillRunning=\"false\" version=\"1.2.2\"><asr:Header messageID=\"TKT_WS_CERT_ZZ4R-4025-265543251-1797554340626-377731-asrwsDqb\"><ns2:OrchestrationID xmlns:ns2=\"http://services.sabre.com/STL/v01\" xmlns=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" xmlns:ns3=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns:ns4=\"http://services.sabre.com/STL/Catalog/v01\" seq=\"0\">TKT_WS_CERT_ZZ4R-4025-265543251-1797554340626-377731-asrwsDqb</ns2:OrchestrationID><ns2:Results xmlns:ns2=\"http://services.sabre.com/STL/v01\" xmlns=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" xmlns:ns3=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns:ns4=\"http://services.sabre.com/STL/Catalog/v01\"><ns2:Success><ns2:System>T2-ASR</ns2:System></ns2:Success></ns2:Results></asr:Header><ns3:DSHeader xmlns:ns3=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" xmlns:ns2=\"http://services.sabre.com/STL/v01\" xmlns:ns4=\"http://services.sabre.com/STL/Catalog/v01\"><ns3:PseudoCityCode>XXXX</ns3:PseudoCityCode><ns3:AgencyName>AGENCIA</ns3:AgencyName></ns3:DSHeader><ns3:DailySalesReport xmlns:ns3=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" xmlns:ns2=\"http://services.sabre.com/STL/v01\" xmlns:ns4=\"http://services.sabre.com/STL/Catalog/v01\"><ns3:ReportDate>2026-12-17</ns3:ReportDate><ns3:Transaction electronicDocument=\"true\" itineraryType=\"I\" nonInteractive=\"false\"><ns3:DocumentType>TKT</ns3:DocumentType><ns3:SettlementType>TKT</ns3:SettlementType><ns3:PnrLocator>AAAAAA</ns3:PnrLocator><ns3:PassengerName>PASAJERO/UNO</ns3:PassengerName><ns3:DocumentDetails><ns3:DocumentNumber>0010000000001</ns3:DocumentNumber><ns3:StockType>MX</ns3:StockType><ns3:DocumentStatusCode>V</ns3:DocumentStatusCode><ns3:TransactionCode>SALE</ns3:TransactionCode></ns3:DocumentDetails><ns3:AirlineCode AirlineNumber=\"001\">AA</ns3:AirlineCode><ns3:Commission><ns3:Amount>100.00</ns3:Amount><ns3:Percent>0.0</ns3:Percent></ns3:Commission><ns3:Payments><ns3:CurrencyCode decimalPlace=\"2\">MXN</ns3:CurrencyCode><ns3:DocumentPayment><ns3:PaymentTotal>100.00</ns3:PaymentTotal><ns3:PaymentDetail category=\"Cash\" fop=\"CA\"><ns3:PaymentAmount>100.00</ns3:PaymentAmount></ns3:PaymentDetail></ns3:DocumentPayment></ns3:Payments><ns3:AgentSine>AAA</ns3:AgentSine><ns3:AgentPseudoCity>XXXX</ns3:AgentPseudoCity><ns3:TransactionDateTime>2026-12-17T18:14:00.000</ns3:TransactionDateTime></ns3:Transaction><ns3:Transaction electronicDocument=\"true\" itineraryType=\"I\" nonInteractive=\"false\"><ns3:DocumentType>TKT</ns3:DocumentType><ns3:SettlementType>TKT</ns3:SettlementType><ns3:PnrLocator>AAAAAA</ns3:PnrLocator><ns3:PassengerName>PASAJERO/DOS</ns3:PassengerName><ns3:DocumentDetails><ns3:DocumentNumber>0010000000002</ns3:DocumentNumber><ns3:StockType>MX</ns3:StockType><ns3:DocumentStatusCode>V</ns3:DocumentStatusCode><ns3:TransactionCode>SALE</ns3:TransactionCode></ns3:DocumentDetails><ns3:AirlineCode AirlineNumber=\"001\">AA</ns3:AirlineCode><ns3:Commission><ns3:Amount>100.00</ns3:Amount><ns3:Percent>0.0</ns3:Percent></ns3:Commission><ns3:Payments><ns3:CurrencyCode decimalPlace=\"2\">MXN</ns3:CurrencyCode><ns3:DocumentPayment><ns3:PaymentTotal>100.00</ns3:PaymentTotal><ns3:PaymentDetail category=\"Cash\" fop=\"CA\"><ns3:PaymentAmount>100.00</ns3:PaymentAmount></ns3:PaymentDetail></ns3:DocumentPayment></ns3:Payments><ns3:AgentSine>AAA</ns3:AgentSine><ns3:AgentPseudoCity>XXXX</ns3:AgentPseudoCity><ns3:TransactionDateTime>2026-12-17T18:14:00.000</ns3:TransactionDateTime></ns3:Transaction><ns3:Transaction electronicDocument=\"true\" itineraryType=\"I\" nonInteractive=\"false\"><ns3:DocumentType>TKT</ns3:DocumentType><ns3:SettlementType>TKT</ns3:SettlementType><ns3:PnrLocator>AAAAAB</ns3:PnrLocator><ns3:PassengerName>PASAJERO/DOS</ns3:PassengerName><ns3:DocumentDetails><ns3:DocumentNumber>0010000000003</ns3:DocumentNumber><ns3:StockType>MX</ns3:StockType><ns3:DocumentStatusCode>V</ns3:DocumentStatusCode><ns3:TransactionCode>SALE</ns3:TransactionCode></ns3:DocumentDetails><ns3:AirlineCode AirlineNumber=\"001\">AA</ns3:AirlineCode><ns3:Commission><ns3:Amount>100.00</ns3:Amount><ns3:Percent>0.0</ns3:Percent></ns3:Commission><ns3:Payments><ns3:CurrencyCode decimalPlace=\"2\">MXN</ns3:CurrencyCode><ns3:DocumentPayment><ns3:PaymentTotal>100.00</ns3:PaymentTotal><ns3:PaymentDetail category=\"Cash\" fop=\"CA\"><ns3:PaymentAmount>100.00</ns3:PaymentAmount></ns3:PaymentDetail></ns3:DocumentPayment></ns3:Payments><ns3:AgentSine>AAA</ns3:AgentSine><ns3:AgentPseudoCity>XXXX</ns3:AgentPseudoCity><ns3:TransactionDateTime>2026-12-17T17:59:00.000</ns3:TransactionDateTime></ns3:Transaction></ns3:DailySalesReport></asr:DailySalesSummaryRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "reporting.dailySalesSummary",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>a22c7aa7-023a-4ab2-b9dc-7ded0f4643d7</eb:ConversationId><eb:Service>TKT_TravelAgencyReportsRQ</eb:Service><eb:Action>TKT_TravelAgencyReportsRS</eb:Action><eb:MessageData><eb:MessageId>25295023408521060</eb:MessageId><eb:Timestamp>2026-12-18T00:39:00</eb:Timestamp><eb:RefToMessageId>mid:c04536c0-af36-457d-98e3-5c4e6f2faba4</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><asr:DailySalesSummaryRS xmlns:asr=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" isQueryStillRunning=\"false\" version=\"1.2.2\"><asr:Header messageID=\"TKT_WS_CERT_SBD0-4038-893318646-1797554340855-273839-asrwsDqb\"><OrchestrationID xmlns=\"http://services.sabre.com/STL/v01\" xmlns:ns2=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns:ns3=\"http://services.sabre.com/STL/Catalog/v01\" xmlns:ns4=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" seq=\"0\">TKT_WS_CERT_SBD0-4038-893318646-1797554340855-273839-asrwsDqb</OrchestrationID><Results xmlns=\"http://services.sabre.com/STL/v01\" xmlns:ns2=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns:ns3=\"http://services.sabre.com/STL/Catalog/v01\" xmlns:ns4=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\"><Success><System>T2-ASR</System></Success></Results></asr:Header><ns2:DailySalesReport xmlns:ns2=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns=\"http://services.sabre.com/STL/v01\" xmlns:ns3=\"http://services.sabre.com/STL/Catalog/v01\" xmlns:ns4=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\"><ns2:ReportDate>2026-12-16</ns2:ReportDate></ns2:DailySalesReport></asr:DailySalesSummaryRS></soap-env:Body></soap-env:Envelope>"
+    }
+  ]
+}

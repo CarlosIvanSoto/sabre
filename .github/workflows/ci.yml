@@ -25,3 +25,18 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
+
+  # Superficie y empaquetado (#321). Una sola versión de Node: ni el reporte ni el tarball dependen
+  # de ella. `api:check` compila y falla si la API pública cambió sin actualizar etc/*.api.md
+  # (se actualiza con `npm run api:update`). `lint:package` corre publint y attw sobre el tarball.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run api:check
+      - run: npm run lint:package

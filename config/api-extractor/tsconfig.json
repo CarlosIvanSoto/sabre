@@ -1,0 +1,15 @@
+{
+  // Solo lo que API Extractor necesita para leer los .d.ts de dist/. Sin `paths`: los .d.ts ya
+  // no importan por alias, y así el reporte sale de lo que publica el paquete, no de src/.
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["../../dist/*.d.ts"]
+}

@@ -9,3 +9,4 @@ coverage/
 .sabre-sandbox-pnr.json
 .sabre-sandbox-tickets*
 !.env.example
+temp/

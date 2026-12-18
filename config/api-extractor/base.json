@@ -1,0 +1,25 @@
+{
+  // Configuración común de API Extractor (#321). Cada entrada del paquete tiene su archivo
+  // (`index.json`, `testing.json`, `anonymize.json`) que extiende este y fija el .d.ts y el reporte.
+  // Se corre sobre dist/, o sea sobre lo que se publica: hay que compilar antes (`npm run build`).
+  "$schema": "https://developer.microsoft.com/json-schemas/api-extractor/v7/api-extractor.schema.json",
+  "projectFolder": "../..",
+  "compiler": { "tsconfigFilePath": "<projectFolder>/config/api-extractor/tsconfig.json" },
+  "apiReport": {
+    "enabled": true,
+    "reportFolder": "<projectFolder>/etc/",
+    "reportTempFolder": "<projectFolder>/temp/api-extractor/"
+  },
+  "docModel": { "enabled": false },
+  "dtsRollup": { "enabled": false },
+  "tsdocMetadata": { "enabled": false },
+  "messages": {
+    "compilerMessageReporting": { "default": { "logLevel": "warning" } },
+    "extractorMessageReporting": {
+      "default": { "logLevel": "warning", "addToApiReportFile": true },
+      // El SDK no usa las etiquetas @public/@beta: todo lo exportado es público.
+      "ae-missing-release-tag": { "logLevel": "none" }
+    },
+    "tsdocMessageReporting": { "default": { "logLevel": "none" } }
+  }
+}

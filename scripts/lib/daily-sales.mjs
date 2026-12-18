@@ -1,6 +1,7 @@
 // Lo que comparten record-daily-sales.mjs (#223) y validate-daily-sales.mjs (#261): la anonimización
 // de `DailySalesSummaryRS` y el recorrido «hoy y ayer». Sin credenciales ni red: la sesión llega de
 // fuera, para probarlo contra el fake de `sabre-client/testing`.
+import { addDays, daysBetween, FICTIONAL_TODAY, pad } from './fictional-dates.mjs';
 
 /** Campos con un dato real: cómo se reemplaza cada uno. */
 const fakeAmount = (fixed) => (text) => (/\.\d+$/.test(text) ? `${fixed}.${'0'.repeat(text.split('.')[1].length)}` : String(fixed));
@@ -203,14 +204,8 @@ export function summarizeDailySales(result) {
   };
 }
 
-/** El «hoy» de las fixtures de producción: ficticio, y el día anterior es consecutivo. */
-const FICTIONAL_TODAY = '2026-03-12';
 /** Marcadores, no pretenden ser códigos asignables (los primeros, XX/YY/ZZ; después, solo dígitos). */
 const fictionalAirline = (index) => ({ code: index < 3 ? 'XYZ'[index].repeat(2) : `0${index}`, number: String(990 + index) });
-
-const addDays = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
-const daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-const pad = (value) => String(value).padStart(2, '0');
 
 /**
  * Reemplaza fechas, horas y aerolíneas reales de un reporte de producción por unas ficticias,

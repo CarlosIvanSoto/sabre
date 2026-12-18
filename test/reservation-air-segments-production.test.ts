@@ -57,7 +57,7 @@ const recorded = (fixture: Fixture) => {
   return result;
 };
 
-describe('producción: confirmAirSegments, TK a HK (AF)', () => {
+describe('producción: confirmAirSegments, TK a HK', () => {
   it('manda CONFIRM-ALL y solo el segmento TK pasa a HK', async () => {
     const { fetch, session } = await replay(tkToHk);
     const result = await session.reservation.confirmAirSegments({
@@ -78,7 +78,7 @@ describe('producción: confirmAirSegments, TK a HK (AF)', () => {
   });
 });
 
-describe('producción: removeAirSegments, baja de tres UN (AM)', () => {
+describe('producción: removeAirSegments, baja de tres UN', () => {
   const [before, after] = [bodyOf(removeUn.responses, 0), bodyOf(removeUn.responses, 1)];
 
   it('manda un ProductUpdate op="D" por segmento y quedan los dos TK, renumerados', async () => {

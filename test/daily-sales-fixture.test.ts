@@ -40,6 +40,18 @@ describe('fixture reporting.production-daily-sales-summary', () => {
     expect(new Set(all('AgencyName'))).toEqual(new Set(['AGENCIA']));
     for (const body of bodies) expect(body).not.toMatch(/BinarySecurityToken[^>]*>(?!\[REDACTED\])[^<]+</);
   });
+
+  it('no trae fechas, horas ni aerolíneas reales (#310): todo es ficticio', () => {
+    const text = JSON.stringify(fixture);
+    const dates = [...new Set([...text.matchAll(/(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)/g)].map((match) => match[1] as string))].sort();
+    expect(dates).toEqual(['2026-03-09', '2026-03-11', '2026-03-12', '2026-03-13']);
+    expect(fixture.recordedAt).toBe('2026-03-13');
+    const airlines = bodies.flatMap((body) => [...body.matchAll(/<(?:[\w-]+:)?AirlineCode AirlineNumber="(\d{3})">([^<]*)</g)].map((match) => `${match[1]}:${match[2]}`));
+    expect(airlines.length).toBeGreaterThan(0);
+    expect(new Set(airlines)).toEqual(new Set(['990:XX', '991:YY']));
+    expect(text).not.toMatch(/\b(AM|SQ)\b|AEROMEXICO|SINGAPORE/);
+    for (const document of all('DocumentNumber')) expect(document).toMatch(/^99[01]0{3,}\d{1,7}$/);
+  });
 });
 
 describe('fixture reporting.sandbox-daily-sales-void (#243)', () => {

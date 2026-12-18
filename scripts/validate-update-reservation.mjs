@@ -135,6 +135,7 @@ import {
   scrubFixture,
   statusCounts,
 } from './lib/update-reservation.mjs';
+import { fictionalizeAirlines, fictionalizeDates, recordedDay } from './lib/fictional-dates.mjs';
 import { createSessionContext } from './lib/session-context.mjs';
 
 const plan = resolvePlan(process.env, process.argv.slice(2));
@@ -296,7 +297,9 @@ function printSegments(title, segments, comparison) {
 function writeFixture(name, meta, findings) {
   // Primero los sobres (ahí se registran los localizadores de la aerolínea y los MessageId): scrubFixture.
   const fixture = scrubFixture(scrub, { recordedAt: new Date().toISOString().slice(0, 10), environment, meta, results, findings, events, requests, responses });
-  const text = `${JSON.stringify(fixture, null, 2)}\n`;
+  // Fechas, horas y aerolíneas ficticias antes de revisar fugas: los originales no entran al repo (#310).
+  const recorded = `${JSON.stringify(fixture, null, 2)}\n`;
+  const text = fictionalizeAirlines(fictionalizeDates(recorded, { today: recordedDay(recorded) }));
   for (const r of fixture.results) console.log(`${r.ok ? '✔' : '✘'} ${r.step} ${JSON.stringify({ ...r, step: undefined, ok: undefined })}`);
   console.log('\nhallazgos:', JSON.stringify(fixture.findings, null, 2));
   // El token nuevo, tal cual o escapado para JSON: si está, no se escribe (y no se dice cuál es).

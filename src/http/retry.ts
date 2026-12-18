@@ -53,6 +53,10 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
  * Qué hacer después del error de un intento. `delayMs`: esperar y pasar al siguiente intento.
  * `immediate`: repetir enseguida con el mismo número de intento, fuera del presupuesto (el
  * refresco reactivo del token de REST). En los dos casos se emite `sabre.request.retry` con `event`.
+ *
+ * `runWithRetries` no le pone tope a `immediate`: quien lo devuelve tiene que limitarlo (REST lo
+ * hace una sola vez por request, con `reauthorized`). Un `next` que lo devuelva en cada error
+ * repite sin espera y sin fin.
  */
 export type RetryStep =
   | { delayMs: number; event: Record<string, unknown> }

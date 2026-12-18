@@ -23,8 +23,17 @@ const SAFE_ELEMENTS = new Set([
   'TransactionDateTime',
   'TransactionType',
 ]);
-/** Texto libre de un error: se conserva, sin los números largos (boletos) ni los localizadores. */
+/**
+ * Texto libre de un error o aviso: puede traer nombres, localizadores, firmas o importes que no
+ * vienen en ningún otro campo, así que se reemplaza entero. Solo se conservan las frases fijas
+ * conocidas, con sus números ya sustituidos.
+ */
 const MESSAGE_ELEMENTS = new Set(['Description', 'Message', 'ShortText']);
+const OMITTED = 'TEXTO OMITIDO';
+/** Un boleto, con o sin guion tras los 3 dígitos de la aerolínea. */
+const TICKET = String.raw`(?:\d{3}-)?\d{7,}`;
+/** La frase de `Incomplete`, sin nada antes ni después de la lista. */
+const FAILED_TRANSACTIONS = new RegExp(String.raw`^The following are the failed transactions : \[(?:${TICKET}(?:, *${TICKET})*)?\]$`);
 const SAFE_ATTRIBUTES = new Set([
   'AirlineNumber',
   'automatedRefund',
@@ -57,12 +66,14 @@ const localName = (name) => name.slice(name.indexOf(':') + 1);
  *
  * - `PnrLocator` pasa a su alias;
  * - `DocumentNumber` y `LastConjunctiveDocumentNumber` conservan los 3 dígitos de la aerolínea y el
- *   resto pasa a un consecutivo, el mismo para el mismo número (también dentro de un mensaje de
- *   error, como el de `Incomplete`);
+ *   resto pasa a un consecutivo, el mismo para el mismo número (también en la frase de
+ *   `Incomplete`, con o sin guion);
+ * - el texto de `Message`, `Description` y `ShortText` pasa a `TEXTO OMITIDO`, salvo esa frase;
  * - los importes pasan a valores fijos con los mismos decimales; `AgentSine` a `AAA`,
  *   `AgentPseudoCity` y `PseudoCityCode` a `XXXX` y `AgencyName` a `AGENCIA`;
  * - dentro de `DailySalesSummaryRS`, un campo o atributo que no está en las listas se enmascara
- *   (letras a `X`, dígitos a `9`) y su nombre sale en `unknown()`.
+ *   (letras a `X`, dígitos a `9`) y su nombre sale en `unknown()`;
+ * - los CDATA y los comentarios se borran. Ellos y el texto omitido también salen en `unknown()`.
  */
 export function createDailySalesScrubber(aliasOf) {
   const documents = new Map();
@@ -95,7 +106,10 @@ export function createDailySalesScrubber(aliasOf) {
     let inside = false;
     let element = '';
     return String(xml)
-      .replace(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->/g, '')
+      .replace(/<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->/g, (dropped) => {
+        unknown.add(dropped.startsWith('<!--') ? '(comentario)' : '(CDATA)');
+        return '';
+      })
       .replace(/<[^>]*>|[^<]+/g, (token) => {
         if (token.startsWith('<')) {
           const [, closing, name = ''] = /^<(\/?)([\w:.-]*)/.exec(token);
@@ -122,9 +136,15 @@ export function createDailySalesScrubber(aliasOf) {
         }
         if (!inside || SAFE_ELEMENTS.has(element)) return token;
         if (MESSAGE_ELEMENTS.has(element)) {
-          return token.replace(/\d{7,}/g, (number) => {
+          if (!FAILED_TRANSACTIONS.test(text)) {
+            unknown.add(`${element} (texto omitido)`);
+            return token.replace(text, () => OMITTED);
+          }
+          return token.replace(new RegExp(TICKET, 'g'), (ticket) => {
+            const number = ticket.replace('-', '');
             originals.add(number);
-            return document(number);
+            const alias = document(number);
+            return ticket === number ? alias : `${alias.slice(0, 3)}-${alias.slice(3)}`;
           });
         }
         unknown.add(element === '' ? '(texto suelto)' : element);
@@ -184,6 +204,12 @@ export function summarizeDailySales(result) {
 }
 
 const elements = (xml, name) => [...xml.matchAll(new RegExp(`<(?:[\\w-]+:)?${name}[\\s>]`, 'g'))].length;
+
+/** CERT salvo `SABRE_ENVIRONMENT=production`. Con cualquier otro valor, `undefined`. */
+export function salesEnvironment(variables) {
+  const environment = variables.SABRE_ENVIRONMENT || 'sandbox';
+  return environment === 'sandbox' || environment === 'production' ? environment : undefined;
+}
 
 /**
  * Abre una sesión SOAP, pide el «Summary» del día en curso (sin `date`) y el del día anterior a su
@@ -246,15 +272,18 @@ export async function readDailySales(openSession, { pccRequest = {}, step, optio
 
 /**
  * La fixture solo se escribe si las dos lecturas y el cierre salieron bien y no queda ningún valor
- * original. Si no, imprime el diagnóstico anonimizado y, si pasa el mismo control, los sobres ya
- * anonimizados: sirven para reportar un fallo del SDK sin volver a llamar. Devuelve el código de
- * salida. `recorder` es el de `createRecorder` y `scrubber`, el de `createDailySalesScrubber`.
+ * original. Si no, imprime de cada paso fallido su nombre, el tipo y el código del error, sin el
+ * mensaje de Sabre ni los sobres; y los resultados y hallazgos solo si no queda ningún valor
+ * original. Devuelve el código de salida. `recorder` es el de `createRecorder` y `scrubber`, el de
+ * `createDailySalesScrubber`.
  */
 export function saveDailySales(findings, { recorder, scrubber, writeFixture, print = console.error }) {
   const { anonymize, rawBodies, results } = recorder;
   const bodies = rawBodies().map(({ body }) => anonymize(scrubber.scrub(body)));
   const clean = (value) => anonymize(JSON.stringify(value, null, 2)).replace(/\d{10,}/g, (number) => '9'.repeat(number.length));
-  const real = scrubber.remaining(`${bodies.join('\n')}\n${JSON.stringify({ findings, results })}`);
+  // Lo que se puede imprimir de `results`: el mensaje de Sabre no sale de aquí.
+  const shown = results.map(({ error, ...result }) => (error === undefined ? result : { ...result, error: { name: error.name, code: error.code } }));
+  const real = scrubber.remaining(`${bodies.join('\n')}\n${JSON.stringify({ findings, results: shown })}`);
   const leaked = recorder.leaks(bodies.join('\n'));
   const unsafe = real.length > 0 || leaked.length > 0;
 
@@ -264,12 +293,13 @@ export function saveDailySales(findings, { recorder, scrubber, writeFixture, pri
     writeFixture({ ...findings, masked: scrubber.unknown() });
     return 0;
   }
-  print(clean({ results, findings }));
+  if (!unsafe) print(clean({ results: shown, findings }));
+  for (const { step, error } of shown.filter((result) => !result.ok)) {
+    print(`✘ ${step}: ${[error?.name ?? 'Error', error?.code].filter(Boolean).join(' ')}`);
+  }
   if (unsafe) {
-    for (const value of real) print(`  queda: ${value.replace(/[A-Z]/g, 'A').replace(/\d/g, '9')}`);
+    for (const value of real) print(`  queda: ${masked(value)}`);
     print(`⚠️ quedan datos reales (${[...leaked, `${real.length} valores originales`].join(', ')})`);
-  } else {
-    for (const body of bodies) print(body);
   }
   for (const problem of findings.problems) print(`⚠️ ${problem}`);
   print('no se escribe la fixture');

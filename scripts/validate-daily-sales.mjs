@@ -15,8 +15,10 @@
 // No crea, modifica ni emite nada, y no cambia el PCC de la sesión.
 //
 // Si una lectura o el cierre fallan, o queda un valor real, no escribe la fixture (no pisa la
-// anterior), imprime el diagnóstico anonimizado y termina con código 1. Si el SDK lee menos
-// transacciones o totales de los que trae el XML, lo avisa y escribe la fixture, que es la evidencia.
+// anterior) y termina con código 1. De cada paso fallido imprime su nombre, el tipo y el código del
+// error, sin el mensaje de Sabre ni los sobres; si queda un valor real, tampoco los resultados ni los
+// hallazgos. Si el SDK lee menos transacciones o totales de los que trae el XML, lo avisa y escribe la
+// fixture, que es la evidencia.
 //
 // Interrumpir con Ctrl+C (o SIGTERM) deja la sesión SOAP abierta hasta que expire: no corre el
 // cierre.
@@ -27,18 +29,19 @@
 // Otro PCC necesita Branch Access.
 //
 // La anonimización es la de record-daily-sales.mjs (scripts/lib/daily-sales.mjs): localizadores,
-// nombres, boletos, importes, firmas, PCC y agencia. La consola solo muestra conteos y formatos.
+// nombres, boletos, importes, firmas, PCC, agencia y el texto libre de los errores y avisos. La
+// consola solo muestra conteos, formatos y los tipos y códigos de error.
 import { createRecorder, legacyClient } from './lib/legacy-recorder.mjs';
 import { env, envCredentials } from './lib/env-credentials.mjs';
-import { createDailySalesScrubber, readDailySales, saveDailySales } from './lib/daily-sales.mjs';
+import { createDailySalesScrubber, readDailySales, salesEnvironment, saveDailySales } from './lib/daily-sales.mjs';
 
 const fail = (message) => {
   console.error(message);
   process.exit(2);
 };
 
-const environment = process.env.SABRE_ENVIRONMENT || 'sandbox';
-if (environment !== 'sandbox' && environment !== 'production') fail(`SABRE_ENVIRONMENT debe ser sandbox o production (recibido: ${environment})`);
+const environment = salesEnvironment(process.env);
+if (environment === undefined) fail(`SABRE_ENVIRONMENT debe ser sandbox o production (recibido: ${process.env.SABRE_ENVIRONMENT})`);
 
 const { credentials, secrets } = envCredentials({ authVersion: 'v3' });
 const salesPccEnv = process.env.SABRE_SALES_PCC || undefined;

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { type DailySalesTransaction, SabreLegacy } from '../src/index.js';
 import { createAnonymizer, createQueueFake, type QueueFakeOptions } from '../src/testing/index.js';
-import { createDailySalesScrubber, dayBefore, readDailySales, saveDailySales } from '../scripts/lib/daily-sales.mjs';
+import { createDailySalesScrubber, dayBefore, readDailySales, salesEnvironment, saveDailySales } from '../scripts/lib/daily-sales.mjs';
 
 const NOW = new Date('2026-11-12T17:14:00Z');
 
@@ -37,10 +37,16 @@ interface Setup {
   dailySales?: NonNullable<QueueFakeOptions['dailySales']>;
   /** Las llamadas cuyo cuerpo contiene este texto se cortan como un fallo de red. */
   failOn?: (body: string) => boolean;
+  /** Cambia las respuestas del fake: para meter texto que el fake no sabe mandar. */
+  rewrite?: (response: string) => string;
 }
 
+/** Texto libre de Sabre con datos que no vienen en ningún otro campo. */
+const FREE_TEXT = 'No data for PEREZ/JUAN MR LOCZZZ sine QRS 8765.43 VI4111-1111-1111-1111';
+const FREE_DATA = ['No data for', 'PEREZ', 'LOCZZZ', 'QRS', '8765.43', '4111'];
+
 /** El recorrido más lo que el script toma de `createRecorder`, sin dist/. */
-async function run({ dailySales = TWO_DAYS, failOn }: Setup = {}) {
+async function run({ dailySales = TWO_DAYS, failOn, rewrite }: Setup = {}) {
   const fake = createQueueFake({ now: () => NOW, dailySales });
   const legacy = new SabreLegacy({
     environment: 'sandbox',
@@ -48,7 +54,8 @@ async function run({ dailySales = TWO_DAYS, failOn }: Setup = {}) {
     credentials: { username: 'V1:7971:ABCD:AA', password: 'epr-pass' },
     fetch: async (input, init) => {
       if (failOn?.(String(init?.body))) throw new TypeError('fetch failed');
-      return fake.fetch(input, init);
+      const response = await fake.fetch(input, init);
+      return rewrite === undefined ? response : new Response(rewrite(await response.text()), { status: response.status, headers: response.headers });
     },
     retry: { maxRetries: 0 },
   });
@@ -72,7 +79,9 @@ async function run({ dailySales = TWO_DAYS, failOn }: Setup = {}) {
       results.push({ step: name, ok: true, ...summarize(value as never) });
       return value;
     } catch (error) {
-      results.push({ step: name, ok: false, error: (error as Error).message });
+      // La misma forma que `describeError` de `createRecorder`.
+      const { name: type, message, code } = error as Error & { code?: string };
+      results.push({ step: name, ok: false, error: { name: type, message, ...(code !== undefined && { code }) } });
       return undefined;
     }
   };
@@ -165,6 +174,71 @@ describe('validate-daily-sales: recorrido', () => {
     expect(withoutReal(printed)).toEqual([]);
   });
 
+  it('si la sesión no se puede abrir, no pide nada, no escribe y dice paso y tipo del error', async () => {
+    const { fake, code, written, printed, findings } = await run({ failOn: (body) => body.includes('SessionCreateRQ') });
+
+    expect(commands(fake)).toEqual([]);
+    expect(findings).toMatchObject({ days: [], closed: false, problems: ['la sesión SOAP no se pudo abrir'] });
+    expect(code).toBe(1);
+    expect(written).toEqual([]);
+    expect(printed).toContain('✘ open: SabreGatewayError');
+    expect(printed).not.toContain('fetch failed');
+  });
+
+  it('del error de Sabre imprime paso, tipo y código, sin el mensaje ni los sobres', async () => {
+    const { code, written, printed } = await run({
+      dailySales: { P8X1: { ...TWO_DAYS.P8X1, '2026-11-11': { errorCode: '45100', transactions: [] } } },
+      rewrite: (body) => body.replace('sabre-client/testing: error 45100 forzado', FREE_TEXT),
+    });
+
+    expect(code).toBe(1);
+    expect(written).toEqual([]);
+    expect(printed).toContain('✘ previousDay: SabreBusinessError 45100');
+    expect(FREE_DATA.filter((value) => printed.includes(value))).toEqual([]);
+    expect(printed).not.toContain('DailySalesSummaryRS');
+  });
+
+  it('si queda un dato real, no imprime results ni findings, y enmascara también minúsculas y acentos', () => {
+    const printed: string[] = [];
+    const code = saveDailySales(
+      { days: [{ label: 'today', reportDate: '2026-11-12' }], closed: true, problems: ['previousDay: falló'], mismatches: [] } as never,
+      {
+        recorder: {
+          anonymize: (text: string) => text,
+          leaks: () => [],
+          rawBodies: () => [],
+          results: [
+            { step: 'today', ok: true, reportDate: '2026-11-12' },
+            { step: 'previousDay', ok: false, error: { name: 'SabreBusinessError', message: FREE_TEXT, code: '45100' } },
+          ],
+          transformBodies: () => {},
+        } as never,
+        scrubber: { scrub: (xml: string) => xml, remaining: () => ['Peña/José'], unknown: () => [] } as never,
+        writeFixture: () => expect.unreachable('no debe escribir'),
+        print: (line: string) => printed.push(line),
+      },
+    );
+    const output = printed.join('\n');
+
+    expect(code).toBe(1);
+    expect(output).toContain('✘ previousDay: SabreBusinessError 45100');
+    expect(output).toContain('quedan datos reales');
+    expect(output).toContain('queda: XXXX/XXXX');
+    expect(output).not.toContain('2026-11-12');
+    expect(FREE_DATA.filter((value) => output.includes(value))).toEqual([]);
+  });
+
+  it('el texto libre de un aviso no llega a la fixture', async () => {
+    const warning = `<stl:Warning><stl:Message>${FREE_TEXT}</stl:Message></stl:Warning>`;
+    const { code, written } = await run({ rewrite: (body) => body.replace('</stl:Results>', `${warning}</stl:Results>`) });
+
+    expect(code).toBe(0);
+    const { bodies, findings } = written[0]!;
+    expect(bodies[0]).toContain('<stl:Message>TEXTO OMITIDO</stl:Message>');
+    expect(FREE_DATA.filter((value) => bodies.join('\n').includes(value))).toEqual([]);
+    expect(findings.masked).toEqual(['Message (texto omitido)']);
+  });
+
   it('si el cierre falla, no escribe', async () => {
     const { code, written, printed } = await run({ failOn: (body) => body.includes('SessionCloseRQ') });
 
@@ -216,6 +290,45 @@ describe('validate-daily-sales: anonimización', () => {
     const out = scrubber.scrub(report('<asr:Amount>100.00</asr:Amount><asr:CashTotals>100.00</asr:CashTotals>'));
 
     expect(scrubber.remaining(out)).toEqual([]);
+  });
+
+  it('reemplaza entero el texto libre de Message, Description y ShortText, y lo dice', () => {
+    const scrubber = createDailySalesScrubber(() => 'AAAAAA');
+    const tags = ['Description', 'Message', 'ShortText'];
+    const fields = (value: string) => tags.map((tag) => `<asr:${tag}>${value}</asr:${tag}>`).join('');
+
+    expect(scrubber.scrub(report(fields(FREE_TEXT)))).toBe(report(fields('TEXTO OMITIDO')));
+    expect(scrubber.unknown()).toEqual(['Description (texto omitido)', 'Message (texto omitido)', 'ShortText (texto omitido)']);
+  });
+
+  it('de la frase del Incomplete no conserva nada si trae algo más', () => {
+    const scrubber = createDailySalesScrubber(() => 'AAAAAA');
+    const message = 'The following are the failed transactions : [1392400000001] PEREZ/JUAN';
+
+    expect(scrubber.scrub(report(`<asr:Message>${message}</asr:Message>`))).toBe(report('<asr:Message>TEXTO OMITIDO</asr:Message>'));
+  });
+
+  it('un boleto con guion en el Incomplete se reemplaza entero, con el alias de su DocumentNumber', () => {
+    const scrubber = createDailySalesScrubber(() => 'AAAAAA');
+    const phrase = (list: string) => `<asr:Message>The following are the failed transactions : [${list}]</asr:Message>`;
+    const number = (value: string) => `<asr:DocumentNumber>${value}</asr:DocumentNumber>`;
+    const xml = report(phrase('139-2400000009, 139-2400000001') + number('1392400000001'));
+
+    expect(scrubber.scrub(xml)).toBe(report(phrase('139-0000000001, 139-0000000002') + number('1390000000002')));
+    expect(scrubber.remaining('ticket 1392400000009')).toEqual(['1392400000009']);
+  });
+
+  it('cuenta en masked el CDATA y los comentarios que borra', () => {
+    const scrubber = createDailySalesScrubber(() => 'AAAAAA');
+
+    expect(scrubber.scrub(report('<asr:ShortText><![CDATA[PEREZ]]></asr:ShortText><!-- JUAN -->'))).toBe(report('<asr:ShortText></asr:ShortText>'));
+    expect(scrubber.unknown()).toEqual(['(CDATA)', '(comentario)']);
+  });
+
+  it('usa CERT salvo SABRE_ENVIRONMENT=production, y rechaza cualquier otro valor', () => {
+    expect([{}, { SABRE_ENVIRONMENT: '' }, { SABRE_ENVIRONMENT: 'sandbox' }].map(salesEnvironment)).toEqual(['sandbox', 'sandbox', 'sandbox']);
+    expect(salesEnvironment({ SABRE_ENVIRONMENT: 'production' })).toBe('production');
+    expect([{ SABRE_ENVIRONMENT: 'prod' }, { SABRE_ENVIRONMENT: 'PRODUCTION' }].map(salesEnvironment)).toEqual([undefined, undefined]);
   });
 
   it('dayBefore cruza el mes y el año', () => {

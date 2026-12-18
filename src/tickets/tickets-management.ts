@@ -26,9 +26,11 @@ export class TicketsManagement {
    *   o un error junto con boletos). **No es una emisión completa**: hay pasajeros sin boleto.
    *   Guarda los emitidos y verifica antes de completar.
    * - **No emitido**: lanza `SabreBusinessError` (p. ej. `PRICE_MISMATCH`, `BOOKING_FULFILLED`) o
-   *   `SabreGatewayError` (400, 401, 403, 429).
+   *   `SabreGatewayError` (400, 401, 403, 429), con `retryable: false`.
    * - **Incierto**: lanza `SabreUncertainOutcomeError`. Verifica con `verify`, pasando sus
-   *   `tickets` como `expectedTickets`, antes de pensar en reintentar.
+   *   `tickets` como `expectedTickets`, antes de pensar en reintentar. Incluye cualquier otro 4xx
+   *   del gateway (p. ej. 404, 408, 409 o 499), con `reason: 'UNPARSEABLE'` y el
+   *   `SabreGatewayError` en `cause`.
    *
    * `BOOKING_FULFILLED` quiere decir que la reserva ya tiene boletos, **no** que sean de esta
    * emisión: verifica con `verify`. Los errores de configuración del PCC (comisión, impresora,
@@ -64,16 +66,17 @@ export class TicketsManagement {
    *   con `ALLOW_PARTIAL_CANCEL`, es que faltó alguno. Sabre puede avisarlo en `warnings` como
    *   `UNABLE_TO_VOID_TICKET`, o no: compara tu lista con `voidedTickets`. Por `confirmationId`,
    *   `voided` con otros avisos no confirma que no faltara alguno.
-   * - **Rechazado**, no se anuló nada: `SabreGatewayError` (400, 401, 403, 429), o
-   *   `SabreBusinessError` con un 200 sin `voidedTickets`, solo si Sabre dice que no hizo nada
+   * - **Rechazado**, no se anuló nada: `SabreGatewayError` (400, 401, 403, 429, con
+   *   `retryable: false`), o `SabreBusinessError` con un 200 sin `voidedTickets`, solo si Sabre dice que no hizo nada
    *   (`NO_TICKETS_VOIDED`, que manda como aviso; la causa va en `errors`), si todo lo que trae,
    *   avisos incluidos (menos `CLOSE_SESSION_WARNING`), es de categoría `BAD_REQUEST` o
    *   `RESOURCE_NOT_FOUND`, o si es `UNABLE_TO_VOID_TICKET` y pediste **un solo boleto** por número.
    *   Nunca si trae algo ilegible. Si falla el token y el void nunca se mandó, sale el error
    *   original.
    * - **Incierto**: lanza `SabreUncertainOutcomeError` con `operation: 'tickets.void'`. Pasa con
-   *   un fallo de red, cualquier HTTP `>= 500`, un cuerpo ilegible o cortado, un abort o un timeout
-   *   con el request ya mandado, y con estas respuestas 200:
+   *   un fallo de red, cualquier HTTP `>= 500`, cualquier otro 4xx (p. ej. 404, 408, 409 o 499,
+   *   con `reason: 'UNPARSEABLE'`), un cuerpo ilegible o cortado, un abort o un timeout con el
+   *   request ya mandado, y con estas respuestas 200:
    *   - `END_TRANSACTION_PROBLEM` o `INTERNAL_SERVER_TIMEOUT`, con esa `reason`, aunque
    *     lleguen como aviso;
    *   - `PARTIALLY_APPLIED`: un error junto con `voidedTickets`, o, sin `ALLOW_PARTIAL_CANCEL`,

@@ -104,7 +104,22 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Behavior change** in `tickets.fulfill` and `booking.cancel` with `VOID`: any HTTP status
   `>= 500` gives `reason: 'GATEWAY_5XX'`. Before, only `500`, `502`, `503` and `504` did, and
   others, such as a proxy's `520` or `524`, threw `SabreGatewayError`, which is now in `cause`.
-  `4xx` statuses do not change. (#298)
+  For `4xx` statuses, see the next entry. (#298)
+- **Behavior change** in `tickets.fulfill`, `tickets.void` and `booking.cancel` with
+  `flightTicketOperation: 'VOID'`: a gateway `4xx` other than `400`, `401`, `403` and `429` (for
+  example `404`, `408`, `409` or `499`, usually without a Sabre body) now throws
+  `SabreUncertainOutcomeError` with `reason: 'UNPARSEABLE'`, and the `SabreGatewayError` in
+  `cause`. Before, `tickets.fulfill` and the void of `booking.cancel` threw that
+  `SabreGatewayError`, which read as "not issued" or "not voided" although Sabre may have done it.
+  It is never retried. `400`, `401`, `403` and `429` still throw `SabreGatewayError`. After a
+  `401`, a `4xx` from the token request also does: the token request's `SabreGatewayError` is
+  thrown. `booking.cancel` without `VOID` does not change. **If you catch `SabreGatewayError`
+  around `tickets.fulfill` or a void, catch `SabreUncertainOutcomeError` too, and verify before
+  retrying.** (#304)
+- **Behavior change** in the same three calls: a gateway `429` now has `retryable: false`, as for
+  any other rejection of an issuance or a void. Before, it had `retryable: true`. The SDK never
+  retried it, but code that reads `retryable` could have issued or voided again. A `429` of the
+  token request, and a `429` in any other method, keep `retryable: true`. (#304)
 - **Behavior change** in `reservation.confirmAirSegments` and `reservation.removeAirSegments`: once
   the update was sent, any error that is not a `SabreError` gives `SabreUncertainOutcomeError` with
   `reason: 'TRANSPORT'` and the original error in `cause`. Before, it was thrown raw. The usual

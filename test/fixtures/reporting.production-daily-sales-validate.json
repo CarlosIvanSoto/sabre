@@ -1,0 +1,259 @@
+{
+  "recordedAt": "2026-12-18",
+  "environment": "production",
+  "scenario": "daily-sales-validate",
+  "source": "scripts/validate-daily-sales.mjs (#261): PCC SABRE_TARGET_PCC, día en curso y día anterior",
+  "results": [
+    {
+      "step": "open",
+      "ok": true
+    },
+    {
+      "step": "today",
+      "ok": true,
+      "status": "complete",
+      "reportDate": "2026-12-17",
+      "respondedAt": "2026-12-18T00:48:43Z",
+      "transactions": 14,
+      "documentType": {
+        "TKT": 8,
+        "EMD": 3,
+        "RFD": 3
+      },
+      "transactionCode": {
+        "SALE": 11,
+        "RFND": 3
+      },
+      "documentStatusCode": {
+        "(sin)": 11,
+        "N": 3
+      },
+      "settlementType": {
+        "TKT": 14
+      },
+      "withPnrLocator": 14,
+      "withConjunctive": 0,
+      "lastTransactionDateTime": "2026-12-17T17:37:00.000",
+      "totals": 2,
+      "failedDocuments": 0
+    },
+    {
+      "step": "previousDay",
+      "ok": true,
+      "requestedDate": "2026-12-16",
+      "status": "complete",
+      "reportDate": "2026-12-16",
+      "respondedAt": "2026-12-18T00:48:43Z",
+      "transactions": 8,
+      "documentType": {
+        "TKT": 8
+      },
+      "transactionCode": {
+        "SALE": 8
+      },
+      "documentStatusCode": {
+        "(sin)": 8
+      },
+      "settlementType": {
+        "TKT": 8
+      },
+      "withPnrLocator": 8,
+      "withConjunctive": 0,
+      "lastTransactionDateTime": "2026-12-16T20:46:00.000",
+      "totals": 1,
+      "failedDocuments": 0
+    },
+    {
+      "step": "close",
+      "ok": true
+    }
+  ],
+  "findings": {
+    "days": [
+      {
+        "label": "today",
+        "status": "complete",
+        "reportDate": "2026-12-17",
+        "respondedAt": "2026-12-18T00:48:43Z",
+        "transactions": 14,
+        "documentType": {
+          "TKT": 8,
+          "EMD": 3,
+          "RFD": 3
+        },
+        "transactionCode": {
+          "SALE": 11,
+          "RFND": 3
+        },
+        "documentStatusCode": {
+          "(sin)": 11,
+          "N": 3
+        },
+        "settlementType": {
+          "TKT": 14
+        },
+        "withPnrLocator": 14,
+        "withConjunctive": 0,
+        "lastTransactionDateTime": "2026-12-17T17:37:00.000",
+        "totals": 2,
+        "failedDocuments": 0
+      },
+      {
+        "label": "previousDay",
+        "requestedDate": "2026-12-16",
+        "status": "complete",
+        "reportDate": "2026-12-16",
+        "respondedAt": "2026-12-18T00:48:43Z",
+        "transactions": 8,
+        "documentType": {
+          "TKT": 8
+        },
+        "transactionCode": {
+          "SALE": 8
+        },
+        "documentStatusCode": {
+          "(sin)": 8
+        },
+        "settlementType": {
+          "TKT": 8
+        },
+        "withPnrLocator": 8,
+        "withConjunctive": 0,
+        "lastTransactionDateTime": "2026-12-16T20:46:00.000",
+        "totals": 1,
+        "failedDocuments": 0
+      }
+    ],
+    "closed": true,
+    "problems": [],
+    "mismatches": [],
+    "masked": []
+  },
+  "events": [
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "sessionCreate",
+        "action": "SessionCreateRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "sessionCreate",
+        "action": "SessionCreateRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 179,
+        "messageId": "327421029189021810",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.session.open",
+      "context": {
+        "version": "2.0.0",
+        "pseudoCityCode": "XXXX"
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "dailySalesSummary",
+        "action": "TKT_TravelAgencyReportsRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "dailySalesSummary",
+        "action": "TKT_TravelAgencyReportsRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 4343,
+        "messageId": "327428029190220210",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "dailySalesSummary",
+        "action": "TKT_TravelAgencyReportsRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "dailySalesSummary",
+        "action": "TKT_TravelAgencyReportsRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 161,
+        "messageId": "327976029233740200",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "debug",
+      "message": "sabre.request.start",
+      "context": {
+        "protocol": "soap",
+        "service": "sessionClose",
+        "action": "SessionCloseRQ",
+        "attempt": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.request.end",
+      "context": {
+        "protocol": "soap",
+        "service": "sessionClose",
+        "action": "SessionCloseRQ",
+        "attempt": 0,
+        "status": 200,
+        "durationMs": 56,
+        "messageId": "327962029234890120",
+        "warnings": 0
+      }
+    },
+    {
+      "level": "info",
+      "message": "sabre.session.close",
+      "context": {
+        "pseudoCityCode": "XXXX"
+      }
+    }
+  ],
+  "responses": [
+    {
+      "operation": "reporting.dailySalesSummary",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>9bc02148-fc6e-4962-9212-79eb48a8a755</eb:ConversationId><eb:Service>TKT_TravelAgencyReportsRQ</eb:Service><eb:Action>TKT_TravelAgencyReportsRS</eb:Action><eb:MessageData><eb:MessageId>327428029190220210</eb:MessageId><eb:Timestamp>2026-12-18T00:48:43</eb:Timestamp><eb:RefToMessageId>mid:1ab3d7a1-36d1-49b6-9f1c-49c8cbee7536</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><asr:DailySalesSummaryRS xmlns:asr=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" version=\"1.2.2\" isQueryStillRunning=\"false\"><asr:Header messageID=\"TKT_WS_PROD_4NRS-5175-1267009275-1797554919046-2413337-asrwsDqb\"><OrchestrationID xmlns=\"http://services.sabre.com/STL/v01\" xmlns:ns2=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns:ns4=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" xmlns:ns3=\"http://services.sabre.com/STL/Catalog/v01\" seq=\"0\">TKT_WS_PROD_4NRS-5175-1267009275-1797554919046-2413337-asrwsDqb</OrchestrationID><Results xmlns=\"http://services.sabre.com/STL/v01\" xmlns:ns2=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns:ns4=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" xmlns:ns3=\"http://services.sabre.com/STL/Catalog/v01\"><Success><System>T2-ASR</System></Success></Results></asr:Header><ns2:DSHeader xmlns:ns2=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns=\"http://services.sabre.com/STL/v01\" xmlns:ns4=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" xmlns:ns3=\"http://services.sabre.com/STL/Catalog/v01\"><ns2:PseudoCityCode>XXXX</ns2:PseudoCityCode><ns2:AgencyName>AGENCIA</ns2:AgencyName></ns2:DSHeader><ns2:DailySalesReport xmlns:ns2=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns=\"http://services.sabre.com/STL/v01\" xmlns:ns4=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" xmlns:ns3=\"http://services.sabre.com/STL/Catalog/v01\"><ns2:ReportDate>2026-12-17</ns2:ReportDate><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAA</ns2:PnrLocator><ns2:PassengerName>PASAJERO/UNO</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000001</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CA\" category=\"Cash\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-17T17:37:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAA</ns2:PnrLocator><ns2:PassengerName>PASAJERO/DOS</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000002</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CA\" category=\"Cash\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-17T17:37:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAB</ns2:PnrLocator><ns2:PassengerName>PASAJERO/TRES</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000003</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CC\" category=\"Credit\" cardType=\"CA\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-17T17:20:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"I\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAC</ns2:PnrLocator><ns2:PassengerName>PASAJERO/CUATRO</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000004</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CC\" category=\"Credit\" cardType=\"VI\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-17T14:27:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"I\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAC</ns2:PnrLocator><ns2:PassengerName>PASAJERO/CUATRO</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000005</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CC\" category=\"Credit\" cardType=\"VI\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-17T14:27:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAD</ns2:PnrLocator><ns2:PassengerName>PASAJERO/CINCO</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000006</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CC\" category=\"Credit\" cardType=\"AX\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-17T13:33:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAE</ns2:PnrLocator><ns2:PassengerName>PASAJERO/SEIS</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000007</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CA\" category=\"Cash\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-17T11:25:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAF</ns2:PnrLocator><ns2:PassengerName>PASAJERO/SIETE</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000008</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CC\" category=\"Credit\" cardType=\"AX\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-17T10:16:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>EMD</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAG</ns2:PnrLocator><ns2:PassengerName>PASAJERO/OCHO</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000009</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:StockDetails/><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CC\" category=\"Credit\" cardType=\"AX\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-10T19:24:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>EMD</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAH</ns2:PnrLocator><ns2:PassengerName>PASAJERO/NUEVE</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000010</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:StockDetails/><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CA\" category=\"Cash\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-10T17:05:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>EMD</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAH</ns2:PnrLocator><ns2:PassengerName>PASAJERO/DIEZ</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000011</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:StockDetails/><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CA\" category=\"Cash\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-10T17:05:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"I\" automatedRefund=\"false\"><ns2:DocumentType>RFD</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAI</ns2:PnrLocator><ns2:PassengerName>PASAJERO/11</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>6180000000012</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:DocumentStatusCode>N</ns2:DocumentStatusCode><ns2:TransactionCode>RFND</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"618\">SQ</ns2:AirlineCode><ns2:Payments><ns2:CurrencyCode decimalPlace=\"0\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CA\" category=\"Cash\"><ns2:PaymentAmount>100</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-07-16T13:41:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"I\" automatedRefund=\"false\"><ns2:DocumentType>RFD</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAI</ns2:PnrLocator><ns2:PassengerName>PASAJERO/12</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>6180000000013</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:DocumentStatusCode>N</ns2:DocumentStatusCode><ns2:TransactionCode>RFND</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"618\">SQ</ns2:AirlineCode><ns2:Payments><ns2:CurrencyCode decimalPlace=\"0\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CA\" category=\"Cash\"><ns2:PaymentAmount>100</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-07-16T13:40:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"I\" automatedRefund=\"false\"><ns2:DocumentType>RFD</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAI</ns2:PnrLocator><ns2:PassengerName>PASAJERO/13</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>6180000000014</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:DocumentStatusCode>N</ns2:DocumentStatusCode><ns2:TransactionCode>RFND</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"618\">SQ</ns2:AirlineCode><ns2:Payments><ns2:CurrencyCode decimalPlace=\"0\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CA\" category=\"Cash\"><ns2:PaymentAmount>100</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-07-16T13:34:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:TotalDailySales><ns2:TransactionType>SALE</ns2:TransactionType><ns2:SalesBySettlement><ns2:SettlementType>TKT</ns2:SettlementType><ns2:SaleTotals><ns2:CurrencyCode>MXN</ns2:CurrencyCode><ns2:CashTotals count=\"5\">1000.00</ns2:CashTotals><ns2:CreditTotals count=\"6\">1000.00</ns2:CreditTotals><ns2:CommissionTotals count=\"8\">1000.00</ns2:CommissionTotals></ns2:SaleTotals></ns2:SalesBySettlement></ns2:TotalDailySales><ns2:TotalDailySales><ns2:TransactionType>RFND</ns2:TransactionType><ns2:SalesBySettlement><ns2:SettlementType>TKT</ns2:SettlementType><ns2:SaleTotals><ns2:CurrencyCode>MXN</ns2:CurrencyCode><ns2:CashTotals count=\"3\">1000</ns2:CashTotals><ns2:CreditTotals count=\"0\">1000</ns2:CreditTotals><ns2:CommissionTotals count=\"0\">1000</ns2:CommissionTotals></ns2:SaleTotals></ns2:SalesBySettlement></ns2:TotalDailySales></ns2:DailySalesReport></asr:DailySalesSummaryRS></soap-env:Body></soap-env:Envelope>"
+    },
+    {
+      "operation": "reporting.dailySalesSummary",
+      "status": 200,
+      "attempts": 1,
+      "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Header><eb:MessageHeader xmlns:eb=\"http://www.ebxml.org/namespaces/messageHeader\" eb:version=\"1.0\" soap-env:mustUnderstand=\"1\"><eb:From><eb:PartyId eb:type=\"URI\"/></eb:From><eb:To><eb:PartyId eb:type=\"URI\"/></eb:To><eb:CPAId>XXXX</eb:CPAId><eb:ConversationId>9bc02148-fc6e-4962-9212-79eb48a8a755</eb:ConversationId><eb:Service>TKT_TravelAgencyReportsRQ</eb:Service><eb:Action>TKT_TravelAgencyReportsRS</eb:Action><eb:MessageData><eb:MessageId>327976029233740200</eb:MessageId><eb:Timestamp>2026-12-18T00:48:43</eb:Timestamp><eb:RefToMessageId>mid:315cfd24-dce0-441f-8dd1-d73860c4d9ba</eb:RefToMessageId></eb:MessageData></eb:MessageHeader><wsse:Security xmlns:wsse=\"http://schemas.xmlsoap.org/ws/2002/12/secext\"><wsse:BinarySecurityToken valueType=\"String\" EncodingType=\"wsse:Base64Binary\">[REDACTED]</wsse:BinarySecurityToken></wsse:Security></soap-env:Header><soap-env:Body><asr:DailySalesSummaryRS xmlns:asr=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" version=\"1.2.2\" isQueryStillRunning=\"false\"><asr:Header messageID=\"TKT_WS_PROD_M8G7-5492-743598428-1797554923380-1084339-asrwsDqb\"><OrchestrationID xmlns=\"http://services.sabre.com/STL/v01\" xmlns:ns2=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns:ns4=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" xmlns:ns3=\"http://services.sabre.com/STL/Catalog/v01\" seq=\"0\">TKT_WS_PROD_M8G7-5492-743598428-1797554923380-1084339-asrwsDqb</OrchestrationID><Results xmlns=\"http://services.sabre.com/STL/v01\" xmlns:ns2=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns:ns4=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" xmlns:ns3=\"http://services.sabre.com/STL/Catalog/v01\"><Success><System>T2-ASR</System></Success></Results></asr:Header><ns2:DSHeader xmlns:ns2=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns=\"http://services.sabre.com/STL/v01\" xmlns:ns4=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" xmlns:ns3=\"http://services.sabre.com/STL/Catalog/v01\"><ns2:PseudoCityCode>XXXX</ns2:PseudoCityCode><ns2:AgencyName>AGENCIA</ns2:AgencyName></ns2:DSHeader><ns2:DailySalesReport xmlns:ns2=\"http://www.sabre.com/ns/Ticketing/AsrServices/1.0\" xmlns=\"http://services.sabre.com/STL/v01\" xmlns:ns4=\"http://www.sabre.com/ns/Ticketing/TTL/1.0\" xmlns:ns3=\"http://services.sabre.com/STL/Catalog/v01\"><ns2:ReportDate>2026-12-16</ns2:ReportDate><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"I\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAJ</ns2:PnrLocator><ns2:PassengerName>PASAJERO/14</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>0740000000015</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"074\">KL</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CC\" category=\"Credit\" cardType=\"VI\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-16T20:46:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"I\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAJ</ns2:PnrLocator><ns2:PassengerName>PASAJERO/15</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>0740000000016</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"074\">KL</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CC\" category=\"Credit\" cardType=\"VI\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-16T20:46:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAK</ns2:PnrLocator><ns2:PassengerName>PASAJERO/16</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>3330000000017</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"333\">VB</ns2:AirlineCode><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CA\" category=\"Cash\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-16T20:45:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAL</ns2:PnrLocator><ns2:PassengerName>PASAJERO/17</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000018</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CA\" category=\"Cash\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-16T17:52:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAL</ns2:PnrLocator><ns2:PassengerName>PASAJERO/18</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000019</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CA\" category=\"Cash\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-16T17:52:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"I\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAM</ns2:PnrLocator><ns2:PassengerName>PASAJERO/19</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>0740000000020</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"074\">KL</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CC\" category=\"Credit\" cardType=\"AX\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-16T16:50:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"I\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAM</ns2:PnrLocator><ns2:PassengerName>PASAJERO/20</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>0740000000021</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"074\">KL</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CC\" category=\"Credit\" cardType=\"AX\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-16T16:50:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:Transaction nonInteractive=\"false\" electronicDocument=\"true\" itineraryType=\"D\"><ns2:DocumentType>TKT</ns2:DocumentType><ns2:SettlementType>TKT</ns2:SettlementType><ns2:PnrLocator>AAAAAN</ns2:PnrLocator><ns2:PassengerName>PASAJERO/21</ns2:PassengerName><ns2:DocumentDetails><ns2:DocumentNumber>1390000000022</ns2:DocumentNumber><ns2:StockType>MX</ns2:StockType><ns2:TransactionCode>SALE</ns2:TransactionCode></ns2:DocumentDetails><ns2:AirlineCode AirlineNumber=\"139\">AM</ns2:AirlineCode><ns2:Commission><ns2:Amount>100.00</ns2:Amount><ns2:Percent>1.0</ns2:Percent></ns2:Commission><ns2:Payments><ns2:CurrencyCode decimalPlace=\"2\">MXN</ns2:CurrencyCode><ns2:DocumentPayment><ns2:PaymentTotal>100.00</ns2:PaymentTotal><ns2:PaymentDetail fop=\"CC\" category=\"Credit\" cardType=\"CA\"><ns2:PaymentAmount>100.00</ns2:PaymentAmount></ns2:PaymentDetail></ns2:DocumentPayment></ns2:Payments><ns2:AgentSine>AAA</ns2:AgentSine><ns2:AgentPseudoCity>XXXX</ns2:AgentPseudoCity><ns2:TransactionDateTime>2026-12-16T16:41:00.000</ns2:TransactionDateTime></ns2:Transaction><ns2:TotalDailySales><ns2:TransactionType>SALE</ns2:TransactionType><ns2:SalesBySettlement><ns2:SettlementType>TKT</ns2:SettlementType><ns2:SaleTotals><ns2:CurrencyCode>MXN</ns2:CurrencyCode><ns2:CashTotals count=\"3\">1000.00</ns2:CashTotals><ns2:CreditTotals count=\"5\">1000.00</ns2:CreditTotals><ns2:CommissionTotals count=\"7\">1000.00</ns2:CommissionTotals></ns2:SaleTotals></ns2:SalesBySettlement></ns2:TotalDailySales></ns2:DailySalesReport></asr:DailySalesSummaryRS></soap-env:Body></soap-env:Envelope>"
+    }
+  ]
+}

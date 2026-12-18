@@ -1,0 +1,5 @@
+{
+  "extends": "./base.json",
+  "mainEntryPointFilePath": "<projectFolder>/dist/anonymize.d.ts",
+  "apiReport": { "reportFileName": "sabre-client-anonymize.api.md" }
+}

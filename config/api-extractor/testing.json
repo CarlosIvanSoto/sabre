@@ -1,0 +1,5 @@
+{
+  "extends": "./base.json",
+  "mainEntryPointFilePath": "<projectFolder>/dist/testing.d.ts",
+  "apiReport": { "reportFileName": "sabre-client-testing.api.md" }
+}

@@ -27,6 +27,19 @@ anterior está en `wiki/comparisons/rewrite-vs-main.md`.
 - Lo que se descubra al implementar vuelve al wiki, a la página de la entidad o del ADR
   afectado, siguiendo las convenciones de `sabre-wiki/CLAUDE.md`.
 
+## Superficie pública y empaquetado
+
+- `etc/*.api.md` son los reportes de API Extractor de las tres entradas (`sabre-client`,
+  `/testing`, `/anonymize`). La CI falla si la API cambia y el reporte no. Si el cambio es
+  intencional: `npm run api:update` y subir los reportes en el mismo PR.
+- `ae-forgotten-export` (símbolos de firmas públicas que no se exportan) sale como warning en la
+  consola, pero no entra al reporte: lleva números de línea del `.d.ts` y un cambio solo de JSDoc
+  haría fallar `api:check`. Se vuelve a activar (`addToApiReportFile: true` en
+  `config/api-extractor/base.json`) cuando #322 deje en cero los símbolos olvidados.
+- `npm run lint:package` corre `publint` y `attw` sobre el tarball. Usa el perfil `esm-only`
+  porque el paquete es solo ESM por decisión (ADR-010, `configuracion-logging-y-build`: build
+  ESM, CJS descartado por ahora).
+
 ## Git
 
 - Rama de integración y por defecto: `main`. El flujo está en el skill `git-flow`.

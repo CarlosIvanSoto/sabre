@@ -1,12 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended",
-    "helpers:pinGitHubActionDigests",
-    ":semanticCommits",
-    ":configMigration",
-    "security:minimumReleaseAgeNpm"
-  ],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommits", ":configMigration", "security:minimumReleaseAgeNpm"],
   "packageRules": [
     {
       "description": "La matriz de Node de la CI la fija ADR-013 (piso de engines y LTS activa); además da nombre a los checks obligatorios de main.",

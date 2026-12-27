@@ -1,0 +1,28 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", ":semanticCommits", ":configMigration", "security:minimumReleaseAgeNpm"],
+  "packageRules": [
+    {
+      "description": "La matriz de Node de la CI la fija ADR-013 (piso de engines y LTS activa); además da nombre a los checks obligatorios de main.",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["uses-with"],
+      "matchDepNames": ["node"],
+      "enabled": false
+    },
+    {
+      "description": "Las devDependencies menores y de parche llegan en un solo PR.",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "dev dependencies (non-major)"
+    },
+    {
+      "description": "API Extractor trae su propio TypeScript y puede cambiar los reportes de etc/ sin cambio de código; Biome puede cambiar el formato. Cada uno va en su PR.",
+      "matchPackageNames": ["@microsoft/api-extractor", "@biomejs/biome"],
+      "groupName": null
+    },
+    {
+      "matchPackageNames": ["@microsoft/api-extractor"],
+      "prBodyNotes": ["If `api:check` fails, run `npm run api:update` on this branch and review the diff in `etc/` before merging."]
+    }
+  ]
+}

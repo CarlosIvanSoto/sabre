@@ -13,6 +13,7 @@ import {
 } from '../errors/index.js';
 import type { SabreRawRequest } from '../http/raw-request.js';
 import { BUSY_CODES, isPreviousEntryActive, type SoapResponse } from '../http/soap-transport.js';
+import { attemptTimeoutMessage } from '../http/timeout.js';
 import type { EventLogger } from '../logging/logger.js';
 import type { SessionRequest } from '../session/session.js';
 import { isRecordLocator } from './reservation-history.js';
@@ -220,7 +221,7 @@ export class AirSegmentUpdate {
     }
     if (error instanceof SabreGatewayError && error.protocol === 'soap') {
       if (error.code !== undefined && BUSY_CODES.has(error.code)) return error;
-      if (error.status === undefined) return make('TRANSPORT', 'fallo de red sin respuesta');
+      if (error.status === undefined) return make('TRANSPORT', attemptTimeoutMessage(error) ?? 'fallo de red sin respuesta');
       // Cualquier SOAP fault (los únicos que traen `code`) o un 5xx sin sobre.
       if (error.code !== undefined || error.status >= 500) {
         return make('GATEWAY_5XX', `HTTP ${error.status}${error.code === undefined ? '' : ` ${error.code}`}`);

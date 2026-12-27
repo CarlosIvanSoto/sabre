@@ -15,6 +15,7 @@ import type { BookingSource } from '../booking/get-booking.js';
 import { rawHooks, type SabreRawRequestCallback } from '../http/raw-request.js';
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';
+import { attemptTimeoutMessage } from '../http/timeout.js';
 
 export const FULFILL_TICKETS_SERVICE = 'fulfillFlightTickets';
 export const FULFILL_TICKETS_OPERATION = 'tickets.fulfill';
@@ -342,7 +343,7 @@ export function uncertainInFlight(error: unknown, flight: InFlight): unknown {
   // Antes que lo demás: el motivo del consumidor puede ser un `SabreError` de otra operación.
   if (signal?.aborted === true && error === signal.reason) return aborted();
   if (error instanceof SabreGatewayError && error.protocol === 'rest') {
-    if (error.status === undefined) return make('TRANSPORT', 'fallo de red sin respuesta');
+    if (error.status === undefined) return make('TRANSPORT', attemptTimeoutMessage(error) ?? 'fallo de red sin respuesta');
     if (error.status >= 500) return make('GATEWAY_5XX', `HTTP ${error.status} del gateway`);
     if (error === reply && error.status >= 400 && !SETTLED_4XX.has(error.status)) {
       return make('UNPARSEABLE', `HTTP ${error.status} del gateway, sin desenlace conocido`);

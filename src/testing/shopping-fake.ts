@@ -2,6 +2,7 @@
 // Todo sale del request, sin estado: los mismos vuelos y precios en la búsqueda, la revalidación, la
 // reserva y el boleto. La forma es la mínima que mapea el SDK, según las fixtures de CERT; los datos
 // son ficticios (aerolínea `XX`, conexión en `ZZZ`). Solo Web Standard APIs.
+import type { SeatAvailabilityResponse, SeatMap, SeatPassengerRs, SeatSegmentRs } from '../air/get-seats.js';
 import type {
   FareComponentDesc,
   LegDesc,
@@ -14,7 +15,7 @@ import type {
 import type { BookingFlight } from '../booking/booking-types.js';
 
 /** Lo que la parte de shopping registra en `calls`. */
-export type ShoppingFakeCommand = 'bargainFinderMax' | 'revalidateItinerary';
+export type ShoppingFakeCommand = 'bargainFinderMax' | 'revalidateItinerary' | 'getSeats';
 
 /** Un vuelo de una reserva del fake. Los de una reserva sembrada no tienen ruta ni fecha. */
 export type FakeFlight = Partial<BookingFlight>;
@@ -41,6 +42,7 @@ type Node = Record<string, unknown>;
 export const FAKE_AIRLINE = 'XX';
 const HUB = 'ZZZ';
 const CURRENCY = 'USD';
+const SEAT_PRICE = '35.00';
 const MAX_LEGS = 10;
 const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
 
@@ -274,9 +276,127 @@ function revalidateItinerary(rq: Node): Response {
   return groupedItinerary([legs], passengersOf(rq), true);
 }
 
+/**
+ * El mapa ficticio, igual para todos los vuelos: `10A` y `10C` se cobran, `10B` está ocupado, `11C`
+ * es solo de consulta (`displayOnly`) y los demás son libres y sin cargo.
+ */
+function seatMaps(segments: SeatSegmentRs[], requested: SeatSegmentRs[], passengers: SeatPassengerRs[], currencyCode: string): Response {
+  const passengerRefs = passengers.map(({ id }) => id);
+  const response: SeatAvailabilityResponse = {
+    segments,
+    passengers,
+    serviceDefinitions: [{ id: 'sd-1', commercialName: 'SEAT ASSIGNMENT', groupCode: 'SA', serviceCode: '0B5' }],
+    priceDefinitions: [{ id: '1', currencyCode, totalPrice: { amount: SEAT_PRICE, amountWithoutTaxes: SEAT_PRICE, taxesTotal: '0.00' } }],
+    offerItems: requested.map(({ id }, i) => ({
+      id: `offer-${i + 1}`,
+      serviceDefinitionRef: 'sd-1',
+      priceDefinitionRef: '1',
+      segmentRefs: [id],
+      passengerRefs,
+    })),
+    displayOnlyItems: requested.map(({ id }, i) => ({
+      id: `display-${i + 1}`,
+      serviceDefinitionRef: 'sd-1',
+      segmentRefs: [id],
+      passengerRefs,
+      displayOnlyReason: 'Restricted' as const,
+    })),
+    seatMaps: requested.map(({ id }, i): SeatMap => {
+      const paid = { characteristics: [{ code: 'CH', description: 'ChargeableSeat' }], occupationStatusCode: 'F', offerItemRefIds: [`offer-${i + 1}`] };
+      const free = (column: string) => ({ column, occupationStatusCode: 'F' });
+      return {
+        segmentRef: id,
+        cabinCompartments: [
+          {
+            firstRow: 10,
+            lastRow: 12,
+            columnIds: ['A', 'B', 'C'],
+            cabinCode: 'Y',
+            cabinName: 'Economy',
+            seatRows: [
+              {
+                row: 10,
+                seats: [
+                  { column: 'A', ...paid },
+                  { column: 'B', occupationStatusCode: 'O' },
+                  { column: 'C', ...paid },
+                ],
+              },
+              { row: 11, seats: [free('A'), free('B'), { ...free('C'), displayOnlyItemRefIds: [`display-${i + 1}`] }] },
+              { row: 12, seats: [free('A'), free('B'), free('C')] },
+            ],
+          },
+        ],
+      };
+    }),
+  };
+  return json(200, { response });
+}
+
+/** Los segmentos pedidos: todos si no hay lista. `undefined` si alguno no existe. */
+function pick(segments: SeatSegmentRs[], ids: unknown, idOf: (segment: SeatSegmentRs) => string | undefined): SeatSegmentRs[] | undefined {
+  if (!Array.isArray(ids) || ids.length === 0) return segments;
+  const found = segments.filter((segment) => ids.includes(idOf(segment)));
+  return found.length === new Set(ids).size ? found : undefined;
+}
+
+function seatsByPayload(request: Node): Response {
+  const segments = objects(request.segments).map(({ hasRecordCreateTag: _tag, ...segment }) => segment as unknown as SeatSegmentRs);
+  if (segments.length === 0) return notSimulated('Get Seats needs segments');
+  const requested = pick(segments, request.returnSeatMapsOnlyForSegmentRefs, ({ id }) => id);
+  if (requested === undefined) return notSimulated('Get Seats: returnSeatMapsOnlyForSegmentRefs has an id that is not in segments');
+  // Sin nombres: el fake no repite datos de pasajeros.
+  const passengers = objects(request.passengers).map(
+    ({ id, passengerType }): SeatPassengerRs => ({ id: String(id), ...(typeof passengerType === 'string' ? { passengerType } : {}) }),
+  );
+  return seatMaps(segments, requested, passengers, string(request.currencyCode) ?? CURRENCY);
+}
+
+function seatsByPnrLocator(request: Node, flights: readonly FakeFlight[] | undefined): Response {
+  if (flights === undefined) {
+    // El 502 de CERT con un PNR que no existe (2026-11-04).
+    const description = 'Error occurred while invoking service (SID:2) PNR not found, code: 100123, severity: MODERATE';
+    return json(502, { errors: [{ type: 'DOWNLINE_ERROR', description }] });
+  }
+  const segments: SeatSegmentRs[] = [];
+  for (const [index, flight] of flights.entries()) {
+    const { itemId, airlineCode, flightNumber, fromAirportCode, toAirportCode, departureDate, departureTime, arrivalDate, arrivalTime, bookingClass } = flight;
+    if (
+      itemId === undefined ||
+      airlineCode === undefined ||
+      flightNumber === undefined ||
+      fromAirportCode === undefined ||
+      toAirportCode === undefined ||
+      departureDate === undefined ||
+      bookingClass === undefined
+    ) {
+      return notSimulated('Get Seats by pnrLocator needs a booking made with booking.create and complete flights: a seeded booking has no route');
+    }
+    segments.push({
+      id: `segment_ancs_${index + 1}`,
+      bookingAirlineCode: airlineCode,
+      bookingFlightNumber: flightNumber,
+      departureAirportCode: fromAirportCode,
+      arrivalAirportCode: toAirportCode,
+      departureDate,
+      ...(departureTime === undefined ? {} : { departureTime: departureTime.slice(0, 5) }),
+      ...(arrivalDate === undefined ? {} : { arrivalDate }),
+      ...(arrivalTime === undefined ? {} : { arrivalTime: arrivalTime.slice(0, 5) }),
+      bookingClassCode: bookingClass,
+      reservationSegmentId: itemId,
+    });
+  }
+  if (segments.length === 0) return notSimulated('Get Seats by pnrLocator: the booking has no flights left');
+  const requested = pick(segments, request.returnSeatMapsOnlyForSegmentIds, ({ reservationSegmentId }) => reservationSegmentId);
+  if (requested === undefined) return notSimulated('Get Seats: returnSeatMapsOnlyForSegmentIds has an id that is not an itemId of the booking');
+  const passengers = [{ id: 'pnr_pax_1', passengerType: 'ADT', givenName: 'TEST', surname: 'PASSENGER' }];
+  return seatMaps(segments, requested, passengers, string(request.currencyCode) ?? CURRENCY);
+}
+
 /** Atiende las rutas de shopping. Devuelve `undefined` si la ruta no es una de ellas. */
 export function createShoppingHandler(
-  record: (command: ShoppingFakeCommand) => void,
+  flightsOf: (locator: string) => readonly FakeFlight[] | undefined,
+  record: (command: ShoppingFakeCommand, locator?: string) => void,
 ): (path: string, request: Record<string, unknown>) => Response | undefined {
   return (path, request) => {
     switch (path) {
@@ -286,6 +406,14 @@ export function createShoppingHandler(
       case '/v5/shop/flights/revalidate':
         record('revalidateItinerary');
         return revalidateItinerary(object(request.OTA_AirLowFareSearchRQ));
+      case '/v3/offers/getseats/byReservationPayload':
+        record('getSeats');
+        return seatsByPayload(request);
+      case '/v3/offers/getseats/byPnrLocator': {
+        const locator = String(request.pnrLocator ?? '');
+        record('getSeats', locator);
+        return seatsByPnrLocator(request, flightsOf(locator));
+      }
       default:
         return undefined;
     }

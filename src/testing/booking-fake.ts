@@ -526,7 +526,7 @@ export function createBookingHandler(
     });
   };
 
-  const shopping = createShoppingHandler(record);
+  const shopping = createShoppingHandler((locator) => bookings.get(locator)?.flights, record);
 
   const handle: BookingHandler['handle'] = (url, body) => {
     const path = new URL(url, 'https://fake.invalid').pathname;

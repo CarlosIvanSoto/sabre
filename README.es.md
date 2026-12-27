@@ -63,7 +63,7 @@ npm install sabre-client        # 0.9.3
 ```
 
 El paquete sigue en `0.x`: una versión minor puede traer cambios incompatibles, y el
-[CHANGELOG](./CHANGELOG.md) los marca.
+[CHANGELOG](./CHANGELOG.md) los marca. Ver [Política de versiones](#política-de-versiones).
 
 ### Actualizar desde la 0.9
 
@@ -149,6 +149,24 @@ Planeado después de `0.5.0`: Get Ancillaries (solo NDC).
 - Solo ESM.
 - **Nunca lo corras en un navegador.** Tus credenciales de Sabre quedarían expuestas a
   cualquiera con las devtools.
+
+## Política de versiones
+
+- **Hoy el paquete está en `0.x`.** La `1.0.0` todavía no se publicó y, hasta que salga, una
+  versión minor puede traer cambios incompatibles. El [CHANGELOG](./CHANGELOG.md) los marca
+  con **BREAKING**, o con **Behavior change** cuando un comportamiento nuevo puede romper código que
+  contaba con el anterior.
+- **SemVer desde la `1.0.0`.** A partir de esa versión, el paquete sigue
+  [Semantic Versioning](https://semver.org/spec/v2.0.0.html): un cambio incompatible exige una
+  versión major nueva.
+- **Node.js.** El mínimo es `>=22.12`. Dejar de admitir una versión de Node.js que ya llegó a su fin de
+  vida no se trata como un cambio incompatible y puede salir en una versión minor.
+- **Deprecación.** Un método o tipo que se va a quitar se marca `@deprecated` en una versión `1.x`
+  y no se quita hasta la siguiente major.
+- **Solo ESM.** No hay build CommonJS.
+- **TypeScript.** Las subrutas `sabre-client/testing` y `sabre-client/anonymize` necesitan
+  `moduleResolution` en `node16`, `nodenext` o `bundler`. `node10` (también escrito `node`) no
+  tiene soporte en ellas.
 
 ## Configuración
 

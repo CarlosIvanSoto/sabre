@@ -5,7 +5,7 @@ import { resolveConfig } from '../src/config.js';
 import { type RestRequest, RestTransport } from '../src/http/rest-transport.js';
 import { SoapTransport } from '../src/http/soap-transport.js';
 import { DEFAULT_TIMEOUT_MS, MAX_TIMEOUT_MS } from '../src/http/timeout.js';
-import { Sabre, type SabreConfig, SabreGatewayError, SabreLegacy, SabreUncertainOutcomeError } from '../src/index.js';
+import { Sabre, type SabreConfig, SabreGatewayError, SabreLegacy, type SabreSession, SabreUncertainOutcomeError } from '../src/index.js';
 import getFixture from './fixtures/get-reservation.synthetic-guide.json';
 import { config, json } from './helpers.js';
 import { queueRS, sessionOpened, request as soapRequest, soap, success, xml } from './soap-helpers.js';
@@ -359,5 +359,63 @@ describe('timeout dentro de una sesión SOAP', () => {
     await advance(60_000);
     expect(result.error).toMatchObject({ name: 'SabreUncertainOutcomeError', reason: 'TRANSPORT' });
     expect(state.sent).toBe(3);
+  });
+
+  it('queue.access que vence no se reintenta y deja la cola en unknown', async () => {
+    const { session, state } = await open(hang);
+    const result = track(session.queue.access({ queue: 100 }, { timeoutInMs: 1_000 }));
+    await advance(60_000);
+    expect(result.error).toMatchObject({ name: 'SabreGatewayError', retryable: false });
+    expect(state.sent).toBe(2);
+    expect(session.queue.state).toBe('unknown');
+  });
+
+  // Un valor inválido solo lo rechaza el transporte: si sale este error, la opción llegó hasta él.
+  it.each<[string, (session: SabreSession, options: { timeoutInMs: number }) => Promise<unknown>]>([
+    ['ping', (session, options) => session.ping(options)],
+    ['queue.count', (session, options) => session.queue.count({}, options)],
+    ['queue.activity', (session, options) => session.queue.activity({}, options)],
+    ['queue.list', (session, options) => session.queue.list({ queue: 100 }, options)],
+    ['reservation.history', (session, options) => session.reservation.history('AAAAAA', options)],
+    ['reporting.dailySalesSummary', (session, options) => session.reporting.dailySalesSummary({}, options)],
+  ])('%s pasa timeoutInMs al transporte', async (_operation, call) => {
+    const { session, state } = await open();
+    await expect(call(session, { timeoutInMs: 0 })).rejects.toThrow(/timeoutInMs must be/);
+    expect(state.sent).toBe(1);
+  });
+});
+
+describe('las operaciones REST pasan timeoutInMs al transporte', () => {
+  it.each<[string, (sabre: Sabre, options: { timeoutInMs: number }) => Promise<unknown>]>([
+    ['air.bargainFinderMax', (sabre, options) => sabre.air.bargainFinderMax({ OTA_AirLowFareSearchRQ: {} } as never, options)],
+    ['air.revalidateItinerary', (sabre, options) => sabre.air.revalidateItinerary({ OTA_AirLowFareSearchRQ: {} } as never, options)],
+    [
+      'air.getSeats',
+      (sabre, options) =>
+        sabre.air.getSeats(
+          {
+            segments: [
+              {
+                id: '1',
+                bookingAirlineCode: 'AA',
+                bookingFlightNumber: 1234,
+                departureAirportCode: 'DFW',
+                arrivalAirportCode: 'LAX',
+                departureDate: '2026-12-10',
+                bookingClassCode: 'Y',
+              },
+            ],
+            passengers: [{ id: 'P1', passengerType: 'ADT' }],
+          } as never,
+          options,
+        ),
+    ],
+    ['booking.get', (sabre, options) => sabre.booking.get({ confirmationId: 'ABCDEF' }, options)],
+    ['booking.create', (sabre, options) => sabre.booking.create({} as never, options)],
+    ['tickets.verify', (sabre, options) => sabre.tickets.verify({ confirmationId: 'ABCDEF' } as never, options)],
+  ])('%s', async (_operation, call) => {
+    const { fetch } = network([]);
+    await expect(call(new Sabre(config({ fetch })), { timeoutInMs: 0 })).rejects.toThrow(/timeoutInMs must be/);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

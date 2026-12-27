@@ -1291,11 +1291,11 @@ await otherSession.reservation.confirmAirSegments(request); // noop: the change 
 - **Not simulated**: the AAA. An Update with no previous read in the session gets a fault marked
   as not simulated, and `700408` only comes out when forced.
 
-#### Bookings and ticketing (REST)
+#### Shopping, bookings and ticketing (REST)
 
-The same `fake.fetch` also answers the REST client (`Sabre`): the token, Create, Get and Cancel
-Booking, and Fulfill and Void Flight Tickets. Pass it in the `Sabre` config to run the issue-and-void flow
-without the network:
+The same `fake.fetch` also answers the REST client (`Sabre`): the token, Bargain Finder Max,
+Revalidate Itinerary, Get Seats, Create, Get and Cancel Booking, and Fulfill and Void Flight Tickets.
+Pass it in the `Sabre` config to run the whole flow, from the search to the void, without the network:
 
 ```ts
 import { Sabre } from 'sabre-client';
@@ -1311,7 +1311,31 @@ await sabre.tickets.fulfill(request); // SabreUncertainOutcomeError, reason DOWN
 await sabre.tickets.fulfill(request); // issued: one TE ticket, shown by booking.get
 await sabre.booking.cancel({ confirmationId: 'ABCDEF', cancelAll: true, flightTicketOperation: 'VOID' });
 await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: the ticket is now TV
+
+// Choose the next outcome on the same fake, without creating it again:
+fake.ticketing.next({ fulfill: { uncertain: 'TRANSPORT', issued: true } });
 ```
+
+- `air.bargainFinderMax` returns up to three made-up itineraries for the requested airports, dates and
+  passengers, always the same ones: two nonstops (`XX101` at 08:00 for 100 USD and `XX102` at 14:00
+  for 110 USD) and a connection through `ZZZ` (`XX201` and `XX202`, 210 USD), left out with
+  `MaxStopsQuantity: 0`. Each following leg adds 10 to the flight numbers (`XX111`…) and its price.
+  Prices are per passenger, the same for every passenger type, with 10% of taxes. It ignores the
+  requested time and the rest of the preferences, such as airlines and cabin.
+- `air.revalidateItinerary` returns the flights of the request, priced with the same rule, so a
+  fake itinerary keeps its price. It accepts any flight and never says that one is sold out.
+- `air.getSeats` returns the same small map for every flight: `10A` and `10C` cost 35.00, `10B` is
+  taken, `11C` is display only, and `11A`, `11B` and row 12 are free. By `pnrLocator` it needs a
+  booking made with `booking.create`; an unknown locator gives the `502` seen in CERT.
+- `booking.get` returns the flights and seats sent to `booking.create`, and the ticket costs what
+  the search said per passenger. With flights that are not from the fake's search the ticket costs
+  100.00.
+- Once booked, the fake handles **one passenger and one ticket**, whatever the search asked for:
+  `booking.get` returns one traveler, `air.getSeats` by `pnrLocator` one adult, and
+  `tickets.fulfill` one ticket at the per-passenger price. With several passengers, the tickets do
+  not add up to the `totalPrice` of the search.
+- A search, revalidation or seat request the fake cannot read gets a `400` `NOT_SIMULATED` that says
+  why (`SabreGatewayError`).
 
 - `tickets.fulfill` issues one `TE` ticket per booking, which then shows in `booking.get` and
   `tickets.verify`. A second fulfill on a booking with a live ticket gives `BOOKING_FULFILLED`.
@@ -1342,10 +1366,15 @@ await sabre.tickets.verify({ confirmationId: 'ABCDEF' }); // notFound: the ticke
     outcome in the list. `UNPARSEABLE` answers HTML. An empty `200` (`{}`), one with only
     warnings or an error such as `SYSTEM_SLOW_DOWN` cannot be forced, but they give the same
     class and `reason`.
-- `fake.calls` records `token`, `createBooking`, `getBooking`, `cancelBooking`, `fulfill` and
-  `voidTickets`, with the locator.
-- **Not simulated**: the itinerary, fares and passengers (Get Booking returns a minimal booking),
-  issuing more than one ticket per booking, and `targetPcc` (any PCC sees the same bookings).
+- `fake.ticketing.next({ fulfill, void })` takes one of those outcomes, or a list, and puts it
+  before the ones still pending. An invalid outcome throws a `TypeError` and changes nothing.
+- `fake.calls` records `token`, `bargainFinderMax`, `revalidateItinerary`, `getSeats`,
+  `createBooking`, `getBooking`, `cancelBooking`, `fulfill` and `voidTickets`, with the locator when
+  the call has one.
+- **Not simulated**: real schedules, fares and availability (the shopping data is an assumption with
+  the shape the SDK reads, not a copy of Sabre), the fares and passengers of a booking (Get Booking
+  returns a minimal one), issuing more than one ticket per booking, `targetPcc` (any PCC sees the
+  same bookings) and `session.command()`.
 
 `examples/queue-review.mjs` is a full example, and its test runs it against the fake.
 

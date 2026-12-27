@@ -1,7 +1,10 @@
 // La parte REST del fake de `sabre-client/testing` (F3.1, #242): token, Create, Get y Cancel
-// Booking, Fulfill y Void Flight Tickets, con los desenlaces de ADR-031. Lo usa `createQueueFake`: el
+// Booking, Fulfill y Void Flight Tickets, con los desenlaces de ADR-031. La búsqueda, la
+// revalidación y los asientos están en shopping-fake.ts. Lo usa `createQueueFake`: el
 // mismo `fetch` atiende SOAP y REST, y comparte el reloj y el registro de llamadas.
+import type { FlightToBook } from '../booking/create-booking-request.js';
 import type { SabreUncertainOutcomeReason } from '../errors/index.js';
+import { createShoppingHandler, FAKE_AIRLINE, fakeArrival, fakeFare, type FakeFlight, type ShoppingFakeCommand } from './shopping-fake.js';
 
 /** Un boleto sembrado o emitido por el fake. */
 export interface QueueFakeTicket {
@@ -14,7 +17,7 @@ export interface QueueFakeTicket {
 
 /** Una reserva sembrada para Get, Cancel y Fulfill sin pasar por Create. */
 export interface QueueFakeBooking {
-  /** Cuántos vuelos tiene; 1 por defecto. */
+  /** Cuántos vuelos tiene, sin ruta ni fecha; 1 por defecto. Los de `booking.create` son los del request. */
   flights?: number;
   tickets?: readonly QueueFakeTicket[];
 }
@@ -71,22 +74,44 @@ export interface QueueFakeTicketing {
   void?: readonly QueueFakeVoidOutcome[];
 }
 
+/** What {@link QueueFakeTicketingControl.next} takes: one outcome, or several in order. */
+export interface QueueFakeNextOutcomes {
+  /** For the next `tickets.fulfill`. */
+  fulfill?: QueueFakeFulfillOutcome | readonly QueueFakeFulfillOutcome[];
+  /** For the next void: `tickets.void` and `booking.cancel` with `VOID` share the list. */
+  void?: QueueFakeVoidOutcome | readonly QueueFakeVoidOutcome[];
+}
+
+/** Chooses ticketing outcomes on a fake that is already running. */
+export interface QueueFakeTicketingControl {
+  /**
+   * Forces the next outcomes without creating the fake again. They go **before** the ones still
+   * pending from `ticketing` or from an earlier `next`, which stay in the list in their order.
+   * An invalid outcome throws a `TypeError` and changes nothing.
+   */
+  next(outcomes: QueueFakeNextOutcomes): void;
+}
+
 /** Lo que la parte REST registra en `calls`. */
-export type BookingFakeCommand = 'token' | 'createBooking' | 'getBooking' | 'cancelBooking' | 'fulfill' | 'voidTickets';
+export type BookingFakeCommand = 'token' | 'createBooking' | 'getBooking' | 'cancelBooking' | 'fulfill' | 'voidTickets' | ShoppingFakeCommand;
 
 interface Ticket {
   number: string;
   ticketStatusCode: 'TE' | 'TV';
   date: string;
+  /** Por pasajero. */
+  total: string;
   /** `false`: emitido pero sin guardar en el PNR (*ghost ticket*); Get Booking no lo muestra. */
   committed: boolean;
 }
 
 interface Booking {
-  flights: number;
+  flights: FakeFlight[];
   tickets: Ticket[];
 }
 
+/** El total de un boleto cuando los vuelos de la reserva no son los de la búsqueda del fake. */
+const DEFAULT_TOTAL = '100.00';
 const LOCATOR = /^[A-Z0-9]{6}$/;
 const FULFILL_REASONS = new Set<string>([
   'UNABLE_TO_RETRIEVE_TICKETS',
@@ -150,6 +175,38 @@ function fail(message: string): never {
 }
 
 const json = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+/** Los vuelos de una reserva sembrada: solo se sabe cuántos son. */
+const seededFlights = (count: number): FakeFlight[] =>
+  Array.from({ length: count }, (_, index) => ({ itemId: String(index + 1), flightNumber: 100 + index, airlineCode: FAKE_AIRLINE }));
+
+/**
+ * Los vuelos de `createBooking`, como los devuelve Get Booking: `HK` en vez de `NN`, la hora con
+ * segundos y `itemId` por posición. Lo que falte en el request (`flights: [{}]`) queda como en una
+ * reserva sembrada.
+ */
+function bookedFlights(value: unknown): FakeFlight[] {
+  const flights = Array.isArray(value) ? (value as Array<Partial<FlightToBook> | null>) : [];
+  return seededFlights(Math.max(flights.length, 1)).map((seeded, index) => {
+    const flight = flights[index] ?? {};
+    const departureTime = typeof flight.departureTime === 'string' ? flight.departureTime.replace(/^(\d{2}:\d{2})$/, '$1:00') : undefined;
+    const seats = (Array.isArray(flight.seats) ? flight.seats : []).flatMap(({ number }) =>
+      number === undefined ? [] : [{ number, statusCode: 'HK', statusName: 'Confirmed' as const }],
+    );
+    const booked: FakeFlight = {
+      ...seeded,
+      ...(flight.flightNumber === undefined ? {} : { flightNumber: flight.flightNumber }),
+      ...(flight.airlineCode === undefined ? {} : { airlineCode: flight.airlineCode }),
+      ...(flight.toAirportCode === undefined ? {} : { toAirportCode: flight.toAirportCode }),
+      ...(flight.departureDate === undefined ? {} : { departureDate: flight.departureDate }),
+      ...(departureTime === undefined ? {} : { departureTime }),
+      ...(flight.bookingClass === undefined ? {} : { bookingClass: flight.bookingClass }),
+      ...(flight.fromAirportCode === undefined ? {} : { fromAirportCode: flight.fromAirportCode, flightStatusCode: 'HK', flightStatusName: 'Confirmed' }),
+      ...(seats.length === 0 ? {} : { seats }),
+    };
+    return { ...booked, ...fakeArrival(booked) };
+  });
+}
+
 const appError = (type: string, description: string, category = 'APPLICATION_ERROR') => ({ category, type, description });
 
 function toTicket(value: unknown, label: string, today: string): Ticket {
@@ -158,7 +215,7 @@ function toTicket(value: unknown, label: string, today: string): Ticket {
   if (typeof ticket.number !== 'string' || !/^[0-9A-Z]{13}$/.test(ticket.number)) fail(`${label}.number debe ser un número de boleto de 13 caracteres`);
   if (ticket.ticketStatusCode !== undefined && ticket.ticketStatusCode !== 'TE' && ticket.ticketStatusCode !== 'TV')
     fail(`${label}.ticketStatusCode debe ser TE o TV`);
-  return { number: ticket.number, ticketStatusCode: ticket.ticketStatusCode ?? 'TE', date: ticket.date ?? today, committed: true };
+  return { number: ticket.number, ticketStatusCode: ticket.ticketStatusCode ?? 'TE', date: ticket.date ?? today, total: DEFAULT_TOTAL, committed: true };
 }
 
 function validateFulfillOutcome(value: unknown, label: string): QueueFakeFulfillOutcome {
@@ -185,12 +242,19 @@ function validateVoidOutcome(value: unknown, label: string): QueueFakeVoidOutcom
   return value as QueueFakeVoidOutcome;
 }
 
-/** El despachador REST del fake. Devuelve `undefined` si la URL no es REST. */
+/** Lo que `createQueueFake` toma de la parte REST. */
+export interface BookingHandler {
+  /** El despachador REST del fake. Devuelve `undefined` si la URL no es REST. */
+  handle: (url: string, body: string) => Response | 'transport' | 'abort' | undefined;
+  ticketing: QueueFakeTicketingControl;
+}
+
+/** La parte REST del fake: el despachador y el control de los desenlaces. */
 export function createBookingHandler(
   options: { bookings?: Readonly<Record<string, QueueFakeBooking>>; ticketing?: QueueFakeTicketing },
   now: () => Date,
   record: (command: BookingFakeCommand, locator?: string) => void,
-): (url: string, body: string) => Response | 'transport' | 'abort' | undefined {
+): BookingHandler {
   const today = () => now().toISOString().slice(0, 10);
   const bookings = new Map<string, Booking>();
   for (const [locator, seed] of Object.entries(options.bookings ?? {})) {
@@ -199,7 +263,7 @@ export function createBookingHandler(
     if (seed.flights !== undefined && (!Number.isInteger(seed.flights) || seed.flights < 0)) fail(`bookings['${locator}'].flights debe ser un entero >= 0`);
     if (seed.tickets !== undefined && !Array.isArray(seed.tickets)) fail(`bookings['${locator}'].tickets debe ser una lista`);
     bookings.set(locator, {
-      flights: seed.flights ?? 1,
+      flights: seededFlights(seed.flights ?? 1),
       tickets: (seed.tickets ?? []).map((ticket, index) => toTicket(ticket, `bookings['${locator}'].tickets[${index}]`, today())),
     });
   }
@@ -220,9 +284,15 @@ export function createBookingHandler(
     } while (bookings.has(locator));
     return locator;
   };
-  const nextTicket = (): Ticket => {
+  const nextTicket = (flights: readonly FakeFlight[]): Ticket => {
     issuedCount += 1;
-    return { number: `999${String(issuedCount).padStart(10, '0')}`, ticketStatusCode: 'TE', date: today(), committed: true };
+    return {
+      number: `999${String(issuedCount).padStart(10, '0')}`,
+      ticketStatusCode: 'TE',
+      date: today(),
+      total: fakeFare(flights) ?? DEFAULT_TOTAL,
+      committed: true,
+    };
   };
   const ticketJson = (ticket: Ticket) => ({
     number: ticket.number,
@@ -230,15 +300,15 @@ export function createBookingHandler(
     airlineCode: 'XX',
     travelerIndex: 1,
     flightCoupons: [],
-    payment: { total: '100.00', currencyCode: 'USD' },
+    payment: { total: ticket.total, currencyCode: 'USD' },
     ticketStatusName: ticket.ticketStatusCode === 'TE' ? 'Issued' : 'Voided',
     ticketStatusCode: ticket.ticketStatusCode,
   });
   const bookingJson = (locator: string, booking: Booking) => ({
     bookingId: locator,
-    startDate: today(),
+    startDate: booking.flights[0]?.departureDate ?? today(),
     isTicketed: booking.tickets.some((ticket) => ticket.committed),
-    flights: Array.from({ length: booking.flights }, (_, index) => ({ itemId: String(index + 1), flightNumber: 100 + index, airlineCode: 'XX' })),
+    flights: booking.flights,
     travelers: [{ givenName: 'TEST', surname: 'PASSENGER' }],
     flightTickets: booking.tickets.filter((ticket) => ticket.committed).map(ticketJson),
   });
@@ -260,7 +330,7 @@ export function createBookingHandler(
     const outcome = fulfillQueue.shift() ?? 'issued';
     const echo = { ...request };
     const issue = (committed = true): Ticket[] => {
-      const ticket = { ...nextTicket(), committed };
+      const ticket = { ...nextTicket(booking.flights), committed };
       booking.tickets.push(ticket);
       return [ticket];
     };
@@ -402,7 +472,7 @@ export function createBookingHandler(
         });
       }
       const { done, voidedTickets, forced } = takeVoid(live, echo, request.errorHandlingPolicy === 'ALLOW_PARTIAL_CANCEL');
-      if (done && request.cancelAll === true) booking.flights = 0;
+      if (done && request.cancelAll === true) booking.flights = [];
       if (forced !== undefined) return forced;
       return json(200, {
         timestamp: now().toISOString().slice(0, 19),
@@ -411,7 +481,7 @@ export function createBookingHandler(
         ...(request.retrieveBooking === true ? { booking: bookingJson(locator, booking) } : {}),
       });
     }
-    if (request.cancelAll === true) booking.flights = 0;
+    if (request.cancelAll === true) booking.flights = [];
     return json(200, {
       timestamp: now().toISOString().slice(0, 19),
       request: echo,
@@ -457,20 +527,21 @@ export function createBookingHandler(
     });
   };
 
-  return (url, body) => {
+  const shopping = createShoppingHandler((locator) => bookings.get(locator)?.flights, record);
+
+  const handle: BookingHandler['handle'] = (url, body) => {
     const path = new URL(url, 'https://fake.invalid').pathname;
     if (path.endsWith('/auth/token')) {
       record('token');
       return json(200, { access_token: 'FAKE-TOKEN', token_type: 'bearer', expires_in: 604800 });
     }
-    if (!path.startsWith('/v1/trip/orders/')) return undefined;
+    if (!path.startsWith('/v1/trip/orders/')) return shopping(path, parse(body));
     const request = parse(body);
     switch (path.slice('/v1/trip/orders/'.length)) {
       case 'createBooking': {
         const locator = nextLocator();
         record('createBooking', locator);
-        const flights = ((request.flightDetails as { flights?: unknown[] } | undefined)?.flights ?? []).length;
-        bookings.set(locator, { flights: flights > 0 ? flights : 1, tickets: [] });
+        bookings.set(locator, { flights: bookedFlights((request.flightDetails as { flights?: unknown } | undefined)?.flights), tickets: [] });
         return json(200, { timestamp: now().toISOString().slice(0, 19), confirmationId: locator, request });
       }
       case 'getBooking': {
@@ -489,4 +560,18 @@ export function createBookingHandler(
         return json(404, { errorCode: 'ERR.2SG.NOT_FOUND', message: `sabre-client/testing: ${path} no está simulado` });
     }
   };
+
+  const next = (outcomes: QueueFakeNextOutcomes): void => {
+    if (typeof outcomes !== 'object' || outcomes === null) fail('ticketing.next expects { fulfill, void }');
+    const unknown = Object.keys(outcomes).filter((key) => key !== 'fulfill' && key !== 'void');
+    if (unknown.length > 0) fail(`ticketing.next does not accept ${unknown.join(', ')}: use fulfill or void`);
+    const list = <T>(value: T | readonly T[] | undefined): readonly T[] => (value === undefined ? [] : Array.isArray(value) ? value : [value as T]);
+    // Se valida todo antes de tocar las listas: un desenlace inválido no deja la mitad puesta.
+    const fulfills = list(outcomes.fulfill).map((outcome, index) => validateFulfillOutcome(outcome, `ticketing.next fulfill[${index}]`));
+    const voids = list(outcomes.void).map((outcome, index) => validateVoidOutcome(outcome, `ticketing.next void[${index}]`));
+    fulfillQueue.unshift(...fulfills);
+    voidQueue.unshift(...voids);
+  };
+
+  return { handle, ticketing: { next } };
 }

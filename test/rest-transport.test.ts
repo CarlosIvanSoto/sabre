@@ -153,10 +153,12 @@ describe('RestTransport', () => {
 
     it('un abort del consumidor se propaga sin envolver', async () => {
       const controller = new AbortController();
-      controller.abort();
+      const reason = new Error('cancelado');
+      controller.abort(reason);
       const abort = new DOMException('aborted', 'AbortError');
       const error = await catchError(transport(mockFetch(abort)).request({ ...shop, signal: controller.signal }));
-      expect(error).toBe(abort);
+      // Sale el motivo del consumidor, no el error propio del `fetch`.
+      expect(error).toBe(reason);
     });
   });
 

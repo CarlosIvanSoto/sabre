@@ -2,6 +2,7 @@
 // Booking, Fulfill y Void Flight Tickets, con los desenlaces de ADR-031. Lo usa `createQueueFake`: el
 // mismo `fetch` atiende SOAP y REST, y comparte el reloj y el registro de llamadas.
 import type { SabreUncertainOutcomeReason } from '../errors/index.js';
+import { createShoppingHandler, type ShoppingFakeCommand } from './shopping-fake.js';
 
 /** Un boleto sembrado o emitido por el fake. */
 export interface QueueFakeTicket {
@@ -90,7 +91,7 @@ export interface QueueFakeTicketingControl {
 }
 
 /** Lo que la parte REST registra en `calls`. */
-export type BookingFakeCommand = 'token' | 'createBooking' | 'getBooking' | 'cancelBooking' | 'fulfill' | 'voidTickets';
+export type BookingFakeCommand = 'token' | 'createBooking' | 'getBooking' | 'cancelBooking' | 'fulfill' | 'voidTickets' | ShoppingFakeCommand;
 
 interface Ticket {
   number: string;
@@ -482,13 +483,15 @@ export function createBookingHandler(
     });
   };
 
+  const shopping = createShoppingHandler(record);
+
   const handle: BookingHandler['handle'] = (url, body) => {
     const path = new URL(url, 'https://fake.invalid').pathname;
     if (path.endsWith('/auth/token')) {
       record('token');
       return json(200, { access_token: 'FAKE-TOKEN', token_type: 'bearer', expires_in: 604800 });
     }
-    if (!path.startsWith('/v1/trip/orders/')) return undefined;
+    if (!path.startsWith('/v1/trip/orders/')) return shopping(path, parse(body));
     const request = parse(body);
     switch (path.slice('/v1/trip/orders/'.length)) {
       case 'createBooking': {

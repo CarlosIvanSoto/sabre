@@ -45,6 +45,10 @@ export class SabreLegacy {
    * Abre una sesión, se la presta al callback y la cierra en un `finally`. Devuelve lo mismo que
    * el callback y propaga su error. Si el cierre falla, emite `sabre.session.closeFailed` en
    * `warn` y no pisa el resultado ni el error del callback.
+   *
+   * The close uses the client's `timeoutInMs`, even after a call with a shorter one: if Sabre is
+   * hanging, the result or the error of the callback can take that much longer to arrive (80 s by
+   * default).
    */
   async withSession<T>(callback: (session: SabreSession) => Promise<T>): Promise<T> {
     const session = await this.openSession();

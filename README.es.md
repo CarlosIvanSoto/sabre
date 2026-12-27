@@ -1527,7 +1527,7 @@ desactivarlo. Cualquier otro valor, también `0`, lanza `TypeError`.
 | - | - | - |
 | Una lectura | `SabreGatewayError` con `retryable: true` | Sí, según la [política de reintentos](#reintentos) |
 | `tickets.fulfill`, `tickets.void`, `booking.cancel` con `VOID`, o el Update de `reservation.confirmAirSegments` y `removeAirSegments` | `SabreUncertainOutcomeError` con `reason: 'TRANSPORT'` | Nunca |
-| Cualquier otra escritura (`booking.create`, `booking.cancel`, el cursor de la cola, `session.command` sin `idempotent`) | `SabreGatewayError` con `retryable: false`: Sabre pudo haberla hecho, así que revisa primero | Nunca |
+| Cualquier otra escritura (`booking.create`, `booking.cancel`, `openSession`, el cursor de la cola, `queue.place`, `session.command` sin `idempotent`) | `SabreGatewayError` con `retryable: false`: Sabre pudo haberla hecho, así que revisa primero | Nunca |
 
 En el `SabreGatewayError` de un timeout, `cause.name` es `'TimeoutError'` y no hay `status`.
 
@@ -1540,7 +1540,16 @@ En el `SabreGatewayError` de un timeout, `cause.name` es `'TimeoutError'` y no h
   `reason: 'ABORTED'` en las operaciones que pueden quedar inciertas.
 - **La petición del token usa el `timeoutInMs` del cliente, no el de la llamada**, y tiene sus
   propios reintentos, porque la comparten las llamadas simultáneas. Una llamada con un plazo corto
-  puede tardar más si primero hay que pedir el token.
+  puede tardar más si primero hay que pedir el token, y tu `signal` tampoco corta esa espera.
+- **Un `openSession` que vence puede dejar una sesión huérfana.** Sabre pudo haberla abierto, pero su
+  token nunca llegó, así que nadie puede cerrarla: queda abierta hasta que venza por inactividad y
+  cuenta para el límite de 50. No la reabras en bucle. Lo mismo vale para `withSession`.
+- **Después de un `queue.place` que vence**, el PNR puede estar ya en la cola. Revisa antes de volver a
+  colocarlo.
+- **`withSession` puede entregar el error después del timeout de la llamada.** Antes cierra la sesión,
+  y ese cierre usa el `timeoutInMs` del cliente: si Sabre está colgado, un
+  `session.command` con `timeoutInMs: 5_000` tarda 85 s en fallar, con los valores por defecto. Para evitarlo, baja
+  el `timeoutInMs` del cliente, o usa `openSession` y `session.close({ timeoutInMs })`.
 - **En una sesión SOAP, un timeout no detiene el trabajo en Sabre.** El reintento de una lectura va en
   la misma sesión, donde la entrada anterior puede seguir en curso. El SDK no manda `eb:Timeout`.
 

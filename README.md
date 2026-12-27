@@ -1528,7 +1528,7 @@ to disable it. Anything else, `0` included, throws a `TypeError`.
 | - | - | - |
 | A read | `SabreGatewayError` with `retryable: true` | Yes, per the [retry policy](#retries) |
 | `tickets.fulfill`, `tickets.void`, `booking.cancel` with `VOID`, or the update of `reservation.confirmAirSegments` and `removeAirSegments` | `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'` | Never |
-| Any other write (`booking.create`, `booking.cancel`, the queue cursor, `session.command` without `idempotent`) | `SabreGatewayError` with `retryable: false`: Sabre may have done it, so check first | Never |
+| Any other write (`booking.create`, `booking.cancel`, `openSession`, the queue cursor, `queue.place`, `session.command` without `idempotent`) | `SabreGatewayError` with `retryable: false`: Sabre may have done it, so check first | Never |
 
 In the `SabreGatewayError` of a timeout, `cause.name` is `'TimeoutError'` and there is no `status`.
 
@@ -1540,7 +1540,16 @@ In the `SabreGatewayError` of a timeout, `cause.name` is `'TimeoutError'` and th
   `reason: 'ABORTED'` in the operations that can be uncertain.
 - **The token request uses the client's `timeoutInMs`, not the call's**, and has its own retries,
   because concurrent calls share it. A call with a short timeout can take longer when it has to get
-  a token first.
+  a token first, and your `signal` does not cut that wait either.
+- **An `openSession` that times out can leave an orphan session.** Sabre may have opened it, but its
+  token never arrived, so nobody can close it: it stays open until it expires from inactivity and
+  counts towards the limit of 50. Do not reopen in a loop. The same goes for `withSession`.
+- **After a `queue.place` that times out**, the PNR may already be in the queue. Check before placing
+  it again.
+- **`withSession` can deliver the error later than the call's timeout.** It closes the session first,
+  and that close uses the client's `timeoutInMs`: if Sabre is hanging, a
+  `session.command` with `timeoutInMs: 5_000` takes 85 s to fail with the defaults. To avoid it, lower the client's
+  `timeoutInMs`, or use `openSession` and `session.close({ timeoutInMs })`.
 - **In a SOAP session, a timeout does not stop the work in Sabre.** The retry of a read goes in the
   same session, where the previous entry may still be running. The SDK does not send `eb:Timeout`.
 

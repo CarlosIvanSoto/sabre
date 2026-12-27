@@ -23,7 +23,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and any other write throws
   `SabreGatewayError` with `retryable: false`; none of them is retried. (#323)
 - The `signal` that a custom `fetch` receives is one of the SDK's, which aborts with the consumer's
-  (same `reason`) or with the timeout, unless `timeoutInMs` is `Infinity`. (#323)
+  (same `reason`) or with the timeout. (#323)
+- An abort of the consumer's `signal` now rejects the call right away, with the signal's `reason`,
+  even if a custom `fetch` ignores the `signal`. (#323)
 
 ## [0.10.0] - 2026-12-18
 

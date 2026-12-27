@@ -85,6 +85,15 @@ export interface OpenSessionOptions extends RequestOptions {
    * invocaciones. Ahí conviene `withSession` por recorrido, o un `ping()` antes de reutilizar.
    */
   keepAlive?: boolean;
+  /**
+   * Timeout of each attempt, in milliseconds, response body included; overrides the client's.
+   * `Infinity` disables it. It only applies to opening the session, not to the calls made in it.
+   *
+   * A timeout throws `SabreGatewayError` with `retryable: false`, and it is never retried: Sabre may
+   * have opened the session. Its token never arrived, so it cannot be closed: it stays open until it
+   * expires from inactivity, and meanwhile it counts towards the limit of 50. Do not reopen in a loop.
+   */
+  timeoutInMs?: number;
 }
 
 /** Inactividad a la que `keepAlive` manda el ping: 2 minutos antes de los 15 del vencimiento. */

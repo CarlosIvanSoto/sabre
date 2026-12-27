@@ -372,6 +372,9 @@ export class QueueManagement {
    * lanza `TypeError` sin red, porque Sabre lo exige dentro y fuera de una cola. Nunca se
    * reintenta ante un fallo de red. Errores como `BAD PNR LOCATOR` o `NEED RECEIVED FROM FIELD`
    * salen como `SabreBusinessError` (`service: 'queuePlace'`).
+   *
+   * A timeout is never retried either: it throws `SabreGatewayError` with `retryable: false`, and
+   * Sabre may have placed the PNR. Check the queue before placing it again.
    */
   place(request: QueuePlaceRequest & { locators: readonly string[] }, options?: QueuePlaceOptions): Promise<QueuePlaceResult>;
   place(request: QueuePlaceRequest, options?: QueuePlaceOptions): Promise<QueuePlaceResponse>;

@@ -2217,6 +2217,7 @@ export interface ObFeeDesc {
 // @public
 export interface OpenSessionOptions extends RequestOptions {
     keepAlive?: boolean;
+    timeoutInMs?: number;
 }
 
 // @public

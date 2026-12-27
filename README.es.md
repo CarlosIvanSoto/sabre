@@ -153,7 +153,9 @@ Planeado después de `0.5.0`: Get Ancillaries (solo NDC).
 ## Política de versiones
 
 - **Hoy el paquete está en `0.x`.** La `1.0.0` todavía no se publicó y, hasta que salga, una
-  versión minor puede traer cambios incompatibles. El [CHANGELOG](./CHANGELOG.md) los marca.
+  versión minor puede traer cambios incompatibles. El [CHANGELOG](./CHANGELOG.md) los marca
+  con **BREAKING**, o con **Behavior change** cuando un comportamiento nuevo puede romper código que
+  contaba con el anterior.
 - **SemVer desde la `1.0.0`.** A partir de esa versión, el paquete sigue
   [Semantic Versioning](https://semver.org/spec/v2.0.0.html): un cambio incompatible exige una
   versión major nueva.

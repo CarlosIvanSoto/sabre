@@ -153,7 +153,8 @@ Planned after `0.5.0`: Get Ancillaries (NDC only).
 ## Version policy
 
 - **Today the package is `0.x`.** `1.0.0` is not released yet, and until it is, a minor version
-  may include breaking changes. The [CHANGELOG](./CHANGELOG.md) marks them.
+  may include breaking changes. The [CHANGELOG](./CHANGELOG.md) marks them with **BREAKING**, or
+  with **Behavior change** when a new behavior can break code that relied on the old one.
 - **SemVer from `1.0.0`.** From that version on, the package follows
   [Semantic Versioning](https://semver.org/spec/v2.0.0.html): a breaking change needs a new major
   version.

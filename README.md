@@ -66,6 +66,19 @@ npm install sabre-client        # 0.9.3
 The package is still `0.x`: a minor version may include breaking changes, and the
 [CHANGELOG](./CHANGELOG.md) marks them. See [Version policy](#version-policy).
 
+### Upgrading from 0.10
+
+- **Every HTTP attempt now times out after 80 s**, over REST and SOAP. Up to `0.10` a request
+  without a `signal` waited forever. If something of yours takes longer (a slow host command, for
+  example), raise `timeoutInMs` in that call or in the client; `timeoutInMs: Infinity` restores the
+  old behavior. See [Timeouts](#timeouts).
+- **A timeout is not always the same error.** A REST read is retried and then throws
+  `SabreGatewayError`; a read in a SOAP session throws it at the first timeout, and the session may not
+  work for the next call; an issuance, a void or a PNR update throws `SabreUncertainOutcomeError`, and
+  you have to verify before retrying.
+- The `signal` that a custom `fetch` receives is no longer the one you passed: it is one of the
+  SDK's, which aborts with yours (same `reason`) or with the timeout.
+
 ### Upgrading from 0.9
 
 - **More cases are uncertain.** `tickets.fulfill`, `tickets.void` and `booking.cancel` with
@@ -192,6 +205,7 @@ const sabre = new Sabre({
 | `credentials` | required | See above |
 | `logger` | none | Any object with `debug`, `info`, `warn` and `error` (see [Logging](#logging)) |
 | `retry` | `{ maxRetries: 3, baseDelayMs: 500 }` | Client-wide retry policy; every request can override it |
+| `timeoutInMs` | `80000` | Timeout of each HTTP attempt, in milliseconds; every request can override it, and `Infinity` disables it (see [Timeouts](#timeouts)) |
 | `fetch` | global `fetch` | Custom `fetch` (proxies, tests, other runtimes) |
 | `tokenStore` | in-memory only | Shares the token between processes (see [Token reuse](#token-reuse)) |
 
@@ -329,10 +343,11 @@ Without `VOID`, an `END_TRANSACTION_PROBLEM` warning means the confirmation is s
 check the result with `sabre.booking.get`. With `VOID` it throws instead: see
 [Voiding](#voiding).
 
-Every request accepts an `AbortSignal`. Shopping calls also accept a per-request retry policy:
+Every request accepts an `AbortSignal` and its own `timeoutInMs` (see [Timeouts](#timeouts)).
+Shopping calls also accept a per-request retry policy:
 
 ```ts
-await sabre.air.bargainFinderMax(search, { signal, retry: { maxRetries: 1 } });
+await sabre.air.bargainFinderMax(search, { signal, timeoutInMs: 30_000, retry: { maxRetries: 1 } });
 ```
 
 ## Issuing and voiding tickets
@@ -388,7 +403,8 @@ There are four outcomes:
 
 - **Uncertain** covers `UNABLE_TO_RETRIEVE_TICKETS`, `FULFILLMENT_NOT_CONFIRMED`,
   `INTERNAL_SERVER_TIMEOUT` (unless Sabre says no new tickets were issued),
-  `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, a network failure, a `5xx`, any other gateway
+  `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, a network failure or the SDK's
+  [timeout](#timeouts) (both `TRANSPORT`), a `5xx`, any other gateway
   `4xx` (`404`, `408`, `409`, `499`…: `reason: 'UNPARSEABLE'`, with the `SabreGatewayError` in
   `cause`), an unreadable or cut-off body, and an abort after the request was sent (`ABORTED`,
   with the signal's reason in `cause`: the `AbortError`, the `TimeoutError` of
@@ -675,6 +691,8 @@ const screen = await legacy.withSession((session) => session.command('W/PT¥*', 
   the SDK has an operation for it, use that.
 - **No retries by default**, because the SDK cannot tell a read from a change. Pass
   `{ idempotent: true }` for read-only commands and they follow the [retry policy](#retries).
+- **80 s per attempt, like the rest of the SDK**, although Sabre allows up to 2 minutes. For a
+  slower command, raise it in the call: `session.command(command, { timeoutInMs: 125_000 })`.
 - **A host message is not an error.** `DUTY CODE 9 REQUIRED` or `FORMAT` come back in `text`. A
   SOAP fault or an `stl:Error` throws, like any other session call.
 - Commands that need the same sign-in (`SI9` followed by `W/PT¥ON`) must run in the same session.
@@ -762,7 +780,8 @@ const result = await legacy.withSession((session) =>
   PNRs that PCC created, and lose the ones created elsewhere and ticketed there.
 - A cancelled PNR still shows up with `searchType: 'ACTIVE'` (the default). `TripSearchTN`
   brings no `updatedAt`.
-- Sabre stops a search after 20 s. If you pass a `signal`, give it more than that.
+- Sabre stops a search after 20 s. If you pass a `signal` or a `timeoutInMs`, give it more than
+  that.
 - It is a read: it never sends `ResultAction` (which could place the PNRs in a queue), and it is
   retried on transport failures, not on business errors. An error from Sabre throws
   `SabreTripSearchError`, a `SabreBusinessError` with `service: 'tripSearch'`, Sabre's
@@ -815,7 +834,8 @@ const result = await legacy.withSession((session) =>
   `removeAirSegments` only, an empty `allowedStatuses`: `confirmAirSegments` has no such option)
   throws a `TypeError` before any call to Sabre. Repeated ids count once.
 - **`signal`:** an abort before the update is sent rethrows the `AbortError` as it is; once the
-  update is out, it throws `SabreUncertainOutcomeError` with `reason: 'ABORTED'`.
+  update is out, it throws `SabreUncertainOutcomeError` with `reason: 'ABORTED'`. The SDK's own
+  [timeout](#timeouts) during the update throws the same error with `reason: 'TRANSPORT'`.
 - `receivedFrom` goes in the update as `<ReceivedFrom><Name>…</Name></ReceivedFrom>`, as in
   Sabre's example. Production has accepted it with a 3-character value, and when the call changes
   something it stays in the PNR history. Its maximum length is still unknown (Q-141).
@@ -1399,7 +1419,7 @@ Every error thrown by the SDK extends `SabreError`:
 
 | Class | When | Extra fields |
 | - | - | - |
-| `SabreGatewayError` | HTTP or gateway failure (`ERR.2SG.*`, `401`, `429`, `5xx`, OAuth errors) | `protocol`, `status`, `code` |
+| `SabreGatewayError` | HTTP or gateway failure (`ERR.2SG.*`, `401`, `429`, `5xx`, OAuth errors), a network failure or a [timeout](#timeouts) (both without `status`) | `protocol`, `status`, `code` |
 | `SabreOrchestrationError` | Orchestrated service error inside a `200` (`SP.*`) | `code` |
 | `SabreBusinessError` | Error from a service's own catalog (e.g. `No Availability`, a booking that was not created) | `service`, `code`, `warnings`, `errors` |
 | `SabreSessionError` | SOAP session failure in `SabreLegacy`, a subclass of `SabreGatewayError` | `kind`: `'limit'` (more than 50 sessions), `'invalid'`, `'expired'`, `'blocked'` |
@@ -1518,6 +1538,60 @@ only on the `USG_*_BUSY` codes, which are taken to mean that Sabre did not proce
 may already have moved: the queue state becomes `'unknown'`. The update in
 `reservation.confirmAirSegments` and `removeAirSegments` is never retried, not even on `PREVIOUS ENTRY ACTIVE`: it commits
 in the same call.
+
+A REST read that [times out](#timeouts) is retried like one that failed on the network. In a SOAP
+session, nothing is retried after a timeout.
+
+## Timeouts
+
+Each HTTP attempt has 80 s to finish, response body included, over REST and SOAP. Change it with
+`timeoutInMs`, in the client or in a single call; the call wins:
+
+```ts
+const sabre = new Sabre({ environment, credentials, timeoutInMs: 60_000 });
+await sabre.booking.get({ confirmationId }, { timeoutInMs: 20_000 });
+```
+
+It takes a number greater than 0 and up to 2147483647 (the limit of `setTimeout`), or `Infinity`
+to disable it. Anything else, `0` included, throws a `TypeError`.
+
+| What timed out | Error | Retried |
+| - | - | - |
+| A REST read | `SabreGatewayError` with `retryable: true` | Yes, per the [retry policy](#retries) |
+| A read in a SOAP session (`ping`, `queue.count`, `reservation.history`, `session.command` with `idempotent`…) | `SabreGatewayError` with `retryable: false`: do not repeat it in the same session | Never |
+| `tickets.fulfill`, `tickets.void`, `booking.cancel` with `VOID`, or the update of `reservation.confirmAirSegments` and `removeAirSegments` | `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'` | Never |
+| Any other write (`booking.create`, `booking.cancel`, `openSession`, the queue cursor, `queue.place`, `session.command` without `idempotent`) | `SabreGatewayError` with `retryable: false`: Sabre may have done it, so check first | Never |
+
+In the `SabreGatewayError` of a timeout, `cause.name` is `'TimeoutError'` and there is no `status`.
+
+- **The timeout is per attempt, not per operation.** With the defaults, a REST read that hangs every
+  time takes 4 attempts × 80 s plus up to 3.5 s of waits to fail: **323.5 s**. To limit the whole
+  operation, pass a `signal` (`AbortSignal.timeout(ms)`) or lower `retry.maxRetries`.
+- **Your `signal` still works**, and whichever comes first wins. An abort of yours is never
+  retried and throws the signal's `reason` as is, or `SabreUncertainOutcomeError` with
+  `reason: 'ABORTED'` in the operations that can be uncertain.
+- **The token request uses the client's `timeoutInMs`, not the call's**, and has its own retries,
+  because concurrent calls share it. A call with a short timeout can take longer when it has to get
+  a token first, and your `signal` does not cut that wait either.
+- **An `openSession` that times out can leave an orphan session.** Sabre may have opened it, but its
+  token never arrived, so nobody can close it: it stays open until it expires from inactivity and
+  counts towards the limit of 50. Do not reopen in a loop. The same goes for `withSession`.
+- **After a `queue.place` that times out**, the PNR may already be in the queue. Check before placing
+  it again.
+- **`withSession` can deliver the error later than the call's timeout.** It closes the session first,
+  and that close uses the client's `timeoutInMs`: if Sabre is hanging, a
+  `session.command` with `timeoutInMs: 5_000` takes 85 s to fail with the defaults. To avoid it,
+  lower the client's `timeoutInMs`, or use `openSession` and `session.close({ timeoutInMs })`.
+- **In a SOAP session, a timeout does not stop the work in Sabre**, and the session may not work for
+  the next call: the previous entry may still be running. That is why the SDK does not retry there,
+  not even a read. Close the session and open another one to try again. The SDK does not mark the
+  session as unusable, and it does not send `eb:Timeout`.
+- **`queue.process` still leaves the queue after a timeout.** It sends `QXI` in the same session, which
+  can fail or time out too: with the defaults, the original error can take 80 s more to arrive.
+- **With `keepAlive`, a call can wait for the ping.** A call made while the ping is in flight waits for
+  it: up to 80 s if the ping hangs (the client's `timeoutInMs`), and neither the call's `timeoutInMs`
+  nor its `signal` shortens that wait. The ping is not repeated after a timeout: it logs
+  `sabre.session.keepAliveFailed` and `keepAlive` turns off.
 
 ## Token reuse
 

@@ -216,10 +216,11 @@ describe('SoapTransport: SOAP fault y gateway', () => {
 
   it('propaga tal cual el abort del consumidor', async () => {
     const controller = new AbortController();
-    controller.abort();
-    const abort = new DOMException('aborted', 'AbortError');
-    const { transport } = setup(abort);
-    await expect(transport.request(request({ signal: controller.signal }))).rejects.toBe(abort);
+    const reason = new Error('cancelado');
+    controller.abort(reason);
+    const { transport } = setup(new DOMException('aborted', 'AbortError'));
+    // Sale el motivo del consumidor, no el error propio del `fetch`.
+    await expect(transport.request(request({ signal: controller.signal }))).rejects.toBe(reason);
   });
 });
 

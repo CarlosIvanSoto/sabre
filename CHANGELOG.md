@@ -9,6 +9,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `timeoutInMs`, in the configuration of `Sabre` and `SabreLegacy` and in the options of every
+  request: the timeout of each HTTP attempt, in milliseconds. The call wins over the client, and
+  `Infinity` disables it. (#323)
 - The `sabre-client/testing` fake answers Bargain Finder Max, Revalidate Itinerary and Get Seats (by
   reservation payload and by `pnrLocator`), so the whole flow runs without the network, from the
   search to the void. The flights and prices are made up and always the same. `fake.calls` records
@@ -18,6 +21,19 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Behavior change**: every HTTP attempt, REST or SOAP, now times out after 80 s, response body
+  included. Before, a request without a `signal` waited forever. A REST read that times out is
+  retried and then throws `SabreGatewayError` with `retryable: true`; with the defaults, one that
+  always hangs takes up to 323.5 s to fail. A read in a SOAP session is not retried after a timeout:
+  it throws `SabreGatewayError` with `retryable: false` at the first one, and the session may not work
+  for the next call, because Sabre may still be running the previous entry. `tickets.fulfill`,
+  `tickets.void`, `booking.cancel` with `VOID` and the update of `reservation.confirmAirSegments` and
+  `removeAirSegments` throw `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and any other
+  write throws `SabreGatewayError` with `retryable: false`; none of them is retried. (#323)
+- The `signal` that a custom `fetch` receives is one of the SDK's, which aborts with the consumer's
+  (same `reason`) or with the timeout. (#323)
+- An abort of the consumer's `signal` now rejects the call right away, with the signal's `reason`,
+  even if a custom `fetch` ignores the `signal`. (#323)
 - In the `sabre-client/testing` fake, `booking.get` returns the flights and seats sent to
   `booking.create`, with `startDate` on the first departure, instead of `XX100`, `XX101`… Bookings
   seeded in `bookings` stay the same. (#326)

@@ -83,8 +83,21 @@ export interface OpenSessionOptions extends RequestOptions {
    * Manda `OTA_PingRQ` cuando la sesión lleva 13 minutos inactiva, antes del vencimiento de los
    * 15. Apagado por defecto: en runtimes serverless o edge un timer no sobrevive entre
    * invocaciones. Ahí conviene `withSession` por recorrido, o un `ping()` antes de reutilizar.
+   *
+   * A call made while that ping is in flight waits for it. If the ping hangs, the wait lasts up to
+   * the client's `timeoutInMs`; the call's own `timeoutInMs` and `signal` do not shorten it. A ping
+   * that times out is not repeated, and it turns `keepAlive` off.
    */
   keepAlive?: boolean;
+  /**
+   * Timeout of each attempt, in milliseconds, response body included; overrides the client's.
+   * `Infinity` disables it. It only applies to opening the session, not to the calls made in it.
+   *
+   * A timeout throws `SabreGatewayError` with `retryable: false`, and it is never retried: Sabre may
+   * have opened the session. Its token never arrived, so it cannot be closed: it stays open until it
+   * expires from inactivity, and meanwhile it counts towards the limit of 50. Do not reopen in a loop.
+   */
+  timeoutInMs?: number;
 }
 
 /** Inactividad a la que `keepAlive` manda el ping: 2 minutos antes de los 15 del vencimiento. */
@@ -286,8 +299,9 @@ export class SabreSession {
 
   /**
    * Un solo timer, que se reprograma según `idleMs`: cada respuesta de Sabre corre el ping. Si el
-   * ping falla (ya con los reintentos del transporte), se avisa con un `warn` y `keepAlive` se
-   * apaga: reintentar sin fin no tiene sentido con una sesión que vence a los 15 minutos.
+   * ping falla (ya con los reintentos del transporte; un timeout no se reintenta), se avisa con un
+   * `warn` y `keepAlive` se apaga: reintentar sin fin no tiene sentido con una sesión que vence a los
+   * 15 minutos.
    */
   #scheduleKeepAlive(delayMs: number): void {
     const timer = setTimeout(() => this.#onKeepAlive(), delayMs);

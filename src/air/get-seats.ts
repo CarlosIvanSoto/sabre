@@ -413,6 +413,7 @@ async function send(transport: RestTransport, path: string, service: string, req
     classify: (raw) => classifyGetSeats(raw, service),
     ...(options.retry === undefined ? {} : { retry: options.retry }),
     ...(options.signal === undefined ? {} : { signal: options.signal }),
+    ...(options.timeoutInMs === undefined ? {} : { timeoutInMs: options.timeoutInMs }),
     ...rawHooks(options, `air.${service}`),
   });
   return {

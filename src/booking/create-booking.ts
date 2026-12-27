@@ -17,6 +17,12 @@ const UNABLE_TO_RETRIEVE_BOOKING = 'UNABLE_TO_RETRIEVE_BOOKING';
 
 export interface CreateBookingOptions {
   signal?: AbortSignal;
+  /**
+   * Timeout of each attempt, in milliseconds, response body included; overrides the client's.
+   * `Infinity` disables it. A timeout throws `SabreGatewayError` with `retryable: false`: the
+   * booking may have been created, so check before creating it again.
+   */
+  timeoutInMs?: number;
   /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
   /** Request crudo del último intento que se mandó, sin `Authorization`. Trae PII: ver `SabreRawRequest`. */
@@ -78,6 +84,7 @@ export async function createBooking(
     body: request,
     classify: classifyCreateBooking,
     ...(options.signal === undefined ? {} : { signal: options.signal }),
+    ...(options.timeoutInMs === undefined ? {} : { timeoutInMs: options.timeoutInMs }),
     ...rawHooks(options, 'booking.create'),
   });
   return toCreateBookingResponse(body);

@@ -22,6 +22,14 @@ export type BargainFinderMaxResponse = GroupedItineraryResponse;
 
 export interface RequestOptions {
   signal?: AbortSignal;
+  /**
+   * Timeout of each attempt, in milliseconds, response body included; overrides the client's.
+   * `Infinity` disables it.
+   *
+   * In a SOAP session, a call that times out is never retried, not even a read: Sabre may still be
+   * working on it, and the next call in that session may fail. Close the session and open another.
+   */
+  timeoutInMs?: number;
   /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
   /** Request crudo del último intento que se mandó, sin `Authorization`. Trae PII: ver `SabreRawRequest`. */
@@ -62,6 +70,7 @@ export async function bargainFinderMax(
     classify: classifyBargainFinderMax,
     ...(options.retry === undefined ? {} : { retry: options.retry }),
     ...(options.signal === undefined ? {} : { signal: options.signal }),
+    ...(options.timeoutInMs === undefined ? {} : { timeoutInMs: options.timeoutInMs }),
     ...rawHooks(options, 'air.bargainFinderMax'),
   });
   return denormalizeGroupedItineraryResponse(body.groupedItineraryResponse, BARGAIN_FINDER_MAX_SERVICE);

@@ -6,6 +6,7 @@ import { EventLogger } from '../logging/logger.js';
 import { type RawRequestCapture, rawRequestHeaders, type SabreRawRequestCallback } from './raw-request.js';
 import type { SabreRawResponse, SabreRawResponseCallback } from './raw-response.js';
 import { type RetryOptions, retryDelay, runWithRetries, shouldRetry, sleep, validateRetryOptions } from './retry.js';
+import { AttemptTimeoutError, validateTimeout, withTimeout } from './timeout.js';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -39,6 +40,8 @@ export interface RestRequest {
   classify?: ResponseClassifier;
   retry?: Partial<RetryOptions>;
   signal?: AbortSignal;
+  /** Timeout de cada intento, con la lectura del cuerpo; pisa el del cliente (ADR-036). */
+  timeoutInMs?: number;
   /** Método público sin `sabre.`, p. ej. `'booking.get'`. Lo reciben `onRawResponse` y `onRawRequest`. */
   operation?: string;
   onRawResponse?: SabreRawResponseCallback;
@@ -110,6 +113,7 @@ export class RestTransport {
 
   async request<T>(request: RestRequest): Promise<T> {
     if (request.retry !== undefined) validateRetryOptions(request.retry, 'retry');
+    if (request.timeoutInMs !== undefined) validateTimeout(request.timeoutInMs);
     const wantsRequest = request.onRawRequest !== undefined && request.auth !== false;
     const capture: RawCapture | undefined = request.onRawResponse === undefined && !wantsRequest ? undefined : { attempts: 0 };
     try {
@@ -218,7 +222,8 @@ export class RestTransport {
     this.#log.emit('debug', 'sabre.request.start', logContext);
     const startedAt = Date.now();
 
-    let response: Response;
+    let response: Response | undefined;
+    let text: string;
     const body = request.body === undefined ? undefined : form ? String(request.body) : JSON.stringify(request.body);
     request.beforeSend?.();
     if (capture !== undefined) {
@@ -228,24 +233,27 @@ export class RestTransport {
       }
     }
     try {
-      response = await this.#config.fetch(url, {
-        method: request.method,
-        headers,
-        ...(body === undefined ? {} : { body }),
-        ...(request.signal === undefined ? {} : { signal: request.signal }),
+      [response, text] = await withTimeout(request.timeoutInMs ?? this.#config.timeoutInMs, request.signal, async (signal) => {
+        response = await this.#config.fetch(url, {
+          method: request.method,
+          headers,
+          ...(body === undefined ? {} : { body }),
+          ...(signal === undefined ? {} : { signal }),
+        });
+        return [response, await response.text()];
       });
     } catch (cause) {
-      if (isAbort(cause, request.signal)) throw cause;
-      const error = new SabreGatewayError(`${request.service}: fallo de red (${describe(cause)})`, {
-        protocol: 'rest',
-        retryable: true,
-        cause,
-      });
+      const timedOut = cause instanceof AttemptTimeoutError;
+      // Un abort del consumidor sale tal cual, y también una conexión cortada al leer el cuerpo.
+      if (!timedOut && (response !== undefined || isAbort(cause, request.signal))) throw cause;
+      const error = timedOut
+        ? // Una escritura pudo haberse hecho: `retryable: false`, para que nadie la repita a ciegas.
+          new SabreGatewayError(`${request.service}: ${cause.message}`, { protocol: 'rest', retryable: request.idempotent, cause })
+        : new SabreGatewayError(`${request.service}: fallo de red (${describe(cause)})`, { protocol: 'rest', retryable: true, cause });
       this.#log.emit('error', 'sabre.request.end', { ...logContext, durationMs: Date.now() - startedAt, error });
       throw error;
     }
 
-    const text = await response.text();
     if (capture !== undefined) capture.last = { status: response.status, headers: response.headers, body: text };
     const parsed = parseBody(text);
     const endContext = { ...logContext, status: response.status, durationMs: Date.now() - startedAt };

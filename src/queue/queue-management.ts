@@ -297,6 +297,8 @@ export class QueueManagement {
    *   `{ action: 'ignore' }`.
    * - Si una operación falla, sale con `QXI` (tolerando que la sesión ya no esté en la cola) y
    *   propaga el error. Con un `SabreSessionError` no intenta salir: la sesión ya no sirve.
+   * - After a timeout it also sends `QXI`, in the same session, where Sabre may still be working on
+   *   the previous entry. The `QXI` can fail or time out too, and that delays the original error.
    *
    * `options` se aplica a cada llamada a Sabre del recorrido.
    */
@@ -372,6 +374,9 @@ export class QueueManagement {
    * lanza `TypeError` sin red, porque Sabre lo exige dentro y fuera de una cola. Nunca se
    * reintenta ante un fallo de red. Errores como `BAD PNR LOCATOR` o `NEED RECEIVED FROM FIELD`
    * salen como `SabreBusinessError` (`service: 'queuePlace'`).
+   *
+   * A timeout is never retried either: it throws `SabreGatewayError` with `retryable: false`, and
+   * Sabre may have placed the PNR. Check the queue before placing it again.
    */
   place(request: QueuePlaceRequest & { locators: readonly string[] }, options?: QueuePlaceOptions): Promise<QueuePlaceResult>;
   place(request: QueuePlaceRequest, options?: QueuePlaceOptions): Promise<QueuePlaceResponse>;

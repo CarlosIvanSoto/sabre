@@ -86,6 +86,12 @@ export interface VoidTicketsOptions {
    * mandarlo, el motivo se propaga tal cual.
    */
   signal?: AbortSignal;
+  /**
+   * Timeout of each attempt, in milliseconds, response body included; overrides the client's.
+   * `Infinity` disables it. Once the request was sent, a timeout does not undo the void: it throws
+   * `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and it is never retried.
+   */
+  timeoutInMs?: number;
   /** Respuesta cruda del último intento HTTP: ver `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
   /** Request crudo que se mandó, sin `Authorization`: ver `SabreRawRequest`. */
@@ -154,6 +160,7 @@ export async function voidTickets(transport: RestTransport, request: VoidTickets
         reply = error;
       },
       ...(options.signal === undefined ? {} : { signal: options.signal }),
+      ...(options.timeoutInMs === undefined ? {} : { timeoutInMs: options.timeoutInMs }),
       ...rawHooks(options, VOID_TICKETS_OPERATION),
     });
   } catch (error) {

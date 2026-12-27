@@ -1,14 +1,20 @@
 // Fake de colas para los tests de los consumidores: un `fetch` que responde como Sabre a la sesión
 // SOAP, a Queue Management, a las ventas del día (ADR-030) y a los cambios de itinerario (ADR-034;
-// ver reservation-update-fake.ts), y en REST a la reserva y la emisión (F3.1, ADR-031; ver
-// booking-fake.ts), sin red. Ver sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md
+// ver reservation-update-fake.ts), y en REST a la búsqueda, la revalidación y los asientos (#326; ver
+// shopping-fake.ts) y a la reserva y la emisión (F3.1, ADR-031; ver booking-fake.ts), sin red. Ver sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md
 // (punto 7 y su decisión). Se publica en `sabre-client/testing`, fuera del bundle principal.
 //
 // Las respuestas imitan lo observado en producción (#95, #96 y #97): la cola vacía como
 // `QUEUE SELECTED WAS EMPTY`, el fin de cola en el `Paragraph`, `place` dentro de una cola que
 // mueve el PNR y devuelve el siguiente, y los errores de host con el código en `ShortText`.
 import { XMLParser } from 'fast-xml-parser';
-import { type BookingFakeCommand, createBookingHandler, type QueueFakeBooking, type QueueFakeTicketing } from './booking-fake.js';
+import {
+  type BookingFakeCommand,
+  createBookingHandler,
+  type QueueFakeBooking,
+  type QueueFakeTicketing,
+  type QueueFakeTicketingControl,
+} from './booking-fake.js';
 import { END_OF_DISPLAY, OFF_QUEUE, QUEUE_EMPTY } from '../queue/queue-access.js';
 import { parseQueueParagraph } from '../queue/queue-paragraph.js';
 import { signatureLocator } from '../queue/queue-place.js';
@@ -195,8 +201,8 @@ export interface QueueFakeCall {
   /** La cola de `access` y `list`. */
   queue?: QueueRef;
   /**
-   * El localizador de `history`, de las llamadas REST de reserva y emisión, de `getReservation`
-   * y de `updateReservation` (el PNR que leyó la sesión).
+   * El localizador de `history`, de las llamadas REST de reserva y emisión, de `getSeats` por
+   * `pnrLocator`, de `getReservation` y de `updateReservation` (el PNR que leyó la sesión).
    */
   locator?: string;
   /** El `ReceivedFrom` de `updateReservation`, tal cual llegó. */
@@ -218,6 +224,11 @@ export interface QueueFake {
    * escrituras, o `undefined` si no está sembrado.
    */
   airSegments(locator: string): QueueFakeAirSegment[] | undefined;
+  /**
+   * Chooses the next outcome of `tickets.fulfill` and of the void on this same fake, for example
+   * `fake.ticketing.next({ fulfill: { downline: 'COMMISSION_REQUIRED' } })`.
+   */
+  readonly ticketing: QueueFakeTicketingControl;
   /** Las llamadas recibidas, en orden. */
   readonly calls: readonly QueueFakeCall[];
   /** Cuántas sesiones siguen abiertas: sirve para comprobar que el consumidor las cierra. */
@@ -1311,7 +1322,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
     signal?.throwIfAborted();
     const raw = typeof init?.body === 'string' ? init.body : input instanceof Request ? await input.text() : String(init?.body ?? '');
     const url = input instanceof Request ? input.url : String(input);
-    const restReply = rest(url, raw);
+    const restReply = rest.handle(url, raw);
     if (restReply === 'transport') throw new TypeError('fetch failed (sabre-client/testing: fallo de red forzado)');
     if (restReply === 'abort') throw new DOMException('The operation was aborted. (sabre-client/testing: abort forzado)', 'AbortError');
     if (restReply !== undefined) return restReply;
@@ -1327,6 +1338,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
     locators: (ref) => (queues.get(queueKey(ref)) ?? []).filter((entry) => entry.message === undefined).map((entry) => entry.locator),
     messages: () => (queues.get(MESSAGE_QUEUE) ?? []).map((entry) => [...(entry.message ?? [])]),
     airSegments: (locator) => reservationUpdate.segments(locator),
+    ticketing: rest.ticketing,
     get calls() {
       return [...calls];
     },

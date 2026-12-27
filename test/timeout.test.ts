@@ -1,0 +1,363 @@
+// Timeout por intento en REST y SOAP (#323, ADR-036). Con temporizadores falsos: ningún test espera
+// de verdad. El `fetch` mockeado respeta el `signal` como el real, salvo donde se dice.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resolveConfig } from '../src/config.js';
+import { type RestRequest, RestTransport } from '../src/http/rest-transport.js';
+import { SoapTransport } from '../src/http/soap-transport.js';
+import { DEFAULT_TIMEOUT_MS, MAX_TIMEOUT_MS } from '../src/http/timeout.js';
+import { Sabre, type SabreConfig, SabreGatewayError, SabreLegacy, SabreUncertainOutcomeError } from '../src/index.js';
+import getFixture from './fixtures/get-reservation.synthetic-guide.json';
+import { config, json } from './helpers.js';
+import { queueRS, sessionOpened, request as soapRequest, soap, success, xml } from './soap-helpers.js';
+
+type Reply = (signal: AbortSignal | undefined) => Response | Promise<Response>;
+
+const onAbort = (signal: AbortSignal | undefined, act: (reason: unknown) => void) => {
+  if (signal?.aborted) act(signal.reason);
+  else signal?.addEventListener('abort', () => act(signal.reason), { once: true });
+};
+/** Nunca responde: solo termina si se aborta. */
+const hang: Reply = (signal) => new Promise((_, reject) => onAbort(signal, reject));
+/** Ni siquiera hace caso del `signal`. */
+const deaf: Reply = () => new Promise(() => {});
+/** Manda los encabezados y medio cuerpo, y se queda colgado. */
+const hangBody: Reply = (signal) =>
+  new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"a":'));
+        onAbort(signal, (reason) => controller.error(reason));
+      },
+    }),
+  );
+
+/** `sent` cuenta los requests del servicio; el token se contesta aparte, salvo que haya `onToken`. */
+function network(replies: Reply[], onToken?: Reply) {
+  const state = { sent: 0 };
+  const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+    const signal = init?.signal ?? undefined;
+    signal?.throwIfAborted();
+    if (String(input).includes('/auth/token')) return onToken?.(signal) ?? json(200, { access_token: 'T1', expires_in: 604800, token_type: 'bearer' });
+    state.sent++;
+    const reply = replies.shift();
+    if (reply === undefined) throw new Error('sin respuesta');
+    return reply(signal);
+  });
+  return { fetch, state };
+}
+
+/** El resultado de `promise` y si ya terminó, sin dejar un rechazo sin manejar. */
+function track(promise: Promise<unknown>) {
+  const state: { settled: boolean; error?: unknown; value?: unknown } = { settled: false };
+  promise.then(
+    (value) => Object.assign(state, { settled: true, value }),
+    (error: unknown) => Object.assign(state, { settled: true, error }),
+  );
+  return state;
+}
+
+/** Cuántos listeners de `abort` siguen puestos en `signal`. */
+function countListeners(signal: AbortSignal) {
+  const listeners = new Set<unknown>();
+  const { addEventListener, removeEventListener } = signal;
+  signal.addEventListener = (type: string, listener: never, options?: never) => {
+    listeners.add(listener);
+    addEventListener.call(signal, type, listener, options);
+  };
+  signal.removeEventListener = (type: string, listener: never) => {
+    listeners.delete(listener);
+    removeEventListener.call(signal, type, listener);
+  };
+  return () => listeners.size;
+}
+
+const advance = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const restRequest: RestRequest = { method: 'GET', path: '/v1/x', service: 'svc', idempotent: true, auth: false };
+const soapOk = () => xml(200, soap(queueRS(success)));
+
+/** El mismo contrato en los dos transportes; sin reintentos, salvo que el test los pida. */
+const transports = [
+  {
+    protocol: 'rest' as const,
+    ok: () => json(200, { ok: true }),
+    send: (overrides: Partial<SabreConfig>, options: { timeoutInMs?: number; signal?: AbortSignal; idempotent?: boolean } = {}) =>
+      new RestTransport(resolveConfig(config({ retry: { maxRetries: 0 }, ...overrides })), { random: () => 0 }).request({ ...restRequest, ...options }),
+  },
+  {
+    protocol: 'soap' as const,
+    ok: soapOk,
+    send: (overrides: Partial<SabreConfig>, options: { timeoutInMs?: number; signal?: AbortSignal; idempotent?: boolean } = {}) =>
+      new SoapTransport(resolveConfig(config({ retry: { maxRetries: 0 }, ...overrides })), { random: () => 0 }).request(
+        soapRequest({ idempotent: true, ...options }),
+      ),
+  },
+];
+
+describe.each(transports)('timeout por intento: $protocol', ({ protocol, ok, send }) => {
+  it('vence a los 80 s por defecto, y no antes', async () => {
+    const { fetch } = network([hang]);
+    const result = track(send({ fetch }));
+    await advance(DEFAULT_TIMEOUT_MS - 1);
+    expect(result.settled).toBe(false);
+    await advance(1);
+    expect(DEFAULT_TIMEOUT_MS).toBe(80_000);
+    expect(result.error).toBeInstanceOf(SabreGatewayError);
+    expect(result.error).toMatchObject({ protocol, retryable: true, status: undefined, cause: { name: 'TimeoutError' } });
+    expect((result.error as Error).message).toContain('timed out after 80000 ms');
+  });
+
+  it('usa el del cliente, y el de la llamada lo pisa', async () => {
+    const byClient = track(send({ fetch: network([hang]).fetch, timeoutInMs: 1_000 }));
+    const byCall = track(send({ fetch: network([hang]).fetch, timeoutInMs: 1_000 }, { timeoutInMs: 3_000 }));
+    await advance(1_000);
+    expect(byClient.error).toBeInstanceOf(SabreGatewayError);
+    expect(byCall.settled).toBe(false);
+    await advance(2_000);
+    expect(byCall.error).toBeInstanceOf(SabreGatewayError);
+  });
+
+  it('Infinity lo desactiva, por cliente y por llamada', async () => {
+    const byClient = track(send({ fetch: network([hang]).fetch, timeoutInMs: Number.POSITIVE_INFINITY }));
+    const byCall = track(send({ fetch: network([hang]).fetch }, { timeoutInMs: Number.POSITIVE_INFINITY }));
+    expect(vi.getTimerCount()).toBe(0);
+    await advance(24 * 3_600_000);
+    expect([byClient.settled, byCall.settled]).toEqual([false, false]);
+  });
+
+  it.each([0, -1, Number.NaN, MAX_TIMEOUT_MS + 1, '5', null])('rechaza %s en la llamada con TypeError, sin llamar a la red', async (timeoutInMs) => {
+    const { fetch } = network([]);
+    await expect(send({ fetch }, { timeoutInMs: timeoutInMs as number })).rejects.toThrow(TypeError);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('cubre la lectura del cuerpo', async () => {
+    const result = track(send({ fetch: network([hangBody]).fetch, timeoutInMs: 1_000 }));
+    await advance(1_000);
+    expect(result.error).toMatchObject({ name: 'SabreGatewayError', cause: { name: 'TimeoutError' } });
+  });
+
+  it('vence aunque el fetch ignore el signal', async () => {
+    const result = track(send({ fetch: network([deaf]).fetch, timeoutInMs: 1_000 }));
+    await advance(1_000);
+    expect(result.error).toMatchObject({ name: 'SabreGatewayError', cause: { name: 'TimeoutError' } });
+  });
+
+  it.each([
+    ['fetch', hang],
+    ['el cuerpo', hangBody],
+  ])('el abort del consumidor durante %s sale con su motivo, no como timeout ni con reintento', async (_where, reply) => {
+    const { fetch, state } = network([reply, ok]);
+    const controller = new AbortController();
+    const reason = new Error('cancelado');
+    const result = track(send({ fetch, retry: { maxRetries: 3 } }, { signal: controller.signal }));
+    await advance(500);
+    controller.abort(reason);
+    await advance(0);
+    expect(result.error).toBe(reason);
+    expect(state.sent).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('con un signal del consumidor sin abortar, el timeout sigue saliendo como timeout', async () => {
+    const { signal } = new AbortController();
+    const result = track(send({ fetch: network([hang]).fetch, timeoutInMs: 1_000 }, { signal }));
+    await advance(1_000);
+    expect(signal.aborted).toBe(false);
+    expect(result.error).toMatchObject({ name: 'SabreGatewayError', cause: { name: 'TimeoutError' } });
+  });
+
+  it.each([
+    ['responde', ok],
+    ['falla la red', () => Promise.reject(new TypeError('fetch failed'))],
+    ['vence', hang],
+  ] as Array<[string, Reply]>)('no deja temporizador ni listener cuando %s', async (_when, reply) => {
+    const { signal } = new AbortController();
+    const listeners = countListeners(signal);
+    const result = track(send({ fetch: network([reply]).fetch, timeoutInMs: 1_000 }, { signal }));
+    await advance(0);
+    if (reply === hang) {
+      expect(vi.getTimerCount()).toBe(1);
+      expect(listeners()).toBe(1);
+      await advance(1_000);
+    }
+    expect(result.settled).toBe(true);
+    expect(result.error === undefined).toBe(reply === ok);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(listeners()).toBe(0);
+  });
+
+  it('una lectura que vence se reintenta, con un plazo nuevo en cada intento', async () => {
+    const { fetch, state } = network([hang, ok]);
+    const result = track(send({ fetch, timeoutInMs: 1_000, retry: { maxRetries: 1 } }));
+    // Vence a los 1000 ms, espera 500 y responde.
+    await advance(1_500);
+    expect(state.sent).toBe(2);
+    expect(result).toMatchObject({ settled: true, value: expect.anything() });
+    expect(result.error).toBeUndefined();
+  });
+
+  it('una lectura colgada agota 4 intentos de 80 s con los valores por defecto', async () => {
+    const { fetch, state } = network([hang, hang, hang, hang]);
+    const result = track(send({ fetch, retry: {} }));
+    // `random: () => 0`: cada espera es el piso de 500 ms.
+    await advance(4 * 80_000 + 3 * 500 - 1);
+    expect(result.settled).toBe(false);
+    await advance(1);
+    expect(state.sent).toBe(4);
+    expect(result.error).toBeInstanceOf(SabreGatewayError);
+  });
+
+  it('una escritura que vence no se reintenta y sale con retryable: false', async () => {
+    const { fetch, state } = network([hang, ok]);
+    const result = track(send({ fetch, timeoutInMs: 1_000, retry: { maxRetries: 3 } }, { idempotent: false }));
+    await advance(60_000);
+    expect(state.sent).toBe(1);
+    expect(result.error).toMatchObject({ name: 'SabreGatewayError', retryable: false, cause: { name: 'TimeoutError' } });
+  });
+});
+
+describe('timeoutInMs del cliente', () => {
+  it.each([0, -1, Number.NaN, MAX_TIMEOUT_MS + 1, '5', null])('rechaza %s con TypeError', (timeoutInMs) => {
+    expect(() => new Sabre(config({ timeoutInMs: timeoutInMs as number }))).toThrow(/timeoutInMs must be/);
+  });
+
+  it('acepta el máximo e Infinity', () => {
+    expect(resolveConfig(config({ timeoutInMs: MAX_TIMEOUT_MS })).timeoutInMs).toBe(MAX_TIMEOUT_MS);
+    expect(resolveConfig(config({ timeoutInMs: Number.POSITIVE_INFINITY })).timeoutInMs).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe('timeout de una emisión, un void y un cancel', () => {
+  const options = { timeoutInMs: 1_000 };
+  // Con los reintentos por defecto: no deben aplicarse a ninguna de estas.
+  const client = (fetch: typeof globalThis.fetch) => new Sabre(config({ fetch }));
+  const uncertain: Array<[string, (sabre: Sabre, options: { timeoutInMs?: number; signal?: AbortSignal }) => Promise<unknown>]> = [
+    ['tickets.fulfill', (sabre, options) => sabre.tickets.fulfill({ confirmationId: 'ABCDEF', fulfillments: [{}] }, options)],
+    ['tickets.void por localizador', (sabre, options) => sabre.tickets.void({ confirmationId: 'ABCDEF' }, options)],
+    ['tickets.void por boleto', (sabre, options) => sabre.tickets.void({ tickets: ['0011234567890'] }, options)],
+    [
+      'booking.cancel con VOID',
+      (sabre, options) => sabre.booking.cancel({ confirmationId: 'ABCDEF', cancelAll: true, flightTicketOperation: 'VOID' }, options),
+    ],
+  ];
+
+  describe.each([
+    ['fetch colgado', hang],
+    ['cuerpo colgado', hangBody],
+  ])('%s', (_name, reply) => {
+    it.each(uncertain)('%s: SabreUncertainOutcomeError TRANSPORT, con un solo request', async (_operation, call) => {
+      const { fetch, state } = network([reply]);
+      const result = track(call(client(fetch), options));
+      await advance(60_000);
+      expect(result.error).toBeInstanceOf(SabreUncertainOutcomeError);
+      expect(result.error).toMatchObject({ reason: 'TRANSPORT', retryable: false, cause: { cause: { name: 'TimeoutError' } } });
+      expect(state.sent).toBe(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
+
+  it.each(uncertain)('%s: el abort del consumidor sale ABORTED, no TRANSPORT', async (_operation, call) => {
+    const controller = new AbortController();
+    const { fetch, state } = network([hang]);
+    const result = track(call(client(fetch), { signal: controller.signal }));
+    await advance(500);
+    controller.abort();
+    await advance(0);
+    expect(result.error).toMatchObject({ name: 'SabreUncertainOutcomeError', reason: 'ABORTED' });
+    expect(state.sent).toBe(1);
+  });
+
+  it('si vence el token, la emisión nunca salió: no es incierto', async () => {
+    const { fetch, state } = network([], hang);
+    const result = track(
+      new Sabre(config({ fetch, timeoutInMs: 1_000, retry: { maxRetries: 0 } })).tickets.fulfill({ confirmationId: 'ABCDEF', fulfillments: [{}] }),
+    );
+    await advance(1_000);
+    expect(result.error).toBeInstanceOf(SabreGatewayError);
+    expect(state.sent).toBe(0);
+  });
+
+  it('booking.cancel sin VOID: SabreGatewayError sin reintento', async () => {
+    const { fetch, state } = network([hang]);
+    const result = track(client(fetch).booking.cancel({ confirmationId: 'ABCDEF', cancelAll: true }, options));
+    await advance(60_000);
+    expect(result.error).toMatchObject({ name: 'SabreGatewayError', retryable: false });
+    expect(state.sent).toBe(1);
+  });
+});
+
+describe('timeout dentro de una sesión SOAP', () => {
+  const reservation = (label: string) => () => {
+    const found = getFixture.responses.find((response) => response.label === label);
+    if (found === undefined) throw new Error(`la fixture no tiene ${label}`);
+    return xml(200, found.body);
+  };
+  // Con los reintentos por defecto: el Update no los usa.
+  const open = async (...replies: Reply[]) => {
+    const { fetch, state } = network([sessionOpened, ...replies]);
+    const session = await new SabreLegacy({
+      environment: 'production',
+      credentials: { username: 'V1:7971:H8GI:AA', password: 'epr-pass' },
+      authVersion: 'v2',
+      fetch,
+    }).openSession();
+    return { session, state };
+  };
+  const update = { locator: 'AAAAAA', receivedFrom: 'SCHEDULE CHANGE', expectedSegmentIds: ['8', '9'] };
+
+  it('session.command() vence a los 80 s, y timeoutInMs de la llamada lo sube', async () => {
+    const first = await open(hang);
+    const byDefault = track(first.session.command('*A'));
+    const second = await open(hang);
+    const raised = track(second.session.command('*A', { timeoutInMs: 120_000 }));
+    await advance(80_000);
+    expect(byDefault.error).toMatchObject({ name: 'SabreGatewayError', retryable: false, cause: { name: 'TimeoutError' } });
+    expect(raised.settled).toBe(false);
+    await advance(40_000);
+    expect(raised.error).toBeInstanceOf(SabreGatewayError);
+    expect([first.state.sent, second.state.sent]).toEqual([2, 2]);
+  });
+
+  it.each([
+    ['fetch colgado', hang],
+    ['cuerpo colgado', hangBody],
+  ])('confirmAirSegments, %s en el Update: incierto TRANSPORT, con un solo Update', async (_name, reply) => {
+    const { session, state } = await open(reservation('official-tk'), reply);
+    const result = track(session.reservation.confirmAirSegments(update, { timeoutInMs: 1_000 }));
+    await advance(60_000);
+    expect(result.error).toBeInstanceOf(SabreUncertainOutcomeError);
+    expect(result.error).toMatchObject({ reason: 'TRANSPORT', cause: { cause: { name: 'TimeoutError' } } });
+    // SessionCreate, GetReservation y un Update: sin reintento ni IgnoreTransaction.
+    expect(state.sent).toBe(3);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('confirmAirSegments: el abort del consumidor durante el Update sale ABORTED', async () => {
+    const { session, state } = await open(reservation('official-tk'), hang);
+    const controller = new AbortController();
+    const result = track(session.reservation.confirmAirSegments(update, { signal: controller.signal }));
+    await advance(500);
+    controller.abort();
+    await advance(0);
+    expect(result.error).toMatchObject({ name: 'SabreUncertainOutcomeError', reason: 'ABORTED' });
+    expect(state.sent).toBe(3);
+  });
+
+  it('removeAirSegments: el timeout del Update también es incierto', async () => {
+    const { session, state } = await open(reservation('tk-un'), hang);
+    const result = track(
+      session.reservation.removeAirSegments({ locator: 'AAAAAA', receivedFrom: 'SCHEDULE CHANGE', segmentIds: ['8'] }, { timeoutInMs: 1_000 }),
+    );
+    await advance(60_000);
+    expect(result.error).toMatchObject({ name: 'SabreUncertainOutcomeError', reason: 'TRANSPORT' });
+    expect(state.sent).toBe(3);
+  });
+});

@@ -297,6 +297,8 @@ export class QueueManagement {
    *   `{ action: 'ignore' }`.
    * - Si una operación falla, sale con `QXI` (tolerando que la sesión ya no esté en la cola) y
    *   propaga el error. Con un `SabreSessionError` no intenta salir: la sesión ya no sirve.
+   * - After a timeout it also sends `QXI`, in the same session, where Sabre may still be working on
+   *   the previous entry. The `QXI` can fail or time out too, and that delays the original error.
    *
    * `options` se aplica a cada llamada a Sabre del recorrido.
    */

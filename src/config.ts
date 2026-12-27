@@ -49,7 +49,8 @@ interface SabreBaseConfig {
    * in REST and SOAP. Every retry gets its own timeout, and every request can override it.
    * `Infinity` disables it.
    *
-   * A read that times out throws `SabreGatewayError` with `retryable: true`, after its retries. An
+   * A REST read that times out throws `SabreGatewayError` with `retryable: true`, after its retries.
+   * A read in a SOAP session is not retried after a timeout, and throws it with `retryable: false`. An
    * issuance, a void or a PNR update that times out once sent throws `SabreUncertainOutcomeError`.
    */
   timeoutInMs?: number;

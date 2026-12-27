@@ -25,6 +25,9 @@ export interface RequestOptions {
   /**
    * Timeout of each attempt, in milliseconds, response body included; overrides the client's.
    * `Infinity` disables it.
+   *
+   * In a SOAP session, a call that times out is never retried, not even a read: Sabre may still be
+   * working on it, and the next call in that session may fail. Close the session and open another.
    */
   timeoutInMs?: number;
   /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */

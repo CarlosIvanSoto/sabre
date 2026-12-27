@@ -83,6 +83,10 @@ export interface OpenSessionOptions extends RequestOptions {
    * Manda `OTA_PingRQ` cuando la sesión lleva 13 minutos inactiva, antes del vencimiento de los
    * 15. Apagado por defecto: en runtimes serverless o edge un timer no sobrevive entre
    * invocaciones. Ahí conviene `withSession` por recorrido, o un `ping()` antes de reutilizar.
+   *
+   * A call made while that ping is in flight waits for it. If the ping hangs, the wait lasts up to
+   * the client's `timeoutInMs`; the call's own `timeoutInMs` and `signal` do not shorten it. A ping
+   * that times out is not repeated, and it turns `keepAlive` off.
    */
   keepAlive?: boolean;
   /**
@@ -295,8 +299,9 @@ export class SabreSession {
 
   /**
    * Un solo timer, que se reprograma según `idleMs`: cada respuesta de Sabre corre el ping. Si el
-   * ping falla (ya con los reintentos del transporte), se avisa con un `warn` y `keepAlive` se
-   * apaga: reintentar sin fin no tiene sentido con una sesión que vence a los 15 minutos.
+   * ping falla (ya con los reintentos del transporte; un timeout no se reintenta), se avisa con un
+   * `warn` y `keepAlive` se apaga: reintentar sin fin no tiene sentido con una sesión que vence a los
+   * 15 minutos.
    */
   #scheduleKeepAlive(delayMs: number): void {
     const timer = setTimeout(() => this.#onKeepAlive(), delayMs);

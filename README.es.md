@@ -71,8 +71,9 @@ El paquete sigue en `0.x`: una versión minor puede traer cambios incompatibles,
   `signal` esperaba para siempre. Si algo tuyo tarda más (un comando de host lento, por ejemplo),
   sube `timeoutInMs` en esa llamada o en el cliente; `timeoutInMs: Infinity` recupera el
   comportamiento anterior. Ver [Timeouts](#timeouts).
-- **Un timeout no siempre es el mismo error.** Una lectura se reintenta y después lanza
-  `SabreGatewayError`; una emisión, un void o un cambio del PNR lanza `SabreUncertainOutcomeError`, y
+- **Un timeout no siempre es el mismo error.** Una lectura REST se reintenta y después lanza
+  `SabreGatewayError`; una lectura en una sesión SOAP lo lanza al primer timeout, y la sesión puede no
+  servir para la llamada siguiente; una emisión, un void o un cambio del PNR lanza `SabreUncertainOutcomeError`, y
   hay que verificar antes de reintentar.
 - El `signal` que recibe un `fetch` propio ya no es el que pasaste: es uno del SDK, que se aborta con
   el tuyo (con el mismo `reason`) o con el timeout.
@@ -1537,7 +1538,8 @@ pudo haberse movido: el estado de la cola pasa a `'unknown'`. El Update de
 `reservation.confirmAirSegments` y `removeAirSegments` no se reintenta nunca, tampoco ante `PREVIOUS ENTRY ACTIVE`: hace
 el commit en la misma llamada.
 
-Una lectura que [vence](#timeouts) se reintenta igual que una que falló por la red.
+Una lectura REST que [vence](#timeouts) se reintenta igual que una que falló por la red. En una sesión
+SOAP no se reintenta nada después de un timeout.
 
 ## Timeouts
 
@@ -1554,13 +1556,14 @@ desactivarlo. Cualquier otro valor, también `0`, lanza `TypeError`.
 
 | Qué venció | Error | Se reintenta |
 | - | - | - |
-| Una lectura | `SabreGatewayError` con `retryable: true` | Sí, según la [política de reintentos](#reintentos) |
+| Una lectura REST | `SabreGatewayError` con `retryable: true` | Sí, según la [política de reintentos](#reintentos) |
+| Una lectura en una sesión SOAP (`ping`, `queue.count`, `reservation.history`, `session.command` con `idempotent`…) | `SabreGatewayError` con `retryable: false`: no la repitas en la misma sesión | Nunca |
 | `tickets.fulfill`, `tickets.void`, `booking.cancel` con `VOID`, o el Update de `reservation.confirmAirSegments` y `removeAirSegments` | `SabreUncertainOutcomeError` con `reason: 'TRANSPORT'` | Nunca |
 | Cualquier otra escritura (`booking.create`, `booking.cancel`, `openSession`, el cursor de la cola, `queue.place`, `session.command` sin `idempotent`) | `SabreGatewayError` con `retryable: false`: Sabre pudo haberla hecho, así que revisa primero | Nunca |
 
 En el `SabreGatewayError` de un timeout, `cause.name` es `'TimeoutError'` y no hay `status`.
 
-- **El timeout es por intento, no por operación.** Con los valores por defecto, una lectura que se
+- **El timeout es por intento, no por operación.** Con los valores por defecto, una lectura REST que se
   cuelga siempre tarda en fallar 4 intentos × 80 s, más hasta 3,5 s de esperas: **323,5 s**. Para
   limitar la operación entera, pasa un `signal` (`AbortSignal.timeout(ms)`) o baja
   `retry.maxRetries`.
@@ -1577,10 +1580,18 @@ En el `SabreGatewayError` de un timeout, `cause.name` es `'TimeoutError'` y no h
   colocarlo.
 - **`withSession` puede entregar el error después del timeout de la llamada.** Antes cierra la sesión,
   y ese cierre usa el `timeoutInMs` del cliente: si Sabre está colgado, un
-  `session.command` con `timeoutInMs: 5_000` tarda 85 s en fallar, con los valores por defecto. Para evitarlo, baja
-  el `timeoutInMs` del cliente, o usa `openSession` y `session.close({ timeoutInMs })`.
-- **En una sesión SOAP, un timeout no detiene el trabajo en Sabre.** El reintento de una lectura va en
-  la misma sesión, donde la entrada anterior puede seguir en curso. El SDK no manda `eb:Timeout`.
+  `session.command` con `timeoutInMs: 5_000` tarda 85 s en fallar, con los valores por defecto. Para
+  evitarlo, baja el `timeoutInMs` del cliente, o usa `openSession` y `session.close({ timeoutInMs })`.
+- **En una sesión SOAP, un timeout no detiene el trabajo en Sabre**, y la sesión puede no servir para
+  la llamada siguiente: la entrada anterior puede seguir en curso. Por eso el SDK no reintenta ahí, ni
+  siquiera una lectura. Para volver a intentar, cierra la sesión y abre otra. El SDK no marca la sesión
+  como inutilizable ni manda `eb:Timeout`.
+- **`queue.process` sale de la cola también después de un timeout.** Manda `QXI` en la misma sesión, que
+  también puede fallar o vencer: con los valores por defecto, el error original puede tardar 80 s más.
+- **Con `keepAlive`, una llamada puede esperar al ping.** Una llamada hecha con el ping en vuelo lo
+  espera: hasta 80 s si el ping se cuelga (el `timeoutInMs` del cliente), y ni el `timeoutInMs` ni el
+  `signal` de la llamada acortan esa espera. El ping no se repite después de un timeout: registra
+  `sabre.session.keepAliveFailed` y `keepAlive` se apaga.
 
 ## Reutilizar el token
 

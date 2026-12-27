@@ -29,7 +29,8 @@ One task is one issue, one branch, one pull request and one commit on `main`.
    breaking changes.
 4. Run the [checks](#scripts) locally.
 5. Open the pull request against `main` and fill in the template, starting with `Closes #<issue>`.
-   The pull request title becomes the commit on `main` (squash merge).
+   Pull requests are squash merged, and the title of the commit on `main` comes from the pull request
+   title or, if the branch has a single commit, from that commit. Keep both the same.
 6. CI must pass. The maintainer reviews and merges.
 
 The issue and pull request templates are written in Spanish. Their sections about the wiki refer to
@@ -105,7 +106,8 @@ Recording needs your own Sabre credentials and is never required to run the test
 
 **Read the header of a script (`scripts/record-*.mjs`, `scripts/validate-*.mjs`) before running it.**
 It says whether it runs against the sandbox (cert) or production, and what it changes: some create
-real bookings, issue real tickets in cert or write to queues.
+real bookings, issue real tickets in cert, write to queues or modify real reservations in
+production.
 
 ### Anonymizing
 
@@ -117,9 +119,14 @@ The repository is public, so a fixture must be anonymized before it is committed
 - For data recorded in production, record locators and ticket numbers are replaced too, and dates,
   times and airlines are made fictional.
 
-The recording scripts anonymize before writing. For SOAP responses and PNR host lines, use
-`createAnonymizer` from `sabre-client/anonymize` and check the result with `leaks()`. Automatic
-anonymization does not replace reading the diff: check every fixture yourself.
+The recording scripts anonymize before writing, but not all of them cover everything above. Only
+`record-daily-sales.mjs`, `validate-daily-sales.mjs`, `validate-queue-process.mjs` and
+`validate-update-reservation.mjs` make dates, times and airlines fictional. For data recorded in
+production with any other script, or by hand, **do that yourself before committing**.
+
+For SOAP responses and PNR host lines, use `createAnonymizer` from `sabre-client/anonymize` and check
+the result with `leaks()`. Automatic anonymization does not replace reading the diff: check every
+fixture yourself.
 
 **Keep the original, unanonymized responses outside the repository.** Never commit them, not even on
 a branch you plan to squash.

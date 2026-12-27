@@ -9,6 +9,7 @@ import { REDACTED, redactSoapEnvelope } from '../logging/redact.js';
 import { type RawRequestCapture, rawRequestHeaders, type SabreRawRequestCallback } from './raw-request.js';
 import type { SabreRawResponseCallback } from './raw-response.js';
 import { type RetryOptions, retryDelay, runWithRetries, sleep, validateRetryOptions } from './retry.js';
+import { AttemptTimeoutError, validateTimeout, withTimeout } from './timeout.js';
 import { utcTimestamp } from './utc-timestamp.js';
 
 /**
@@ -97,6 +98,8 @@ export interface SoapRequest {
   /** `true` para devolver el `BinarySecurityToken` de la respuesta (solo `SessionCreateRQ`). */
   readSecurityToken?: boolean;
   signal?: AbortSignal;
+  /** Timeout de cada intento, con la lectura del cuerpo; pisa el del cliente (ADR-036). */
+  timeoutInMs?: number;
   /** Método público sin `legacy.`, p. ej. `'queue.access'`. Lo reciben `onRawResponse` y `onRawRequest`. */
   operation?: string;
   onRawResponse?: SabreRawResponseCallback;
@@ -190,6 +193,7 @@ export class SoapTransport {
 
   async request(request: SoapRequest): Promise<SoapResponse> {
     if (request.retry !== undefined) validateRetryOptions(request.retry, 'retry');
+    if (request.timeoutInMs !== undefined) validateTimeout(request.timeoutInMs);
     const capture: RawCapture = { attempts: 0 };
     try {
       return await this.#attempts(request, capture);
@@ -249,7 +253,8 @@ export class SoapTransport {
     this.#log.emit('debug', 'sabre.request.start', logContext);
     const startedAt = Date.now();
 
-    let response: Response;
+    let response: Response | undefined;
+    let original: string;
     capture.attempts++;
     if (wantsRawRequest(request)) {
       // eb:MessageId y eb:Timestamp se generan en cada intento: se guarda el último sobre.
@@ -261,24 +266,27 @@ export class SoapTransport {
       };
     }
     try {
-      response = await this.#config.fetch(this.#config.soapBaseUrl, {
-        method: 'POST',
-        headers: SOAP_HEADERS,
-        body: envelope,
-        ...(request.signal === undefined ? {} : { signal: request.signal }),
+      [response, original] = await withTimeout(request.timeoutInMs ?? this.#config.timeoutInMs, request.signal, async (signal) => {
+        response = await this.#config.fetch(this.#config.soapBaseUrl, {
+          method: 'POST',
+          headers: SOAP_HEADERS,
+          body: envelope,
+          ...(signal === undefined ? {} : { signal }),
+        });
+        return [response, await response.text()];
       });
     } catch (cause) {
-      if (isAbort(cause, request.signal)) throw cause;
-      const error = new SabreGatewayError(`${request.service}: fallo de red (${describe(cause)})`, {
-        protocol: 'soap',
-        retryable: false,
-        cause,
-      });
+      const timedOut = cause instanceof AttemptTimeoutError;
+      // Un abort del consumidor sale tal cual, y también una conexión cortada al leer el cuerpo.
+      if (!timedOut && (response !== undefined || isAbort(cause, request.signal))) throw cause;
+      const error = timedOut
+        ? // Una escritura pudo haberse hecho: `retryable: false`, para que nadie la repita a ciegas.
+          new SabreGatewayError(`${request.service}: ${cause.message}`, { protocol: 'soap', retryable: request.idempotent, cause })
+        : new SabreGatewayError(`${request.service}: fallo de red (${describe(cause)})`, { protocol: 'soap', retryable: false, cause });
       this.#log.emit('error', 'sabre.request.end', { ...logContext, durationMs: Date.now() - startedAt, error });
       throw error;
     }
 
-    const original = await response.text();
     // Todo lo que sale del transporte (raw, errores, logs) se arma desde el texto redactado.
     const text = redactSoapEnvelope(scrubToken(original, request.security));
     capture.last = { status: response.status, headers: response.headers, body: text };

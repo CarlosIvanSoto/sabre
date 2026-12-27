@@ -36,6 +36,12 @@ export interface AirSegmentUpdateOptions extends Omit<RequestOptions, 'retry'> {
    * `SabreUncertainOutcomeError` con `reason: 'ABORTED'`. Antes, el `AbortError` se propaga tal cual.
    */
   signal?: AbortSignal;
+  /**
+   * Timeout of each call to Sabre (the read, the update and the ignore), in milliseconds;
+   * overrides the client's. `Infinity` disables it. Once the update was sent, a timeout throws
+   * `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and it is never retried.
+   */
+  timeoutInMs?: number;
   /** La escritura nunca se reintenta. Solo `{ maxRetries: 0 }`, o nada; también aplica a la lectura previa. */
   retry?: { maxRetries?: number };
 }
@@ -73,7 +79,7 @@ export class AirSegmentUpdate {
   readonly #operation: string;
   readonly #locator: string;
   readonly #options: AirSegmentUpdateOptions;
-  readonly #common: Pick<SessionRequest, 'operation' | 'signal' | 'onRawResponse'>;
+  readonly #common: Pick<SessionRequest, 'operation' | 'signal' | 'timeoutInMs' | 'onRawResponse'>;
   readonly #withRawRequest: Pick<SessionRequest, 'onRawRequest'>;
 
   constructor(context: AirSegmentUpdateContext, operation: string, locator: string, options: AirSegmentUpdateOptions) {
@@ -81,10 +87,11 @@ export class AirSegmentUpdate {
     this.#operation = operation;
     this.#locator = locator;
     this.#options = options;
-    const { signal, onRawResponse, onRawRequest } = options;
+    const { signal, timeoutInMs, onRawResponse, onRawRequest } = options;
     this.#common = {
       operation,
       ...(signal === undefined ? {} : { signal }),
+      ...(timeoutInMs === undefined ? {} : { timeoutInMs }),
       ...(onRawResponse === undefined ? {} : { onRawResponse }),
     };
     this.#withRawRequest = onRawRequest === undefined ? {} : { onRawRequest };

@@ -80,11 +80,20 @@ describe('sabre.air.bargainFinderMax', () => {
     expect(JSON.stringify(result)).not.toContain('"ref"');
   });
 
-  it('pasa el signal del consumidor a fetch', async () => {
-    const fetch = router([json(200, bfmExample)]);
+  it('el abort del consumidor llega al signal que recibe fetch, con su mismo motivo', async () => {
     const controller = new AbortController();
-    await new Sabre(config({ fetch })).air.bargainFinderMax(request, { signal: controller.signal });
-    expect(serviceCalls(fetch)[0]![1]?.signal).toBe(controller.signal);
+    const reason = new Error('cancelado');
+    let received: AbortSignal | null | undefined;
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      if (String(input).includes('/auth/token')) return token();
+      received = init?.signal;
+      controller.abort(reason);
+      throw received?.reason;
+    });
+    const error = await catchError(new Sabre(config({ fetch })).air.bargainFinderMax(request, { signal: controller.signal }));
+    expect(error).toBe(reason);
+    expect(received?.aborted).toBe(true);
+    expect(received?.reason).toBe(reason);
   });
 
   it('rechaza un request sin OTA_AirLowFareSearchRQ antes de llamar a la red', async () => {

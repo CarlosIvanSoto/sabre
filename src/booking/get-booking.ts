@@ -82,6 +82,11 @@ export interface GetBookingRequest {
 
 export interface GetBookingOptions {
   signal?: AbortSignal;
+  /**
+   * Timeout of each attempt, in milliseconds, response body included; overrides the client's.
+   * `Infinity` disables it.
+   */
+  timeoutInMs?: number;
   /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
   /** Request crudo del último intento que se mandó, sin `Authorization`. Trae PII: ver `SabreRawRequest`. */
@@ -143,6 +148,7 @@ export async function getBooking(transport: RestTransport, request: GetBookingRe
     body: request,
     classify: classifyGetBooking,
     ...(options.signal === undefined ? {} : { signal: options.signal }),
+    ...(options.timeoutInMs === undefined ? {} : { timeoutInMs: options.timeoutInMs }),
     ...rawHooks(options, 'booking.get'),
   });
   return toGetBookingResponse(body);

@@ -2,6 +2,7 @@
 // Ver sabre-wiki/wiki/sdk/configuracion-logging-y-build.md.
 import type { SabreTokenStore } from './auth/token-store.js';
 import { DEFAULT_RETRY, type RetryOptions, validateRetryOptions } from './http/retry.js';
+import { DEFAULT_TIMEOUT_MS, validateTimeout } from './http/timeout.js';
 import type { SabreLogger } from './logging/index.js';
 
 export type SabreEnvironment = 'sandbox' | 'production';
@@ -43,6 +44,15 @@ interface SabreBaseConfig {
   logger?: SabreLogger;
   /** Reintentos por defecto del cliente; cada request puede pisarlos. */
   retry?: Partial<RetryOptions>;
+  /**
+   * Timeout of each HTTP attempt, in milliseconds, response body included. Default: 80000 (80 s),
+   * in REST and SOAP. Every retry gets its own timeout, and every request can override it.
+   * `Infinity` disables it.
+   *
+   * A read that times out throws `SabreGatewayError` with `retryable: true`, after its retries. An
+   * issuance, a void or a PNR update that times out once sent throws `SabreUncertainOutcomeError`.
+   */
+  timeoutInMs?: number;
   /** `fetch` a usar en lugar del global (tests, proxies, runtimes edge). */
   fetch?: typeof fetch;
   /**
@@ -123,6 +133,8 @@ export interface ResolvedConfig {
   authVersion: SabreAuthVersion;
   logger: SabreLogger | undefined;
   retry: Readonly<RetryOptions>;
+  /** Por intento; `Infinity` si está desactivado. */
+  timeoutInMs: number;
   fetch: typeof fetch;
   tokenStore: SabreTokenStore | undefined;
 }
@@ -185,6 +197,8 @@ export function resolveConfig(config: SabreConfig): ResolvedConfig {
     validateRetryOptions(config.retry, 'retry');
   }
 
+  if (config.timeoutInMs !== undefined) validateTimeout(config.timeoutInMs);
+
   const { tokenStore } = config;
   if (tokenStore !== undefined) {
     if (!isObject(tokenStore) || typeof tokenStore.get !== 'function' || typeof tokenStore.set !== 'function') {
@@ -204,6 +218,7 @@ export function resolveConfig(config: SabreConfig): ResolvedConfig {
     authVersion,
     logger,
     retry: Object.freeze({ ...DEFAULT_RETRY, ...definedOnly(config.retry ?? {}) }),
+    timeoutInMs: config.timeoutInMs ?? DEFAULT_TIMEOUT_MS,
     // Enlazado al global para evitar "Illegal invocation" en algunos runtimes.
     fetch: config.fetch ?? globalThis.fetch.bind(globalThis),
     tokenStore,

@@ -112,6 +112,13 @@ export interface CancelBookingOptions {
    * Antes de mandarlo, y siempre sin `VOID`, el motivo se propaga tal cual.
    */
   signal?: AbortSignal;
+  /**
+   * Timeout of each attempt, in milliseconds, response body included; overrides the client's.
+   * `Infinity` disables it. A timeout never retries the cancel: with `flightTicketOperation: 'VOID'`
+   * it throws `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and without it,
+   * `SabreGatewayError` with `retryable: false`.
+   */
+  timeoutInMs?: number;
   /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
   /** Request crudo del último intento que se mandó, sin `Authorization`. Trae PII: ver `SabreRawRequest`. */
@@ -185,6 +192,7 @@ export async function cancelBooking(
       classify: voiding ? (parsed) => classifyVoid(parsed, request.confirmationId) : classifyCancelBooking,
       ...(voiding ? { beforeSend, onHttpError } : {}),
       ...(options.signal === undefined ? {} : { signal: options.signal }),
+      ...(options.timeoutInMs === undefined ? {} : { timeoutInMs: options.timeoutInMs }),
       ...rawHooks(options, CANCEL_BOOKING_OPERATION),
     });
   } catch (error) {

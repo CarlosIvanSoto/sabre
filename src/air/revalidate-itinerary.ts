@@ -44,6 +44,7 @@ export async function revalidateItinerary(
     classify: classifyRevalidateItinerary,
     ...(options.retry === undefined ? {} : { retry: options.retry }),
     ...(options.signal === undefined ? {} : { signal: options.signal }),
+    ...(options.timeoutInMs === undefined ? {} : { timeoutInMs: options.timeoutInMs }),
     ...rawHooks(options, 'air.revalidateItinerary'),
   });
   return denormalizeGroupedItineraryResponse(body.groupedItineraryResponse, REVALIDATE_ITINERARY_SERVICE);

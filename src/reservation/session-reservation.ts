@@ -89,8 +89,8 @@ export class SessionReservation {
    * - **`anyBranch`** es `true` por defecto: con `false` solo salen los PNR que creó el `pcc`.
    * - Un PNR cancelado sigue saliendo con `searchType: 'ACTIVE'` (CERT, 2026-11-16).
    * - `reservations[].updatedAt` no llega con `TripSearchTN`.
-   * - Sabre corta la búsqueda a los 20 s. El SDK no trae timeout: si se pasa un `signal`, que
-   *   sea de más de 20 s.
+   * - Sabre corta la búsqueda a los 20 s. El timeout del SDK (80 s por intento) no la corta antes:
+   *   si se pasa un `signal` o `timeoutInMs`, que sea de más de 20 s.
    *
    * Es una lectura: nunca manda `ResultAction` (podría colocar los PNR en una cola) y se
    * reintenta ante fallos de transporte, no ante errores de negocio. Un `Errors/Error` de Sabre

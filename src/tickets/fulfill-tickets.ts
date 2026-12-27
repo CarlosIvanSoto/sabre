@@ -158,6 +158,12 @@ export interface FulfillTicketsOptions {
    * mandarlo, el motivo se propaga tal cual y no se emite nada.
    */
   signal?: AbortSignal;
+  /**
+   * Timeout of each attempt, in milliseconds, response body included; overrides the client's.
+   * `Infinity` disables it. Once the request was sent, a timeout does not undo the issuance: it throws
+   * `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and it is never retried.
+   */
+  timeoutInMs?: number;
   /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
   /** Request crudo que se mandó, sin `Authorization`. Trae PII: ver `SabreRawRequest`. */
@@ -268,6 +274,7 @@ export async function fulfillTickets(
         reply = error;
       },
       ...(options.signal === undefined ? {} : { signal: options.signal }),
+      ...(options.timeoutInMs === undefined ? {} : { timeoutInMs: options.timeoutInMs }),
       ...rawHooks(options, FULFILL_TICKETS_OPERATION),
     });
   } catch (error) {

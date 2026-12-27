@@ -26,8 +26,9 @@ jobs:
       - run: npm run build
       - run: npm test
 
-  # Estilo y errores comunes (#318): `biome check` falla con cualquier diagnóstico, de formato o de
-  # lint. `npm run format` aplica el formato.
+  # Estilo y errores comunes (#318): `biome check` falla con errores y warnings de lint y con
+  # diferencias de formato; los diagnósticos de nivel info no lo hacen fallar. `npm run format`
+  # aplica el formato.
   lint:
     runs-on: ubuntu-latest
     steps:

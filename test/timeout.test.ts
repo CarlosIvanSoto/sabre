@@ -87,12 +87,15 @@ const soapOk = () => xml(200, soap(queueRS(success)));
 const transports = [
   {
     protocol: 'rest' as const,
+    // Si una lectura que vence se reintenta y sale con `retryable: true`.
+    retried: true,
     ok: () => json(200, { ok: true }),
     send: (overrides: Partial<SabreConfig>, options: { timeoutInMs?: number; signal?: AbortSignal; idempotent?: boolean } = {}) =>
       new RestTransport(resolveConfig(config({ retry: { maxRetries: 0 }, ...overrides })), { random: () => 0 }).request({ ...restRequest, ...options }),
   },
   {
     protocol: 'soap' as const,
+    retried: false,
     ok: soapOk,
     send: (overrides: Partial<SabreConfig>, options: { timeoutInMs?: number; signal?: AbortSignal; idempotent?: boolean } = {}) =>
       new SoapTransport(resolveConfig(config({ retry: { maxRetries: 0 }, ...overrides })), { random: () => 0 }).request(
@@ -101,7 +104,7 @@ const transports = [
   },
 ];
 
-describe.each(transports)('timeout por intento: $protocol', ({ protocol, ok, send }) => {
+describe.each(transports)('timeout por intento: $protocol', ({ protocol, retried, ok, send }) => {
   it('vence a los 80 s por defecto, y no antes', async () => {
     const { fetch } = network([hang]);
     const result = track(send({ fetch }));
@@ -110,7 +113,7 @@ describe.each(transports)('timeout por intento: $protocol', ({ protocol, ok, sen
     await advance(1);
     expect(DEFAULT_TIMEOUT_MS).toBe(80_000);
     expect(result.error).toBeInstanceOf(SabreGatewayError);
-    expect(result.error).toMatchObject({ protocol, retryable: true, status: undefined, cause: { name: 'TimeoutError' } });
+    expect(result.error).toMatchObject({ protocol, retryable: retried, status: undefined, cause: { name: 'TimeoutError' } });
     expect((result.error as Error).message).toContain('timed out after 80000 ms');
   });
 
@@ -213,7 +216,7 @@ describe.each(transports)('timeout por intento: $protocol', ({ protocol, ok, sen
     expect(listeners()).toBe(0);
   });
 
-  it('una lectura que vence se reintenta, con un plazo nuevo en cada intento', async () => {
+  it.runIf(retried)('una lectura que vence se reintenta, con un plazo nuevo en cada intento', async () => {
     const { fetch, state } = network([hang, ok]);
     const result = track(send({ fetch, timeoutInMs: 1_000, retry: { maxRetries: 1 } }));
     // Vence a los 1000 ms, espera 500 y responde.
@@ -223,7 +226,7 @@ describe.each(transports)('timeout por intento: $protocol', ({ protocol, ok, sen
     expect(result.error).toBeUndefined();
   });
 
-  it('una lectura colgada agota 4 intentos de 80 s con los valores por defecto', async () => {
+  it.runIf(retried)('una lectura colgada agota 4 intentos de 80 s con los valores por defecto', async () => {
     const { fetch, state } = network([hang, hang, hang, hang]);
     const result = track(send({ fetch, retry: {} }));
     // `random: () => 0`: cada espera es el piso de 500 ms.
@@ -232,6 +235,22 @@ describe.each(transports)('timeout por intento: $protocol', ({ protocol, ok, sen
     await advance(1);
     expect(state.sent).toBe(4);
     expect(result.error).toBeInstanceOf(SabreGatewayError);
+  });
+
+  it.runIf(!retried)('una lectura que vence no se reintenta: la sesión puede seguir ocupada con ella', async () => {
+    const { fetch, state } = network([hang, ok]);
+    const result = track(send({ fetch, timeoutInMs: 1_000, retry: { maxRetries: 3 } }));
+    await advance(60_000);
+    expect(state.sent).toBe(1);
+    expect(result.error).toMatchObject({ name: 'SabreGatewayError', retryable: false, cause: { name: 'TimeoutError' } });
+  });
+
+  it('un fallo de red de una lectura se sigue reintentando, y después puede vencer', async () => {
+    const { fetch, state } = network([() => Promise.reject(new TypeError('fetch failed')), hang, hang]);
+    const result = track(send({ fetch, timeoutInMs: 1_000, retry: { maxRetries: 2 } }));
+    await advance(60_000);
+    expect(state.sent).toBe(retried ? 3 : 2);
+    expect(result.error).toMatchObject({ cause: { name: 'TimeoutError' } });
   });
 
   it('una escritura que vence no se reintenta y sale con retryable: false', async () => {
@@ -339,6 +358,53 @@ describe('timeout dentro de una sesión SOAP', () => {
     const result = track(legacy(fetch).openSession({ timeoutInMs: 1_000 }));
     await advance(60_000);
     expect(state.sent).toBe(1);
+    expect(result.error).toMatchObject({ name: 'SabreGatewayError', retryable: false, cause: { name: 'TimeoutError' } });
+  });
+
+  // Con los reintentos por defecto: antes de la decisión 6 del PR #341, cada lectura iba 4 veces.
+  it.each<[string, (session: SabreSession, options: { timeoutInMs: number }) => Promise<unknown>]>([
+    ['ping', (session, options) => session.ping(options)],
+    ['queue.count', (session, options) => session.queue.count({}, options)],
+    ['reservation.history', (session, options) => session.reservation.history('AAAAAA', options)],
+    ['command con idempotent', (session, options) => session.command('*A', { ...options, idempotent: true })],
+    ['la lectura previa de confirmAirSegments', (session, options) => session.reservation.confirmAirSegments(update, options)],
+  ])('%s que vence falla en el primer intento, y la sesión sigue abierta', async (_operation, call) => {
+    const { session, state } = await open(hang, hang);
+    const result = track(call(session, { timeoutInMs: 1_000 }));
+    await advance(60_000);
+    expect(state.sent).toBe(2);
+    expect(result.error).toMatchObject({ name: 'SabreGatewayError', retryable: false, cause: { name: 'TimeoutError' } });
+    // La siguiente llamada sí sale a la red: el SDK no da la sesión por inutilizable.
+    track(call(session, { timeoutInMs: 1_000 }));
+    await advance(0);
+    expect(state.sent).toBe(3);
+  });
+
+  it('el ping de keepAlive que vence no se repite, y la llamada que lo espera sale a los 80 s', async () => {
+    const { fetch, state } = network([sessionOpened, hang, hang]);
+    const session = await legacy(fetch).openSession({ keepAlive: true });
+    await advance(13 * 60_000);
+    expect(state.sent).toBe(2);
+    const waiting = track(session.command('*A', { timeoutInMs: 1_000 }));
+    await advance(79_999);
+    expect(state.sent).toBe(2);
+    await advance(1);
+    expect(state.sent).toBe(3);
+    expect(String(fetch.mock.calls[2]?.[1]?.body)).toContain('SabreCommandLLSRQ');
+    await advance(1_000);
+    expect(waiting.error).toMatchObject({ name: 'SabreGatewayError', cause: { name: 'TimeoutError' } });
+    // `keepAlive` quedó apagado: no hay más pings.
+    await advance(30 * 60_000);
+    expect(state.sent).toBe(3);
+  });
+
+  it('queue.process que vence manda QXI una vez y propaga el timeout original', async () => {
+    const { fetch, state } = network([sessionOpened, hang, hang]);
+    const session = await legacy(fetch).openSession();
+    const result = track(session.queue.process({ queue: 100 }, async () => ({ action: 'ignore' }), { timeoutInMs: 1_000 }));
+    await advance(60_000);
+    expect(state.sent).toBe(3);
+    expect(String(fetch.mock.calls[2]?.[1]?.body)).toContain('QXI');
     expect(result.error).toMatchObject({ name: 'SabreGatewayError', retryable: false, cause: { name: 'TimeoutError' } });
   });
 

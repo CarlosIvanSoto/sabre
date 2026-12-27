@@ -280,8 +280,9 @@ export class SoapTransport {
       // Un abort del consumidor sale tal cual, y también una conexión cortada al leer el cuerpo.
       if (!timedOut && (response !== undefined || isAbort(cause, request.signal))) throw cause;
       const error = timedOut
-        ? // Una escritura pudo haberse hecho: `retryable: false`, para que nadie la repita a ciegas.
-          new SabreGatewayError(`${request.service}: ${cause.message}`, { protocol: 'soap', retryable: request.idempotent, cause })
+        ? // Una escritura pudo haberse hecho, y una lectura puede seguir en curso en la sesión:
+          // `retryable: false`, para que nadie repita la llamada a ciegas.
+          new SabreGatewayError(`${request.service}: ${cause.message}`, { protocol: 'soap', retryable: false, cause })
         : new SabreGatewayError(`${request.service}: fallo de red (${describe(cause)})`, { protocol: 'soap', retryable: false, cause });
       this.#log.emit('error', 'sabre.request.end', { ...logContext, durationMs: Date.now() - startedAt, error });
       throw error;
@@ -590,6 +591,8 @@ function retryReason(error: unknown, idempotent: boolean): RetryReason | undefin
     return 'previous-entry-active';
   }
   if (!(error instanceof SabreGatewayError) || error.protocol !== 'soap') return undefined;
+  // Un timeout no detiene a Sabre: el reintento chocaría en la misma sesión con la entrada en curso.
+  if (error.cause instanceof AttemptTimeoutError) return undefined;
   if (error.code !== undefined && BUSY_CODES.has(error.code)) return 'busy';
   // Lo que sigue pudo haber llegado a Sabre: solo se repite si la operación es idempotente.
   if (!idempotent) return undefined;

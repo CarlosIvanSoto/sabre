@@ -166,6 +166,22 @@ describe.each(transports)('timeout por intento: $protocol', ({ protocol, ok, sen
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it.each([80_000, Number.POSITIVE_INFINITY])('el abort del consumidor corta un fetch que ignora el signal, con timeoutInMs %s', async (timeoutInMs) => {
+    const { fetch, state } = network([deaf, ok]);
+    const controller = new AbortController();
+    const listeners = countListeners(controller.signal);
+    const reason = new Error('cancelado');
+    const result = track(send({ fetch, retry: { maxRetries: 3 } }, { signal: controller.signal, timeoutInMs }));
+    await advance(1_000);
+    expect(result.settled).toBe(false);
+    controller.abort(reason);
+    await advance(0);
+    expect(result.error).toBe(reason);
+    expect(state.sent).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(listeners()).toBe(0);
+  });
+
   it('con un signal del consumidor sin abortar, el timeout sigue saliendo como timeout', async () => {
     const { signal } = new AbortController();
     const result = track(send({ fetch: network([hang]).fetch, timeoutInMs: 1_000 }, { signal }));
@@ -181,7 +197,8 @@ describe.each(transports)('timeout por intento: $protocol', ({ protocol, ok, sen
   ] as Array<[string, Reply]>)('no deja temporizador ni listener cuando %s', async (_when, reply) => {
     const { signal } = new AbortController();
     const listeners = countListeners(signal);
-    const result = track(send({ fetch: network([reply]).fetch, timeoutInMs: 1_000 }, { signal }));
+    const { fetch } = network([reply]);
+    const result = track(send({ fetch, timeoutInMs: 1_000 }, { signal }));
     await advance(0);
     if (reply === hang) {
       expect(vi.getTimerCount()).toBe(1);
@@ -190,6 +207,8 @@ describe.each(transports)('timeout por intento: $protocol', ({ protocol, ok, sen
     }
     expect(result.settled).toBe(true);
     expect(result.error === undefined).toBe(reply === ok);
+    // Al vencer, el `fetch` se aborta: sin eso la conexión colgada seguiría abierta.
+    expect(fetch.mock.calls[0]?.[1]?.signal?.aborted).toBe(reply === hang);
     expect(vi.getTimerCount()).toBe(0);
     expect(listeners()).toBe(0);
   });
@@ -259,14 +278,20 @@ describe('timeout de una emisión, un void y un cancel', () => {
       await advance(60_000);
       expect(result.error).toBeInstanceOf(SabreUncertainOutcomeError);
       expect(result.error).toMatchObject({ reason: 'TRANSPORT', retryable: false, cause: { cause: { name: 'TimeoutError' } } });
+      expect((result.error as Error).message).toContain('timed out after 1000 ms');
       expect(state.sent).toBe(1);
       expect(vi.getTimerCount()).toBe(0);
     });
   });
 
-  it.each(uncertain)('%s: el abort del consumidor sale ABORTED, no TRANSPORT', async (_operation, call) => {
+  it.each(
+    uncertain.flatMap(([operation, call]) => [
+      [operation, 'que respeta el signal', hang, call] as const,
+      [operation, 'que ignora el signal', deaf, call] as const,
+    ]),
+  )('%s: el abort del consumidor sale ABORTED, no TRANSPORT, con un fetch %s', async (_operation, _fetch, reply, call) => {
     const controller = new AbortController();
-    const { fetch, state } = network([hang]);
+    const { fetch, state } = network([reply]);
     const result = track(call(client(fetch), { signal: controller.signal }));
     await advance(500);
     controller.abort();
@@ -301,17 +326,21 @@ describe('timeout dentro de una sesión SOAP', () => {
     return xml(200, found.body);
   };
   // Con los reintentos por defecto: el Update no los usa.
+  const legacy = (fetch: typeof globalThis.fetch) =>
+    new SabreLegacy({ environment: 'production', credentials: { username: 'V1:7971:H8GI:AA', password: 'epr-pass' }, authVersion: 'v2', fetch });
   const open = async (...replies: Reply[]) => {
     const { fetch, state } = network([sessionOpened, ...replies]);
-    const session = await new SabreLegacy({
-      environment: 'production',
-      credentials: { username: 'V1:7971:H8GI:AA', password: 'epr-pass' },
-      authVersion: 'v2',
-      fetch,
-    }).openSession();
-    return { session, state };
+    return { session: await legacy(fetch).openSession(), state };
   };
   const update = { locator: 'AAAAAA', receivedFrom: 'SCHEDULE CHANGE', expectedSegmentIds: ['8', '9'] };
+
+  it('openSession que vence manda un solo SessionCreateRQ: repetirlo dejaría sesiones huérfanas', async () => {
+    const { fetch, state } = network([hang, sessionOpened]);
+    const result = track(legacy(fetch).openSession({ timeoutInMs: 1_000 }));
+    await advance(60_000);
+    expect(state.sent).toBe(1);
+    expect(result.error).toMatchObject({ name: 'SabreGatewayError', retryable: false, cause: { name: 'TimeoutError' } });
+  });
 
   it('session.command() vence a los 80 s, y timeoutInMs de la llamada lo sube', async () => {
     const first = await open(hang);
@@ -335,6 +364,7 @@ describe('timeout dentro de una sesión SOAP', () => {
     await advance(60_000);
     expect(result.error).toBeInstanceOf(SabreUncertainOutcomeError);
     expect(result.error).toMatchObject({ reason: 'TRANSPORT', cause: { cause: { name: 'TimeoutError' } } });
+    expect((result.error as Error).message).toContain('timed out after 1000 ms');
     // SessionCreate, GetReservation y un Update: sin reintento ni IgnoreTransaction.
     expect(state.sent).toBe(3);
     expect(vi.getTimerCount()).toBe(0);
@@ -377,6 +407,17 @@ describe('timeout dentro de una sesión SOAP', () => {
     ['queue.activity', (session, options) => session.queue.activity({}, options)],
     ['queue.list', (session, options) => session.queue.list({ queue: 100 }, options)],
     ['reservation.history', (session, options) => session.reservation.history('AAAAAA', options)],
+    [
+      'reservation.searchByUpdateDate',
+      (session, options) =>
+        session.reservation.searchByUpdateDate(
+          { pcc: 'ABCD', from: '2026-11-16T20:19:12Z', to: '2026-11-16T20:24:13Z', timeZone: 'America/Mexico_City' },
+          options,
+        ),
+    ],
+    ['la lectura previa de reservation.confirmAirSegments', (session, options) => session.reservation.confirmAirSegments(update, options)],
+    ['queue.place', (session, options) => session.queue.place({ to: [{ queue: 100, instructionCode: 11 }], locators: ['AAAAAA'] }, options)],
+    ['close', (session, options) => session.close(options)],
     ['reporting.dailySalesSummary', (session, options) => session.reporting.dailySalesSummary({}, options)],
   ])('%s pasa timeoutInMs al transporte', async (_operation, call) => {
     const { session, state } = await open();

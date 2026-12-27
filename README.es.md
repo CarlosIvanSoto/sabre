@@ -1309,7 +1309,12 @@ fake.ticketing.next({ fulfill: { uncertain: 'TRANSPORT', issued: true } });
   `pnrLocator` necesita una reserva creada con `booking.create`; un localizador desconocido da el
   `502` visto en CERT.
 - `booking.get` devuelve los vuelos y asientos que recibió `booking.create`, y el boleto cuesta lo
-  que dijo la búsqueda. Con vuelos que no son de la búsqueda del fake, el boleto cuesta 100.00.
+  que dijo la búsqueda por pasajero. Con vuelos que no son de la búsqueda del fake, el boleto cuesta
+  100.00.
+- Después de reservar, el fake maneja **un solo pasajero y un solo boleto**, sin importar cuántos
+  pidió la búsqueda: `booking.get` devuelve un viajero, `air.getSeats` por `pnrLocator` un adulto, y
+  `tickets.fulfill` un boleto con el precio por pasajero. Con varios pasajeros, los boletos no suman
+  el `totalPrice` de la búsqueda.
 - Una búsqueda, revalidación o petición de asientos que el fake no puede leer recibe un `400`
   `NOT_SIMULATED` que lo explica (`SabreGatewayError`).
 

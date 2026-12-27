@@ -1309,7 +1309,12 @@ fake.ticketing.next({ fulfill: { uncertain: 'TRANSPORT', issued: true } });
   taken, `11C` is display only, and `11A`, `11B` and row 12 are free. By `pnrLocator` it needs a
   booking made with `booking.create`; an unknown locator gives the `502` seen in CERT.
 - `booking.get` returns the flights and seats sent to `booking.create`, and the ticket costs what
-  the search said. With flights that are not from the fake's search the ticket costs 100.00.
+  the search said per passenger. With flights that are not from the fake's search the ticket costs
+  100.00.
+- Once booked, the fake handles **one passenger and one ticket**, whatever the search asked for:
+  `booking.get` returns one traveler, `air.getSeats` by `pnrLocator` one adult, and
+  `tickets.fulfill` one ticket at the per-passenger price. With several passengers, the tickets do
+  not add up to the `totalPrice` of the search.
 - A search, revalidation or seat request the fake cannot read gets a `400` `NOT_SIMULATED` that says
   why (`SabreGatewayError`).
 

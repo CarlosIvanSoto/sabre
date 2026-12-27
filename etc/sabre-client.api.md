@@ -1315,6 +1315,7 @@ export interface CancelBookingOptions {
     onRawRequest?: SabreRawRequestCallback;
     onRawResponse?: SabreRawResponseCallback;
     signal?: AbortSignal;
+    timeoutInMs?: number;
 }
 
 // @public
@@ -1414,6 +1415,7 @@ export interface CreateBookingOptions {
     onRawResponse?: SabreRawResponseCallback;
     // (undocumented)
     signal?: AbortSignal;
+    timeoutInMs?: number;
 }
 
 // @public
@@ -1869,6 +1871,7 @@ export interface FulfillTicketsOptions {
         maxRetries?: number;
     };
     signal?: AbortSignal;
+    timeoutInMs?: number;
 }
 
 // @public
@@ -1937,6 +1940,7 @@ export interface GetBookingOptions {
     onRawResponse?: SabreRawResponseCallback;
     // (undocumented)
     signal?: AbortSignal;
+    timeoutInMs?: number;
 }
 
 // @public
@@ -2851,6 +2855,7 @@ export interface RequestOptions {
     retry?: Partial<RetryOptions>;
     // (undocumented)
     signal?: AbortSignal;
+    timeoutInMs?: number;
 }
 
 // @public
@@ -4164,6 +4169,7 @@ export interface VoidTicketsOptions {
         maxRetries?: number;
     };
     signal?: AbortSignal;
+    timeoutInMs?: number;
 }
 
 // @public

@@ -74,6 +74,16 @@ CI also runs `api:check` and `lint:package`.
 `npm run api:update` and commit the reports in the same pull request. If a report changed and you did
 not expect it, fix the code instead.
 
+## Dependencies and CI
+
+- [Renovate](.github/renovate.json) opens the dependency update pull requests. Nothing is merged
+  automatically.
+- GitHub Actions are pinned to a full commit SHA, with the release tag in a comment
+  (`uses: owner/action@<sha> # v1.2.3`). Pin new ones the same way.
+- Workflows run with a read-only token. A job that needs to write declares its own `permissions`.
+- `@microsoft/api-extractor` is held to a minor version because an upgrade can change the reports in
+  `etc/` without any code change.
+
 ## Language
 
 - Exported JSDoc and error messages are written in English.

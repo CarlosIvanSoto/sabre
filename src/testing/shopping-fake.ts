@@ -11,9 +11,13 @@ import type {
   RawPassengerInfo,
   ScheduleDesc,
 } from '../air/grouped-itinerary.js';
+import type { BookingFlight } from '../booking/booking-types.js';
 
 /** Lo que la parte de shopping registra en `calls`. */
 export type ShoppingFakeCommand = 'bargainFinderMax' | 'revalidateItinerary';
+
+/** Un vuelo de una reserva del fake. Los de una reserva sembrada no tienen ruta ni fecha. */
+export type FakeFlight = Partial<BookingFlight>;
 
 /** Un vuelo ya fijado, con fechas y horas locales sin offset (`YYYY-MM-DDTHH:MM:SS`). */
 interface Flight {
@@ -53,8 +57,25 @@ const SCHEDULE: Readonly<Record<number, { departure: string; arrival: string }>>
 const DIRECT = [[101], [102]];
 const CONNECTION = [201, 202];
 
+const scheduleOf = (number: number) => SCHEDULE[Math.floor(number / 100) * 100 + (number % 10)];
+
 /** El precio por pasajero de un vuelo, con impuestos: sale solo del número, igual en todos los pasos. */
 const flightFare = (number: number): number => 90 + 10 * (number % 10);
+
+/** El total por pasajero de unos vuelos del fake, o `undefined` si alguno no es suyo. */
+export function fakeFare(flights: readonly FakeFlight[]): string | undefined {
+  const own = flights.every((flight) => flight.airlineCode === FAKE_AIRLINE && flight.fromAirportCode !== undefined);
+  if (flights.length === 0 || !own) return undefined;
+  return flights.reduce((sum, flight) => sum + flightFare(flight.flightNumber ?? 0), 0).toFixed(2);
+}
+
+/** La llegada de un vuelo del horario del fake: el request de Create Booking no la trae. */
+export function fakeArrival(flight: FakeFlight): Pick<BookingFlight, 'arrivalDate' | 'arrivalTime'> | undefined {
+  const { airlineCode, flightNumber, departureDate, departureTime } = flight;
+  const schedule = airlineCode === FAKE_AIRLINE && flightNumber !== undefined ? scheduleOf(flightNumber) : undefined;
+  if (schedule === undefined || departureDate === undefined || schedule.departure !== departureTime) return undefined;
+  return { arrivalDate: departureDate, arrivalTime: schedule.arrival };
+}
 
 const json = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 

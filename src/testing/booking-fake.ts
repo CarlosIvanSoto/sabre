@@ -1,8 +1,9 @@
 // La parte REST del fake de `sabre-client/testing` (F3.1, #242): token, Create, Get y Cancel
 // Booking, Fulfill y Void Flight Tickets, con los desenlaces de ADR-031. Lo usa `createQueueFake`: el
 // mismo `fetch` atiende SOAP y REST, y comparte el reloj y el registro de llamadas.
+import type { FlightToBook } from '../booking/create-booking-request.js';
 import type { SabreUncertainOutcomeReason } from '../errors/index.js';
-import { createShoppingHandler, type ShoppingFakeCommand } from './shopping-fake.js';
+import { createShoppingHandler, FAKE_AIRLINE, fakeArrival, fakeFare, type FakeFlight, type ShoppingFakeCommand } from './shopping-fake.js';
 
 /** Un boleto sembrado o emitido por el fake. */
 export interface QueueFakeTicket {
@@ -97,15 +98,19 @@ interface Ticket {
   number: string;
   ticketStatusCode: 'TE' | 'TV';
   date: string;
+  /** Por pasajero. */
+  total: string;
   /** `false`: emitido pero sin guardar en el PNR (*ghost ticket*); Get Booking no lo muestra. */
   committed: boolean;
 }
 
 interface Booking {
-  flights: number;
+  flights: FakeFlight[];
   tickets: Ticket[];
 }
 
+/** El total de un boleto cuando los vuelos de la reserva no son los de la búsqueda del fake. */
+const DEFAULT_TOTAL = '100.00';
 const LOCATOR = /^[A-Z0-9]{6}$/;
 const FULFILL_REASONS = new Set<string>([
   'UNABLE_TO_RETRIEVE_TICKETS',
@@ -169,6 +174,38 @@ function fail(message: string): never {
 }
 
 const json = (status: number, body: unknown): Response => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+/** Los vuelos de una reserva sembrada: solo se sabe cuántos son. */
+const seededFlights = (count: number): FakeFlight[] =>
+  Array.from({ length: count }, (_, index) => ({ itemId: String(index + 1), flightNumber: 100 + index, airlineCode: FAKE_AIRLINE }));
+
+/**
+ * Los vuelos de `createBooking`, como los devuelve Get Booking: `HK` en vez de `NN`, la hora con
+ * segundos y `itemId` por posición. Lo que falte en el request (`flights: [{}]`) queda como en una
+ * reserva sembrada.
+ */
+function bookedFlights(value: unknown): FakeFlight[] {
+  const flights = Array.isArray(value) ? (value as Array<Partial<FlightToBook> | null>) : [];
+  return seededFlights(Math.max(flights.length, 1)).map((seeded, index) => {
+    const flight = flights[index] ?? {};
+    const departureTime = typeof flight.departureTime === 'string' ? flight.departureTime.replace(/^(\d{2}:\d{2})$/, '$1:00') : undefined;
+    const seats = (Array.isArray(flight.seats) ? flight.seats : []).flatMap(({ number }) =>
+      number === undefined ? [] : [{ number, statusCode: 'HK', statusName: 'Confirmed' as const }],
+    );
+    const booked: FakeFlight = {
+      ...seeded,
+      ...(flight.flightNumber === undefined ? {} : { flightNumber: flight.flightNumber }),
+      ...(flight.airlineCode === undefined ? {} : { airlineCode: flight.airlineCode }),
+      ...(flight.toAirportCode === undefined ? {} : { toAirportCode: flight.toAirportCode }),
+      ...(flight.departureDate === undefined ? {} : { departureDate: flight.departureDate }),
+      ...(departureTime === undefined ? {} : { departureTime }),
+      ...(flight.bookingClass === undefined ? {} : { bookingClass: flight.bookingClass }),
+      ...(flight.fromAirportCode === undefined ? {} : { fromAirportCode: flight.fromAirportCode, flightStatusCode: 'HK', flightStatusName: 'Confirmed' }),
+      ...(seats.length === 0 ? {} : { seats }),
+    };
+    return { ...booked, ...fakeArrival(booked) };
+  });
+}
+
 const appError = (type: string, description: string, category = 'APPLICATION_ERROR') => ({ category, type, description });
 
 function toTicket(value: unknown, label: string, today: string): Ticket {
@@ -177,7 +214,7 @@ function toTicket(value: unknown, label: string, today: string): Ticket {
   if (typeof ticket.number !== 'string' || !/^[0-9A-Z]{13}$/.test(ticket.number)) fail(`${label}.number debe ser un número de boleto de 13 caracteres`);
   if (ticket.ticketStatusCode !== undefined && ticket.ticketStatusCode !== 'TE' && ticket.ticketStatusCode !== 'TV')
     fail(`${label}.ticketStatusCode debe ser TE o TV`);
-  return { number: ticket.number, ticketStatusCode: ticket.ticketStatusCode ?? 'TE', date: ticket.date ?? today, committed: true };
+  return { number: ticket.number, ticketStatusCode: ticket.ticketStatusCode ?? 'TE', date: ticket.date ?? today, total: DEFAULT_TOTAL, committed: true };
 }
 
 function validateFulfillOutcome(value: unknown, label: string): QueueFakeFulfillOutcome {
@@ -225,7 +262,7 @@ export function createBookingHandler(
     if (seed.flights !== undefined && (!Number.isInteger(seed.flights) || seed.flights < 0)) fail(`bookings['${locator}'].flights debe ser un entero >= 0`);
     if (seed.tickets !== undefined && !Array.isArray(seed.tickets)) fail(`bookings['${locator}'].tickets debe ser una lista`);
     bookings.set(locator, {
-      flights: seed.flights ?? 1,
+      flights: seededFlights(seed.flights ?? 1),
       tickets: (seed.tickets ?? []).map((ticket, index) => toTicket(ticket, `bookings['${locator}'].tickets[${index}]`, today())),
     });
   }
@@ -246,9 +283,15 @@ export function createBookingHandler(
     } while (bookings.has(locator));
     return locator;
   };
-  const nextTicket = (): Ticket => {
+  const nextTicket = (flights: readonly FakeFlight[]): Ticket => {
     issuedCount += 1;
-    return { number: `999${String(issuedCount).padStart(10, '0')}`, ticketStatusCode: 'TE', date: today(), committed: true };
+    return {
+      number: `999${String(issuedCount).padStart(10, '0')}`,
+      ticketStatusCode: 'TE',
+      date: today(),
+      total: fakeFare(flights) ?? DEFAULT_TOTAL,
+      committed: true,
+    };
   };
   const ticketJson = (ticket: Ticket) => ({
     number: ticket.number,
@@ -256,15 +299,15 @@ export function createBookingHandler(
     airlineCode: 'XX',
     travelerIndex: 1,
     flightCoupons: [],
-    payment: { total: '100.00', currencyCode: 'USD' },
+    payment: { total: ticket.total, currencyCode: 'USD' },
     ticketStatusName: ticket.ticketStatusCode === 'TE' ? 'Issued' : 'Voided',
     ticketStatusCode: ticket.ticketStatusCode,
   });
   const bookingJson = (locator: string, booking: Booking) => ({
     bookingId: locator,
-    startDate: today(),
+    startDate: booking.flights[0]?.departureDate ?? today(),
     isTicketed: booking.tickets.some((ticket) => ticket.committed),
-    flights: Array.from({ length: booking.flights }, (_, index) => ({ itemId: String(index + 1), flightNumber: 100 + index, airlineCode: 'XX' })),
+    flights: booking.flights,
     travelers: [{ givenName: 'TEST', surname: 'PASSENGER' }],
     flightTickets: booking.tickets.filter((ticket) => ticket.committed).map(ticketJson),
   });
@@ -286,7 +329,7 @@ export function createBookingHandler(
     const outcome = fulfillQueue.shift() ?? 'issued';
     const echo = { ...request };
     const issue = (committed = true): Ticket[] => {
-      const ticket = { ...nextTicket(), committed };
+      const ticket = { ...nextTicket(booking.flights), committed };
       booking.tickets.push(ticket);
       return [ticket];
     };
@@ -428,7 +471,7 @@ export function createBookingHandler(
         });
       }
       const { done, voidedTickets, forced } = takeVoid(live, echo, request.errorHandlingPolicy === 'ALLOW_PARTIAL_CANCEL');
-      if (done && request.cancelAll === true) booking.flights = 0;
+      if (done && request.cancelAll === true) booking.flights = [];
       if (forced !== undefined) return forced;
       return json(200, {
         timestamp: now().toISOString().slice(0, 19),
@@ -437,7 +480,7 @@ export function createBookingHandler(
         ...(request.retrieveBooking === true ? { booking: bookingJson(locator, booking) } : {}),
       });
     }
-    if (request.cancelAll === true) booking.flights = 0;
+    if (request.cancelAll === true) booking.flights = [];
     return json(200, {
       timestamp: now().toISOString().slice(0, 19),
       request: echo,
@@ -497,8 +540,7 @@ export function createBookingHandler(
       case 'createBooking': {
         const locator = nextLocator();
         record('createBooking', locator);
-        const flights = ((request.flightDetails as { flights?: unknown[] } | undefined)?.flights ?? []).length;
-        bookings.set(locator, { flights: flights > 0 ? flights : 1, tickets: [] });
+        bookings.set(locator, { flights: bookedFlights((request.flightDetails as { flights?: unknown } | undefined)?.flights), tickets: [] });
         return json(200, { timestamp: now().toISOString().slice(0, 19), confirmationId: locator, request });
       }
       case 'getBooking': {

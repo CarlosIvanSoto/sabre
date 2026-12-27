@@ -7,6 +7,24 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `timeoutInMs`, in the configuration of `Sabre` and `SabreLegacy` and in the options of every
+  request: the timeout of each HTTP attempt, in milliseconds. The call wins over the client, and
+  `Infinity` disables it. (#323)
+
+### Changed
+
+- **Behavior change**: every HTTP attempt, REST or SOAP, now times out after 80 s, response body
+  included. Before, a request without a `signal` waited forever. A read that times out is retried
+  and then throws `SabreGatewayError` with `retryable: true`; with the defaults, a read that always
+  hangs takes up to 323.5 s to fail. `tickets.fulfill`, `tickets.void`, `booking.cancel` with `VOID`
+  and the update of `reservation.confirmAirSegments` and `removeAirSegments` throw
+  `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and any other write throws
+  `SabreGatewayError` with `retryable: false`; none of them is retried. (#323)
+- The `signal` that a custom `fetch` receives is one of the SDK's, which aborts with the consumer's
+  (same `reason`) or with the timeout, unless `timeoutInMs` is `Infinity`. (#323)
+
 ## [0.10.0] - 2026-12-18
 
 Voiding tickets without cancelling the booking (`sabre.tickets.void`), and a stricter reading of

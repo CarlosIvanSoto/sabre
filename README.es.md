@@ -65,6 +65,18 @@ npm install sabre-client        # 0.9.3
 El paquete sigue en `0.x`: una versión minor puede traer cambios incompatibles, y el
 [CHANGELOG](./CHANGELOG.md) los marca. Ver [Política de versiones](#política-de-versiones).
 
+### Actualizar desde la 0.10
+
+- **Cada intento HTTP ahora vence a los 80 s**, por REST y por SOAP. Hasta la `0.10`, un request sin
+  `signal` esperaba para siempre. Si algo tuyo tarda más (un comando de host lento, por ejemplo),
+  sube `timeoutInMs` en esa llamada o en el cliente; `timeoutInMs: Infinity` recupera el
+  comportamiento anterior. Ver [Timeouts](#timeouts).
+- **Un timeout no siempre es el mismo error.** Una lectura se reintenta y después lanza
+  `SabreGatewayError`; una emisión, un void o un cambio del PNR lanza `SabreUncertainOutcomeError`, y
+  hay que verificar antes de reintentar.
+- El `signal` que recibe un `fetch` propio ya no es el que pasaste: es uno del SDK, que se aborta con
+  el tuyo (con el mismo `reason`) o con el timeout.
+
 ### Actualizar desde la 0.9
 
 - **Hay más casos inciertos.** `tickets.fulfill`, `tickets.void` y `booking.cancel` con
@@ -193,6 +205,7 @@ const sabre = new Sabre({
 | `credentials` | requerido | Ver arriba |
 | `logger` | ninguno | Cualquier objeto con `debug`, `info`, `warn` y `error` (ver [Logging](#logging)) |
 | `retry` | `{ maxRetries: 3, baseDelayMs: 500 }` | Política de reintentos del cliente; cada request puede pisarla |
+| `timeoutInMs` | `80000` | Timeout de cada intento HTTP, en milisegundos; cada request puede pisarlo, e `Infinity` lo desactiva (ver [Timeouts](#timeouts)) |
 | `fetch` | `fetch` global | `fetch` propio (proxies, tests, otros runtimes) |
 | `tokenStore` | solo en memoria | Comparte el token entre procesos (ver [Reutilizar el token](#reutilizar-el-token)) |
 
@@ -330,11 +343,11 @@ porque no se canceló nada; los errores que explican el motivo están en `error.
 `VOID`, el aviso `END_TRANSACTION_PROBLEM` significa que la confirmación sigue pendiente: verifica
 el resultado con `sabre.booking.get`. Con `VOID`, lanza: ver [Anular](#anular).
 
-Toda request acepta un `AbortSignal`. Las búsquedas aceptan además una política de reintentos
-propia:
+Toda request acepta un `AbortSignal` y su propio `timeoutInMs` (ver [Timeouts](#timeouts)). Las
+búsquedas aceptan además una política de reintentos propia:
 
 ```ts
-await sabre.air.bargainFinderMax(search, { signal, retry: { maxRetries: 1 } });
+await sabre.air.bargainFinderMax(search, { signal, timeoutInMs: 30_000, retry: { maxRetries: 1 } });
 ```
 
 ## Emitir y anular boletos
@@ -390,7 +403,8 @@ Hay cuatro desenlaces:
 
 - **Incierto** cubre `UNABLE_TO_RETRIEVE_TICKETS`, `FULFILLMENT_NOT_CONFIRMED`,
   `INTERNAL_SERVER_TIMEOUT` (salvo que Sabre diga que no emitió boletos nuevos),
-  `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, un fallo de red, un `5xx`, cualquier otro `4xx`
+  `DOWNLINE_SERVICE_ERROR`, `PAYMENT_CARD_ISSUE`, un fallo de red o el [timeout](#timeouts) del SDK
+  (los dos, `TRANSPORT`), un `5xx`, cualquier otro `4xx`
   del gateway (`404`, `408`, `409`, `499`…: `reason: 'UNPARSEABLE'`, con el `SabreGatewayError`
   en `cause`), un cuerpo ilegible o cortado, y un abort con el request ya mandado (`ABORTED`, con
   el motivo del `signal` en `cause`: el `AbortError`, el `TimeoutError` de
@@ -678,6 +692,8 @@ const screen = await legacy.withSession((session) => session.command('W/PT¥*', 
 - **Sin reintentos por defecto**, porque el SDK no distingue una lectura de un cambio. Pasa
   `{ idempotent: true }` en los comandos de solo lectura y siguen la
   [política de reintentos](#reintentos).
+- **80 s por intento, como el resto del SDK**, aunque Sabre admite hasta 2 minutos. Para un comando
+  más lento, súbelo en la llamada: `session.command(command, { timeoutInMs: 125_000 })`.
 - **Un mensaje del host no es un error.** `DUTY CODE 9 REQUIRED` o `FORMAT` llegan en `text`. Un
   SOAP fault o un `stl:Error` lanzan, como en cualquier otra llamada de la sesión.
 - Los comandos que dependen de la misma firma (`SI9` y luego `W/PT¥ON`) tienen que ir en la misma
@@ -762,7 +778,7 @@ const result = await legacy.withSession((session) =>
   los que creó ese PCC, y se pierden los creados en otro y emitidos ahí.
 - Un PNR cancelado sigue saliendo con `searchType: 'ACTIVE'` (el default). `TripSearchTN` no trae
   `updatedAt`.
-- Sabre corta la búsqueda a los 20 s. Si pasas un `signal`, que sea de más.
+- Sabre corta la búsqueda a los 20 s. Si pasas un `signal` o un `timeoutInMs`, que sea de más.
 - Es una lectura: nunca manda `ResultAction` (podría colocar los PNR en una cola), y se reintenta
   ante fallos de transporte, no ante errores de negocio. Un error de Sabre lanza
   `SabreTripSearchError`, un `SabreBusinessError` con `service: 'tripSearch'`, el `code` y la
@@ -815,7 +831,8 @@ const result = await legacy.withSession((session) =>
   en `removeAirSegments`, un `allowedStatuses` vacío: `confirmAirSegments` no tiene esa opción)
   lanza `TypeError` antes de cualquier llamada a Sabre. Los ids repetidos cuentan una vez.
 - **`signal`:** un abort antes de mandar el Update relanza el `AbortError` tal cual; con el
-  Update ya mandado, lanza `SabreUncertainOutcomeError` con `reason: 'ABORTED'`.
+  Update ya mandado, lanza `SabreUncertainOutcomeError` con `reason: 'ABORTED'`. El
+  [timeout](#timeouts) del SDK durante el Update lanza el mismo error con `reason: 'TRANSPORT'`.
 - `receivedFrom` va en el Update como `<ReceivedFrom><Name>…</Name></ReceivedFrom>`, igual que en
   el ejemplo de Sabre. Producción ya lo aceptó con un valor de 3 caracteres, y cuando la llamada
   cambia algo queda en el historial del PNR. Falta saber su largo máximo (Q-141).
@@ -1371,7 +1388,7 @@ Todos los errores que lanza el SDK extienden `SabreError`:
 
 | Clase | Cuándo | Campos extra |
 | - | - | - |
-| `SabreGatewayError` | Falla HTTP o del gateway (`ERR.2SG.*`, `401`, `429`, `5xx`, errores de OAuth) | `protocol`, `status`, `code` |
+| `SabreGatewayError` | Falla HTTP o del gateway (`ERR.2SG.*`, `401`, `429`, `5xx`, errores de OAuth), un fallo de red o un [timeout](#timeouts) (los dos sin `status`) | `protocol`, `status`, `code` |
 | `SabreOrchestrationError` | Error de un servicio orquestado dentro de un `200` (`SP.*`) | `code` |
 | `SabreBusinessError` | Error del catálogo propio de un servicio (p. ej. `No Availability`, una reserva que no se creó) | `service`, `code`, `warnings`, `errors` |
 | `SabreSessionError` | Falla de la sesión SOAP de `SabreLegacy`, subclase de `SabreGatewayError` | `kind`: `'limit'` (más de 50 sesiones), `'invalid'`, `'expired'`, `'blocked'` |
@@ -1490,6 +1507,42 @@ reintentan solo ante los `USG_*_BUSY`, que se toman como señal de que Sabre no 
 pudo haberse movido: el estado de la cola pasa a `'unknown'`. El Update de
 `reservation.confirmAirSegments` y `removeAirSegments` no se reintenta nunca, tampoco ante `PREVIOUS ENTRY ACTIVE`: hace
 el commit en la misma llamada.
+
+Una lectura que [vence](#timeouts) se reintenta igual que una que falló por la red.
+
+## Timeouts
+
+Cada intento HTTP tiene 80 s para terminar, con la lectura del cuerpo incluida, por REST y por SOAP.
+Se cambia con `timeoutInMs`, en el cliente o en una sola llamada; manda la llamada:
+
+```ts
+const sabre = new Sabre({ environment, credentials, timeoutInMs: 60_000 });
+await sabre.booking.get({ confirmationId }, { timeoutInMs: 20_000 });
+```
+
+Admite un número mayor que 0 y de hasta 2147483647 (el tope de `setTimeout`), o `Infinity` para
+desactivarlo. Cualquier otro valor, también `0`, lanza `TypeError`.
+
+| Qué venció | Error | Se reintenta |
+| - | - | - |
+| Una lectura | `SabreGatewayError` con `retryable: true` | Sí, según la [política de reintentos](#reintentos) |
+| `tickets.fulfill`, `tickets.void`, `booking.cancel` con `VOID`, o el Update de `reservation.confirmAirSegments` y `removeAirSegments` | `SabreUncertainOutcomeError` con `reason: 'TRANSPORT'` | Nunca |
+| Cualquier otra escritura (`booking.create`, `booking.cancel`, el cursor de la cola, `session.command` sin `idempotent`) | `SabreGatewayError` con `retryable: false`: Sabre pudo haberla hecho, así que revisa primero | Nunca |
+
+En el `SabreGatewayError` de un timeout, `cause.name` es `'TimeoutError'` y no hay `status`.
+
+- **El timeout es por intento, no por operación.** Con los valores por defecto, una lectura que se
+  cuelga siempre tarda en fallar 4 intentos × 80 s, más hasta 3,5 s de esperas: **323,5 s**. Para
+  limitar la operación entera, pasa un `signal` (`AbortSignal.timeout(ms)`) o baja
+  `retry.maxRetries`.
+- **Tu `signal` sigue funcionando**, y corta lo que ocurra primero. Un abort tuyo nunca se
+  reintenta y lanza el `reason` del `signal` tal cual, o `SabreUncertainOutcomeError` con
+  `reason: 'ABORTED'` en las operaciones que pueden quedar inciertas.
+- **La petición del token usa el `timeoutInMs` del cliente, no el de la llamada**, y tiene sus
+  propios reintentos, porque la comparten las llamadas simultáneas. Una llamada con un plazo corto
+  puede tardar más si primero hay que pedir el token.
+- **En una sesión SOAP, un timeout no detiene el trabajo en Sabre.** El reintento de una lectura va en
+  la misma sesión, donde la entrada anterior puede seguir en curso. El SDK no manda `eb:Timeout`.
 
 ## Reutilizar el token
 

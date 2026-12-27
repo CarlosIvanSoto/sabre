@@ -71,6 +71,24 @@ export interface QueueFakeTicketing {
   void?: readonly QueueFakeVoidOutcome[];
 }
 
+/** What {@link QueueFakeTicketingControl.next} takes: one outcome, or several in order. */
+export interface QueueFakeNextOutcomes {
+  /** For the next `tickets.fulfill`. */
+  fulfill?: QueueFakeFulfillOutcome | readonly QueueFakeFulfillOutcome[];
+  /** For the next void: `tickets.void` and `booking.cancel` with `VOID` share the list. */
+  void?: QueueFakeVoidOutcome | readonly QueueFakeVoidOutcome[];
+}
+
+/** Chooses ticketing outcomes on a fake that is already running. */
+export interface QueueFakeTicketingControl {
+  /**
+   * Forces the next outcomes without creating the fake again. They go **before** the ones still
+   * pending from `ticketing` or from an earlier `next`, which stay in the list in their order.
+   * An invalid outcome throws a `TypeError` and changes nothing.
+   */
+  next(outcomes: QueueFakeNextOutcomes): void;
+}
+
 /** Lo que la parte REST registra en `calls`. */
 export type BookingFakeCommand = 'token' | 'createBooking' | 'getBooking' | 'cancelBooking' | 'fulfill' | 'voidTickets';
 
@@ -185,12 +203,19 @@ function validateVoidOutcome(value: unknown, label: string): QueueFakeVoidOutcom
   return value as QueueFakeVoidOutcome;
 }
 
-/** El despachador REST del fake. Devuelve `undefined` si la URL no es REST. */
+/** Lo que `createQueueFake` toma de la parte REST. */
+export interface BookingHandler {
+  /** El despachador REST del fake. Devuelve `undefined` si la URL no es REST. */
+  handle: (url: string, body: string) => Response | 'transport' | 'abort' | undefined;
+  ticketing: QueueFakeTicketingControl;
+}
+
+/** La parte REST del fake: el despachador y el control de los desenlaces. */
 export function createBookingHandler(
   options: { bookings?: Readonly<Record<string, QueueFakeBooking>>; ticketing?: QueueFakeTicketing },
   now: () => Date,
   record: (command: BookingFakeCommand, locator?: string) => void,
-): (url: string, body: string) => Response | 'transport' | 'abort' | undefined {
+): BookingHandler {
   const today = () => now().toISOString().slice(0, 10);
   const bookings = new Map<string, Booking>();
   for (const [locator, seed] of Object.entries(options.bookings ?? {})) {
@@ -457,7 +482,7 @@ export function createBookingHandler(
     });
   };
 
-  return (url, body) => {
+  const handle: BookingHandler['handle'] = (url, body) => {
     const path = new URL(url, 'https://fake.invalid').pathname;
     if (path.endsWith('/auth/token')) {
       record('token');
@@ -489,4 +514,18 @@ export function createBookingHandler(
         return json(404, { errorCode: 'ERR.2SG.NOT_FOUND', message: `sabre-client/testing: ${path} no está simulado` });
     }
   };
+
+  const next = (outcomes: QueueFakeNextOutcomes): void => {
+    if (typeof outcomes !== 'object' || outcomes === null) fail('ticketing.next expects { fulfill, void }');
+    const unknown = Object.keys(outcomes).filter((key) => key !== 'fulfill' && key !== 'void');
+    if (unknown.length > 0) fail(`ticketing.next does not accept ${unknown.join(', ')}: use fulfill or void`);
+    const list = <T>(value: T | readonly T[] | undefined): readonly T[] => (value === undefined ? [] : Array.isArray(value) ? value : [value as T]);
+    // Se valida todo antes de tocar las listas: un desenlace inválido no deja la mitad puesta.
+    const fulfills = list(outcomes.fulfill).map((outcome, index) => validateFulfillOutcome(outcome, `ticketing.next fulfill[${index}]`));
+    const voids = list(outcomes.void).map((outcome, index) => validateVoidOutcome(outcome, `ticketing.next void[${index}]`));
+    fulfillQueue.unshift(...fulfills);
+    voidQueue.unshift(...voids);
+  };
+
+  return { handle, ticketing: { next } };
 }

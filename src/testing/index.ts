@@ -17,8 +17,10 @@ export type {
   QueueFakeBooking,
   QueueFakeDownlineCause,
   QueueFakeFulfillOutcome,
+  QueueFakeNextOutcomes,
   QueueFakeTicket,
   QueueFakeTicketing,
+  QueueFakeTicketingControl,
   QueueFakeVoidOutcome,
 } from './booking-fake.js';
 export type { QueueFakeTripSearch, QueueFakeTripSearchReservation } from './trip-search-fake.js';

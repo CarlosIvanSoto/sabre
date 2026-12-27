@@ -64,7 +64,7 @@ npm install sabre-client        # 0.9.3
 ```
 
 The package is still `0.x`: a minor version may include breaking changes, and the
-[CHANGELOG](./CHANGELOG.md) marks them.
+[CHANGELOG](./CHANGELOG.md) marks them. See [Version policy](#version-policy).
 
 ### Upgrading from 0.9
 
@@ -149,6 +149,22 @@ Planned after `0.5.0`: Get Ancillaries (NDC only).
 - ESM only.
 - **Never run it in a browser.** Your Sabre credentials would be exposed to anyone with
   devtools.
+
+## Version policy
+
+- **Today the package is `0.x`.** `1.0.0` is not released yet, and until it is, a minor version
+  may include breaking changes. The [CHANGELOG](./CHANGELOG.md) marks them.
+- **SemVer from `1.0.0`.** From that version on, the package follows
+  [Semantic Versioning](https://semver.org/spec/v2.0.0.html): a breaking change needs a new major
+  version.
+- **Node.js.** The minimum is `>=22.12`. Dropping a Node.js version that has reached end of life
+  is not treated as a breaking change and may ship in a minor version.
+- **Deprecation.** A method or type that is going away is marked `@deprecated` in a `1.x` version
+  and is not removed until the next major.
+- **ESM only.** There is no CommonJS build.
+- **TypeScript.** The `sabre-client/testing` and `sabre-client/anonymize` subpaths need
+  `moduleResolution` set to `node16`, `nodenext` or `bundler`. `node10` (also written `node`) is
+  not supported for them.
 
 ## Configuration
 

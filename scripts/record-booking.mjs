@@ -33,15 +33,6 @@ import { futureTicketing } from '../examples/booking-lifecycle.mjs';
 import { fileTokenStore } from './file-token-store.mjs';
 import { envCredentials } from './lib/env-credentials.mjs';
 
-const env = (name, fallback) => {
-  const value = process.env[name] ?? fallback;
-  if (value === undefined || value === '') {
-    console.error(`falta la variable de entorno ${name}`);
-    process.exit(2);
-  }
-  return value;
-};
-
 const { credentials, user, pcc } = envCredentials();
 const { username } = credentials;
 

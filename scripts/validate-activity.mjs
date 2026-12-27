@@ -293,7 +293,7 @@ function anonymizeHistory(body) {
     .replace(/(\s)([\w:]+)="([^"]*)"/g, (all, space, name, value) => (HISTORY_KEEP_ATTRIBUTES.test(name) ? all : `${space}${name}="${maskValue(value)}"`))
     .replace(
       />([^<]+)</g,
-      (all, text) =>
+      (_all, text) =>
         `>${text
           .split('\n')
           .map((line) => (keepLine(line) ? line : maskValue(line)))

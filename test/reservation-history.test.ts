@@ -1,7 +1,7 @@
 // session.reservation.history (#164, B1 de ADR-027) contra el sample del design 2.4.0 y la
 // respuesta grabada en CERT en F0.1 (#154, 2026-11-06, scripts/validate-activity.mjs history).
 import { describe, expect, it, vi } from 'vitest';
-import { SabreBusinessError, SabreGatewayError, SabreWarning } from '../src/index.js';
+import { SabreBusinessError, SabreWarning } from '../src/index.js';
 import { reservationHistoryPayload } from '../src/reservation/reservation-history.js';
 import cert from './fixtures/activity.sandbox-history.json';
 import inQueue from './fixtures/activity.sandbox-history-in-queue.json';

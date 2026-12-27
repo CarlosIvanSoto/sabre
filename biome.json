@@ -8,7 +8,7 @@
   "linter": {
     "rules": {
       "preset": "recommended",
-      "style": { "noNonNullAssertion": "off" },
+      "style": { "noNonNullAssertion": "off", "useTemplate": "off" },
       "performance": { "noAccumulatingSpread": "off" }
     }
   },

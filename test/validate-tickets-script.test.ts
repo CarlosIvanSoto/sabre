@@ -213,7 +213,7 @@ describe('archivo pendiente', () => {
     }));
 
   it('si no puede guardar, lanza y entrega el contenido completo para guardarlo a mano', () =>
-    inTemp((path, dir) => {
+    inTemp((_path, dir) => {
       let reported = '';
       writeFileSync(`${dir}/no-es-carpeta`, '');
       const file = createPendingFile(`${dir}/no-es-carpeta/pnr.json`, (message: string) => {

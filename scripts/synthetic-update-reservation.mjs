@@ -337,7 +337,7 @@ const write = (name, operation, cases, source) => {
 };
 const BASE =
   'Sobres armados para ADR-034 (#267) a partir de los ejemplos oficiales de Update Itinerary 1.19.22, en el sobre SOAP de trip-search.sandbox-validate.json. Ninguno se vio en Sabre (ver source de cada uno).';
-const getBody = (label, rows) =>
+const getBody = (_label, rows) =>
   rows === null ? stlError('GetReservationRS', '700226', 'PNR not found, caused by [PNR not found, code: 100123, severity: MODERATE]') : getRS(rows);
 write(
   'get-reservation',

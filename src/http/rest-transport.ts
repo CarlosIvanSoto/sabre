@@ -1,7 +1,7 @@
 // Transporte REST del cliente `Sabre`: fetch JSON, detección de errores y reintentos.
 // Ver sabre-wiki/wiki/sdk/manejo-y-mapeo-de-errores.md y politica-de-reintentos-y-backoff.md.
 import { definedOnly, type ResolvedConfig } from '../config.js';
-import { SabreError, SabreGatewayError } from '../errors/index.js';
+import { type SabreError, SabreGatewayError } from '../errors/index.js';
 import { EventLogger } from '../logging/logger.js';
 import { type RawRequestCapture, rawRequestHeaders, type SabreRawRequestCallback } from './raw-request.js';
 import type { SabreRawResponse, SabreRawResponseCallback } from './raw-response.js';

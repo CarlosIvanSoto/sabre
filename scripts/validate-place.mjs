@@ -110,7 +110,7 @@ async function removeDesignated(current, label) {
     current = await step(`${label}: remove`, () => session.queue.remove({}, options), stepSummary);
   }
   await leave(`${label}: exit`);
-  return current !== undefined && current.done ? 'end' : 'stopped';
+  return current?.done ? 'end' : 'stopped';
 }
 
 /** Vacía las dos colas de prueba, sacando solo PNR designados. */

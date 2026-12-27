@@ -118,6 +118,7 @@ export function buildBookingFlightDetails(source: BookingFlightDetailsSource): F
   const priced: PricedSeat[] = [];
   for (const selection of seats) {
     const flight = flights[validSeat(selection, flights.length, travelerCount)]!;
+    // biome-ignore lint/suspicious/noAssignInExpressions: crea la lista la primera vez que el vuelo recibe un asiento.
     (flight.seats ??= []).push({ number: selection.number, travelerIndex: selection.travelerIndex });
     const price = seatAvailability === undefined ? undefined : seatPrice(seatAvailability, flight, selection.number);
     if (price !== undefined) {

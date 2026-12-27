@@ -121,6 +121,7 @@ export class SabreSession {
   static {
     // `await using` es un extra: solo si el runtime tiene el símbolo (Node 22 no tiene la
     // sintaxis nativa, y algunos runtimes edge no tienen el símbolo).
+    // biome-ignore lint/complexity/noThisInStatic: en el bloque `static`, `this` es la propia clase.
     installAsyncDispose(this.prototype, (Symbol as { asyncDispose?: symbol }).asyncDispose);
   }
 

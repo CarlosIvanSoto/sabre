@@ -80,7 +80,9 @@ export function fictionalizeDates(text, { today }) {
     [today, FICTIONAL_TODAY],
     [yesterday, addDays(FICTIONAL_TODAY, -1)],
   ]);
-  older.forEach((date, index) => mapped.set(date, addDays(FICTIONAL_TODAY, -(3 + 9 * (older.length - 1 - index)))));
+  older.forEach((date, index) => {
+    mapped.set(date, addDays(FICTIONAL_TODAY, -(3 + 9 * (older.length - 1 - index))));
+  });
   let previous = today;
   let previousFictional = FICTIONAL_TODAY;
   for (const date of future) {

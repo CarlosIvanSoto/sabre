@@ -24,15 +24,6 @@ if (mode !== 'direct' && mode !== 'connection') {
   process.exit(2);
 }
 
-const env = (name, fallback) => {
-  const value = process.env[name] ?? fallback;
-  if (value === undefined || value === '') {
-    console.error(`falta la variable de entorno ${name}`);
-    process.exit(2);
-  }
-  return value;
-};
-
 const { credentials, user, pcc } = envCredentials();
 const { username } = credentials;
 
@@ -82,7 +73,7 @@ const result = await sabre.air.bargainFinderMax(search);
 const candidates = result.itineraryGroups.flatMap((group) => group.itineraries.map((itinerary) => ({ group, itinerary })));
 const connects = ({ itinerary }) => itinerary.legs.some((leg) => leg.schedules.length > 1);
 const nextDay = ({ itinerary }) => itinerary.legs.some((leg) => leg.schedules.some((s) => s.departureDateAdjustment));
-const overnight = ({ group, itinerary }) =>
+const overnight = ({ itinerary }) =>
   itinerary.legs.some((leg) => leg.schedules.some((s, i) => i > 0 && s.departure.time.slice(0, 8) < leg.schedules[i - 1].departure.time.slice(0, 8)));
 const chosen = mode === 'direct' ? candidates[0] : (candidates.find(nextDay) ?? candidates.find(overnight) ?? candidates.find(connects) ?? candidates[0]);
 if (chosen === undefined) {

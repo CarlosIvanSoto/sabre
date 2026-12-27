@@ -128,6 +128,7 @@ function fail(message: string): never {
   throw new TypeError(`sabre-client/testing: ${message}`);
 }
 
+// biome-ignore lint/suspicious/noShadowRestrictedNames: helper local de XML; el `escape` global no se usa.
 const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function node(value: unknown): XmlNode | undefined {

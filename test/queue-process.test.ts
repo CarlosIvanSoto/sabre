@@ -6,8 +6,7 @@ import { entry, fault, hostError, legacyClient, queueRS, rejection, sentBody, se
 
 const END = 'END OF DISPLAY FOR REQUESTED DATA';
 
-const item = (locator: string) =>
-  queueRS(success, `<Line><UniqueID ID="${locator}"/></Line><Paragraph><Text>011  SEE REMARKS</Text></Paragraph>`);
+const item = (locator: string) => queueRS(success, `<Line><UniqueID ID="${locator}"/></Line><Paragraph><Text>011  SEE REMARKS</Text></Paragraph>`);
 const placed = (locator: string) =>
   `<QueuePlaceRS xmlns="http://webservices.sabre.com/sabreXML/2011/10" xmlns:stl="http://services.sabre.com/STL/v01" Version="2.0.4"><stl:ApplicationResults status="Complete">${success}</stl:ApplicationResults><Text>1.1PEREZ/JUAN</Text><Text>H8GI.H8GI*AB1 1230/18FEB25 ${locator} H</Text></QueuePlaceRS>`;
 const end = queueRS(success, `<Paragraph><Text>${END}</Text></Paragraph>`);
@@ -35,11 +34,7 @@ function sent(fetch: ReturnType<typeof mockFetch>): string[] {
 describe('queue.process', () => {
   it('recorre la cola hasta el fin, con cada acción del callback', async () => {
     const { fetch, session } = await openWith(ok(item('AAA111')), ok(item('BBB222')), ok(placed('CCC333')), ok(end));
-    const actions: QueueProcessAction[] = [
-      { action: 'remove' },
-      { action: 'place', to: [{ queue: 50, instructionCode: 11 }] },
-      { action: 'ignore' },
-    ];
+    const actions: QueueProcessAction[] = [{ action: 'remove' }, { action: 'place', to: [{ queue: 50, instructionCode: 11 }] }, { action: 'ignore' }];
     const seen: string[] = [];
     const result = await session.queue.process({ queue: 12 }, async (current) => {
       seen.push(current.locator);
@@ -145,10 +140,7 @@ describe('queue.process', () => {
   });
 
   it('con un SabreSessionError no intenta salir', async () => {
-    const { fetch, session } = await openWith(
-      ok(item('AAA111')),
-      xml(500, soap(fault('soap-env:Client.InvalidSecurityToken', 'USG_INVALID_SESSION'))),
-    );
+    const { fetch, session } = await openWith(ok(item('AAA111')), xml(500, soap(fault('soap-env:Client.InvalidSecurityToken', 'USG_INVALID_SESSION'))));
     expect(await rejection(session.queue.process({ queue: 12 }, () => ({ action: 'ignore' })))).toBeInstanceOf(SabreSessionError);
     expect(sent(fetch)).toEqual(['Q', 'I']);
   });
@@ -164,7 +156,7 @@ describe('queue.process', () => {
   it.each([
     ['limit 0', { queue: 12, limit: 0 }, 'sabre-client: limit debe ser un entero mayor o igual a 1'],
     ['limit no entero', { queue: 12, limit: 1.5 }, 'sabre-client: limit debe ser un entero mayor o igual a 1'],
-    ['una cola inválida', { queue: -1 }, 'sabre-client: queue debe ser un número de cola entero de 0 a 511, una cola alfabética (\'S\') o { name }'],
+    ['una cola inválida', { queue: -1 }, "sabre-client: queue debe ser un número de cola entero de 0 a 511, una cola alfabética ('S') o { name }"],
   ])('%s lanza TypeError sin red', async (_name, request, message) => {
     const { fetch, session } = await openWith();
     expect(await rejection(session.queue.process(request, () => ({ action: 'ignore' })))).toEqual(new TypeError(message));

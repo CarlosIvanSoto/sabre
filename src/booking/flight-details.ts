@@ -153,14 +153,10 @@ function validSeat(selection: BookingSeatSelection, flightCount: number, travele
     throw new TypeError(`sabre-client: el asiento ${String(number)} no cumple ^[0-9]+[A-Z]$ (p. ej. 13A)`);
   }
   if (!Number.isInteger(segmentIndex) || segmentIndex < 1 || segmentIndex > flightCount) {
-    throw new TypeError(
-      `sabre-client: el asiento ${number} pide el vuelo ${segmentIndex}, y hay ${flightCount} (empieza en 1)`,
-    );
+    throw new TypeError(`sabre-client: el asiento ${number} pide el vuelo ${segmentIndex}, y hay ${flightCount} (empieza en 1)`);
   }
   if (!Number.isInteger(travelerIndex) || travelerIndex < 1 || travelerIndex > travelerCount) {
-    throw new TypeError(
-      `sabre-client: el asiento ${number} pide el viajero ${travelerIndex}, y hay ${travelerCount} (empieza en 1)`,
-    );
+    throw new TypeError(`sabre-client: el asiento ${number} pide el viajero ${travelerIndex}, y hay ${travelerCount} (empieza en 1)`);
   }
   return segmentIndex - 1;
 }
@@ -170,11 +166,7 @@ function validSeat(selection: BookingSeatSelection, flightCount: number, travele
  * fecha y aeropuerto de salida, no por `id`: así no depende de cómo se armó el request.
  * Ruta: `seats[].offerItemRefIds` → `offerItems[].priceDefinitionRef` → `priceDefinitions[]`.
  */
-function seatPrice(
-  availability: GetSeatsResponse,
-  flight: FlightToBook,
-  number: string,
-): { amount: string; currencyCode: string } | undefined {
+function seatPrice(availability: GetSeatsResponse, flight: FlightToBook, number: string): { amount: string; currencyCode: string } | undefined {
   const { response } = availability;
   const segmentIds = new Set(
     response.segments

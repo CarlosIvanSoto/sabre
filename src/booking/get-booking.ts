@@ -4,15 +4,7 @@ import { type SabreBusinessError, SabreError, type SabreWarning } from '../error
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';
 import { utcTimestamp } from '../http/utc-timestamp.js';
-import {
-  type BookingResponseError,
-  isObject,
-  isWarning,
-  nonEmpty,
-  responseErrors,
-  toBusinessError,
-  toWarning,
-} from './booking-errors.js';
+import { type BookingResponseError, isObject, isWarning, nonEmpty, responseErrors, toBusinessError, toWarning } from './booking-errors.js';
 import type { Booking } from './create-booking.js';
 import { rawHooks, type SabreRawRequestCallback } from '../http/raw-request.js';
 
@@ -139,11 +131,7 @@ export interface GetBookingResponse extends Booking {
  * Get Booking: lectura idempotente. Los 429/5xx de gateway se reintentan con la política
  * genérica, y también `INTERNAL_SERVER_TIMEOUT` y `DOWNLINE_SERVICE_FAILURE`.
  */
-export async function getBooking(
-  transport: RestTransport,
-  request: GetBookingRequest,
-  options: GetBookingOptions = {},
-): Promise<GetBookingResponse> {
+export async function getBooking(transport: RestTransport, request: GetBookingRequest, options: GetBookingOptions = {}): Promise<GetBookingResponse> {
   if (!isObject(request) || !nonEmpty(request.confirmationId)) {
     throw new TypeError('sabre-client: booking.get espera { confirmationId: string, ... }');
   }

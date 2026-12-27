@@ -152,8 +152,7 @@ describe('examples/booking-lifecycle: secuencia', () => {
     expect(create).not.toHaveProperty('targetPcc');
     expect(create).not.toHaveProperty('errorHandlingPolicy');
     const pricing = (create!.flightDetails as { flightPricing: Array<{ priceComparisons: unknown[] }> }).flightPricing[0]!;
-    const total = direct.response.body.groupedItineraryResponse.itineraryGroups[0]!.itineraries[0]!.pricingInformation[0]!.fare
-      .totalFare.totalPrice;
+    const total = direct.response.body.groupedItineraryResponse.itineraryGroups[0]!.itineraries[0]!.pricingInformation[0]!.fare.totalFare.totalPrice;
     expect(pricing.priceComparisons).toEqual([{ desiredAmount: String(total), comparisonType: 'INCREASE_BY_AMOUNT', amount: '0' }]);
 
     expect(calls(fetch, '/getBooking')).toEqual([
@@ -207,10 +206,7 @@ describe('examples/booking-lifecycle: secuencia', () => {
 
   it('si Get de verificación lanza, cancela igual', async () => {
     const { fetch, sabre } = client({
-      gets: [
-        () => json(200, { errors: [{ category: 'APPLICATION_ERROR', type: 'BOOKING_NOT_FOUND', description: 'x' }] }),
-        () => emptyBooking(),
-      ],
+      gets: [() => json(200, { errors: [{ category: 'APPLICATION_ERROR', type: 'BOOKING_NOT_FOUND', description: 'x' }] }), () => emptyBooking()],
     });
     const report = await run(sabre).promise;
     expect(report.failure).toMatchObject({ name: 'SabreBusinessError', code: 'BOOKING_NOT_FOUND' });
@@ -312,8 +308,7 @@ describe('examples/booking-lifecycle: sin PNR', () => {
 
   it('Create rechazado por Sabre (UNAUTHORIZED) no escribe lock: la corrida no se consume', async () => {
     const { fetch, sabre } = client({
-      create: () =>
-        json(200, { errors: [{ category: 'UNAUTHORIZED', type: 'UNAUTHORIZED_ACCESS', description: 'Expired or invalid security token' }] }),
+      create: () => json(200, { errors: [{ category: 'UNAUTHORIZED', type: 'UNAUTHORIZED_ACCESS', description: 'Expired or invalid security token' }] }),
     });
     const { promise, lock } = run(sabre);
     await expect(promise).rejects.toMatchObject({ name: 'SabreBusinessError', code: 'UNAUTHORIZED_ACCESS' });

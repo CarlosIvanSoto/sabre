@@ -92,12 +92,11 @@ const travelerFromEnv = () => {
     contactInfo: { emails: [email], phones: [phone] },
   };
 };
-const passenger =
-  resuming
-    ? undefined
-    : production || process.env.SABRE_TRAVELER_SURNAME !== undefined
-      ? travelerFromEnv()
-      : { traveler: SYNTHETIC_TRAVELER, contactInfo: { emails: ['test@example.com'], phones: ['5550000000'] } };
+const passenger = resuming
+  ? undefined
+  : production || process.env.SABRE_TRAVELER_SURNAME !== undefined
+    ? travelerFromEnv()
+    : { traveler: SYNTHETIC_TRAVELER, contactInfo: { emails: ['test@example.com'], phones: ['5550000000'] } };
 
 const departureDays = production
   ? integer('SABRE_DEPARTURE_DAYS', 75, PILOT_DEPARTURE_DAYS.min, PILOT_DEPARTURE_DAYS.max)
@@ -133,8 +132,7 @@ const credentials = buildCredentials({
   clientId: process.env.SABRE_CLIENT_ID || undefined,
   clientSecret: process.env.SABRE_CLIENT_SECRET || undefined,
 });
-const tokenStore =
-  process.env.SABRE_TOKEN_STORE === 'file' ? (await import('../scripts/file-token-store.mjs')).fileTokenStore : undefined;
+const tokenStore = process.env.SABRE_TOKEN_STORE === 'file' ? (await import('../scripts/file-token-store.mjs')).fileTokenStore : undefined;
 // El SDK ya redacta el contexto antes de llamar al logger.
 const logger = process.env.SABRE_DEBUG === '1' ? console : undefined;
 
@@ -194,9 +192,7 @@ try {
       signal: interrupt.signal,
       onStep,
       confirm: async (preview) => {
-        console.log(
-          `\nSe va a crear este PNR (sin pago ni emisión, FUTURE_TICKETING con fecha ${preview.ticketingDate} en el PCC ${bookingPcc}):`,
-        );
+        console.log(`\nSe va a crear este PNR (sin pago ni emisión, FUTURE_TICKETING con fecha ${preview.ticketingDate} en el PCC ${bookingPcc}):`);
         for (const f of preview.flights) console.log(`  ${f.flight} · ${f.departure} · clase ${f.bookingClass}`);
         console.log(`  precio revalidado ${preview.price} (BFM ${preview.searchPrice}) · umbral: ninguna subida`);
         console.log(`  pasajero ${preview.traveler}`);

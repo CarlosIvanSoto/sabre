@@ -132,7 +132,9 @@ describe('RestTransport con reintentos (timers falsos)', () => {
   it('un abort durante la espera corta los reintentos', async () => {
     const controller = new AbortController();
     const fetch = mockFetch(json(503), json(200, {}));
-    const result = transport(fetch).request({ ...shop, signal: controller.signal }).catch((e: unknown) => e);
+    const result = transport(fetch)
+      .request({ ...shop, signal: controller.signal })
+      .catch((e: unknown) => e);
     await vi.advanceTimersByTimeAsync(100);
     controller.abort(new DOMException('cancelado', 'AbortError'));
     const error = await result;

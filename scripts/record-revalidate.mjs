@@ -83,13 +83,8 @@ const candidates = result.itineraryGroups.flatMap((group) => group.itineraries.m
 const connects = ({ itinerary }) => itinerary.legs.some((leg) => leg.schedules.length > 1);
 const nextDay = ({ itinerary }) => itinerary.legs.some((leg) => leg.schedules.some((s) => s.departureDateAdjustment));
 const overnight = ({ group, itinerary }) =>
-  itinerary.legs.some((leg) =>
-    leg.schedules.some((s, i) => i > 0 && s.departure.time.slice(0, 8) < leg.schedules[i - 1].departure.time.slice(0, 8)),
-  );
-const chosen =
-  mode === 'direct'
-    ? candidates[0]
-    : (candidates.find(nextDay) ?? candidates.find(overnight) ?? candidates.find(connects) ?? candidates[0]);
+  itinerary.legs.some((leg) => leg.schedules.some((s, i) => i > 0 && s.departure.time.slice(0, 8) < leg.schedules[i - 1].departure.time.slice(0, 8)));
+const chosen = mode === 'direct' ? candidates[0] : (candidates.find(nextDay) ?? candidates.find(overnight) ?? candidates.find(connects) ?? candidates[0]);
 if (chosen === undefined) {
   console.error('BFM no devolvió itinerarios');
   process.exit(1);
@@ -100,7 +95,14 @@ const adjustments = JSON.stringify(bfmRaw).match(/"departureDateAdjustment":\s*-
 console.log(`BFM: ${candidates.length} itinerarios; departureDateAdjustment en la respuesta cruda: ${adjustments.length}`);
 console.log(
   `elegido: ${chosen.itinerary.legs
-    .map((leg) => leg.schedules.map((s) => `${s.carrier.marketing}${s.carrier.marketingFlightNumber} ${s.departure.airport}${s.departure.time}→${s.arrival.airport}${s.arrival.time}${s.arrival.dateAdjustment ? `+${s.arrival.dateAdjustment}` : ''}${s.departureDateAdjustment ? ` (sale +${s.departureDateAdjustment})` : ''}`).join(' / '))
+    .map((leg) =>
+      leg.schedules
+        .map(
+          (s) =>
+            `${s.carrier.marketing}${s.carrier.marketingFlightNumber} ${s.departure.airport}${s.departure.time}→${s.arrival.airport}${s.arrival.time}${s.arrival.dateAdjustment ? `+${s.arrival.dateAdjustment}` : ''}${s.departureDateAdjustment ? ` (sale +${s.departureDateAdjustment})` : ''}`,
+        )
+        .join(' / '),
+    )
     .join(' | ')}`,
 );
 

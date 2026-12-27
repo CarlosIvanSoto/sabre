@@ -48,16 +48,18 @@ const deleteUnWithout = (id: string) => xml(200, withoutSegment(bodyOf(updateFix
  * es el de `get <label>` sin el segmento `id`: una baja limpia que las fixtures no traen (un `HK`).
  */
 const deletedFrom = (label: string, id: string) =>
-  xml(200, bodyOf(updateFixture, 'delete-un').replace(reservationOf(bodyOf(updateFixture, 'delete-un')), withoutSegment(reservationOf(bodyOf(getFixture, label)), id)));
+  xml(
+    200,
+    bodyOf(updateFixture, 'delete-un').replace(reservationOf(bodyOf(updateFixture, 'delete-un')), withoutSegment(reservationOf(bodyOf(getFixture, label)), id)),
+  );
 /** `error-orchestration-cancel` (700432) con `extra` después de `Errors`: `Results` o `Reservation`. */
 const rejectedWith = (extra: string) => xml(200, bodyOf(updateFixture, 'error-orchestration-cancel').replace('</stl19:Errors>', `</stl19:Errors>${extra}`));
 /** `get <label>` con el `Product` del segmento `id` cambiado por `product` (`undefined` lo quita). */
 const getWithProduct = (label: string, id: string, product: string | undefined) =>
   xml(
     200,
-    bodyOf(getFixture, label).replace(
-      new RegExp(`<stl19:Product id="${id}">[\\s\\S]*?</stl19:Product>`),
-      (found) => (product === undefined ? '' : found.replace(`<stl19:Product id="${id}">`, `<stl19:Product id="${product}">`)),
+    bodyOf(getFixture, label).replace(new RegExp(`<stl19:Product id="${id}">[\\s\\S]*?</stl19:Product>`), (found) =>
+      product === undefined ? '' : found.replace(`<stl19:Product id="${id}">`, `<stl19:Product id="${product}">`),
     ),
   );
 
@@ -74,7 +76,8 @@ async function openWith(...responses: Array<Response | Error>) {
 /** El elemento `root` completo: hasta su cierre, o hasta `/>` si es vacío. */
 const payloadOf = (envelope: string, root: string) => new RegExp(`<${root}\\b[^>]*?(/>|>[\\s\\S]*?</${root}>)`).exec(envelope)?.[0];
 const actions = (fetch: ReturnType<typeof mockFetch>) => fetch.mock.calls.slice(1).map((_call, index) => sentTag(sentBody(fetch, index + 1), 'eb:Action'));
-const states = (segments: { id: string; previousStatus?: string; status: string }[]) => segments.map((segment) => [segment.id, segment.previousStatus, segment.status]);
+const states = (segments: { id: string; previousStatus?: string; status: string }[]) =>
+  segments.map((segment) => [segment.id, segment.previousStatus, segment.status]);
 
 describe('reservation.removeAirSegments: requests', () => {
   it('manda GetReservationRQ Stateful y UpdateReservationRQ con un ProductUpdate op="D" por segmento, en una sola llamada', async () => {
@@ -196,7 +199,10 @@ describe('reservation.removeAirSegments: resultado', () => {
   });
 
   it('NOT_APPLIED: Success, pero el UpdateResult de la baja no es SUCCESS', async () => {
-    const { session } = await openWith(get('tk-un-hx'), xml(200, bodyOf(updateFixture, 'delete-un-hx').replace('UpdateId="2" Status="SUCCESS"', 'UpdateId="2" Status="FAILED"')));
+    const { session } = await openWith(
+      get('tk-un-hx'),
+      xml(200, bodyOf(updateFixture, 'delete-un-hx').replace('UpdateId="2" Status="SUCCESS"', 'UpdateId="2" Status="FAILED"')),
+    );
     const result = await session.reservation.removeAirSegments({ ...REQUEST, segmentIds: ['8', '10'] });
 
     expect(result.changed).toEqual(['8', '10']);
@@ -232,7 +238,12 @@ describe('reservation.removeAirSegments: no escribe', () => {
     const error = await rejection(session.reservation.removeAirSegments({ ...REQUEST, segmentIds: ['8', '9'] }));
 
     expect(error).toBeInstanceOf(SabreReservationUpdateError);
-    expect(error).toMatchObject({ reason: 'SEGMENT_STATUS_NOT_ALLOWED', code: 'SEGMENT_STATUS_NOT_ALLOWED', expectedSegments: ['8', '9'], actualSegments: ['9'] });
+    expect(error).toMatchObject({
+      reason: 'SEGMENT_STATUS_NOT_ALLOWED',
+      code: 'SEGMENT_STATUS_NOT_ALLOWED',
+      expectedSegments: ['8', '9'],
+      actualSegments: ['9'],
+    });
     expect((error as Error).message).toContain('9 (HK)');
     expect(actions(fetch)).toEqual(['GetReservationRQ']);
   });
@@ -306,7 +317,9 @@ describe('reservation.removeAirSegments: no escribe', () => {
 
   it('retry.maxRetries distinto de 0 lanza TypeError sin red', async () => {
     const { fetch, session } = await openWith();
-    await expect(session.reservation.removeAirSegments(REQUEST, { retry: { maxRetries: 1 } })).rejects.toThrow(/reservation\.removeAirSegments.*retry\.maxRetries/);
+    await expect(session.reservation.removeAirSegments(REQUEST, { retry: { maxRetries: 1 } })).rejects.toThrow(
+      /reservation\.removeAirSegments.*retry\.maxRetries/,
+    );
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 });
@@ -327,7 +340,11 @@ describe('reservation.removeAirSegments: errores de Sabre en el Update', () => {
   });
 
   it.each([
-    ['UpdateResult SUCCESS del primero', '<stl19:Results><stl19:UpdateResult UpdateId="1" Status="SUCCESS"><stl19:Item op="D"/></stl19:UpdateResult><stl19:UpdateResult UpdateId="2" Status="FAILED"><stl19:Item op="D"/></stl19:UpdateResult></stl19:Results>', 'UpdateId 1'],
+    [
+      'UpdateResult SUCCESS del primero',
+      '<stl19:Results><stl19:UpdateResult UpdateId="1" Status="SUCCESS"><stl19:Item op="D"/></stl19:UpdateResult><stl19:UpdateResult UpdateId="2" Status="FAILED"><stl19:Item op="D"/></stl19:UpdateResult></stl19:Results>',
+      'UpdateId 1',
+    ],
     ['Reservation sin el 8', () => withoutSegment(reservationOf(bodyOf(getFixture, 'tk-un-hx')), '8'), '8 ya no está'],
   ] as const)('baja parcial (%s): Errors con evidencia de una baja aplicada da PARTIALLY_APPLIED, sin IgnoreTransaction', async (_case, extra, detail) => {
     const { fetch, session } = await openWith(get('tk-un-hx'), rejectedWith(typeof extra === 'string' ? extra : extra()), ignored());
@@ -340,7 +357,10 @@ describe('reservation.removeAirSegments: errores de Sabre en el Update', () => {
   });
 
   it.each([
-    ['UpdateResult sin ningún SUCCESS', '<stl19:Results><stl19:UpdateResult UpdateId="1" Status="FAILED"><stl19:Item op="D"/></stl19:UpdateResult></stl19:Results>'],
+    [
+      'UpdateResult sin ningún SUCCESS',
+      '<stl19:Results><stl19:UpdateResult UpdateId="1" Status="FAILED"><stl19:Item op="D"/></stl19:UpdateResult></stl19:Results>',
+    ],
     ['Reservation con los dos segmentos', () => reservationOf(bodyOf(getFixture, 'tk-un-hx'))],
     ['Reservation sin Segments', () => reservationOf(bodyOf(getFixture, 'tk-un-hx')).replace(/<stl19:Segments>[\s\S]*<\/stl19:Segments>/, '')],
   ] as const)('Errors sin evidencia de baja (%s): SABRE_ERROR con IgnoreTransaction', async (_case, extra) => {
@@ -390,7 +410,11 @@ describe('reservation.removeAirSegments: inciertos', () => {
 
   it.each([
     ['como SOAP fault 500', 'GATEWAY_5XX', () => xml(500, soap(fault('soap-env:Server', 'PREVIOUS ENTRY ACTIVE')))],
-    ['como stl:ApplicationResults/Error', 'PREVIOUS_ENTRY_ACTIVE', () => applicationError('UpdateReservationRS', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'PREVIOUS ENTRY ACTIVE')],
+    [
+      'como stl:ApplicationResults/Error',
+      'PREVIOUS_ENTRY_ACTIVE',
+      () => applicationError('UpdateReservationRS', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'PREVIOUS ENTRY ACTIVE'),
+    ],
     [
       'como Errors/Error de STL 1.19',
       'PREVIOUS_ENTRY_ACTIVE',
@@ -479,7 +503,12 @@ describe('reservation.removeAirSegments: inciertos', () => {
 
 // Lo que usa el fake de #270 para aplicar los mismos chequeos que el SDK (ADR-034 §5).
 describe('checkRemovableSegments y validateRemoveAirSegmentsRequest', () => {
-  const segment = (id: string, status: string, productId: string | null = id) => ({ id, sequence: Number(id), status, ...(productId === null ? {} : { productId }) });
+  const segment = (id: string, status: string, productId: string | null = id) => ({
+    id,
+    sequence: Number(id),
+    status,
+    ...(productId === null ? {} : { productId }),
+  });
   const pnr = [segment('8', 'UN'), segment('10', 'TK'), segment('9', 'HK'), segment('11', 'HX', '12')];
   const check = (ids: string[], allowed: string[] = ['UN', 'HX'], raw?: unknown) => {
     try {
@@ -519,8 +548,14 @@ describe('checkRemovableSegments y validateRemoveAirSegmentsRequest', () => {
   });
 
   it('validateRemoveAirSegmentsRequest normaliza ids y estados', () => {
-    expect(validateRemoveAirSegmentsRequest({ ...REQUEST, segmentIds: [' 8 ', '8', '10'] }, {})).toEqual({ segmentIds: ['8', '10'], allowedStatuses: ['UN', 'HX'] });
-    expect(validateRemoveAirSegmentsRequest({ ...REQUEST, allowedStatuses: [' hk', 'HK', 'un'] }, {})).toEqual({ segmentIds: ['8'], allowedStatuses: ['HK', 'UN'] });
+    expect(validateRemoveAirSegmentsRequest({ ...REQUEST, segmentIds: [' 8 ', '8', '10'] }, {})).toEqual({
+      segmentIds: ['8', '10'],
+      allowedStatuses: ['UN', 'HX'],
+    });
+    expect(validateRemoveAirSegmentsRequest({ ...REQUEST, allowedStatuses: [' hk', 'HK', 'un'] }, {})).toEqual({
+      segmentIds: ['8'],
+      allowedStatuses: ['HK', 'UN'],
+    });
     expect(() => validateRemoveAirSegmentsRequest({ ...REQUEST, allowedStatuses: [] }, {})).toThrow(TypeError);
   });
 });

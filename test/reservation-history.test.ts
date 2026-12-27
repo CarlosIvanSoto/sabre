@@ -157,7 +157,9 @@ describe('reservation.history: respuestas', () => {
   });
 
   it('los stl:Warning no lanzan', async () => {
-    const payload = historyRS(`<stl:ApplicationResults status="Complete">${success}${entry('Warning', 'WARN.SWS.HOST.WARNING_RETURNED', 'ALGO')}</stl:ApplicationResults>`);
+    const payload = historyRS(
+      `<stl:ApplicationResults status="Complete">${success}${entry('Warning', 'WARN.SWS.HOST.WARNING_RETURNED', 'ALGO')}</stl:ApplicationResults>`,
+    );
     const { session } = await openWith(xml(200, soap(payload)));
     const { warnings } = await session.reservation.history('ABC123');
     expect(warnings[0]).toBeInstanceOf(SabreWarning);
@@ -165,7 +167,9 @@ describe('reservation.history: respuestas', () => {
   });
 
   it('un stl:Error (un PNR que no existe) es un SabreBusinessError de itineraryHistory', async () => {
-    const payload = historyRS(`<stl:ApplicationResults status="NotProcessed">${entry('Error', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'NO RECORD LOCATOR FOUND')}</stl:ApplicationResults>`);
+    const payload = historyRS(
+      `<stl:ApplicationResults status="NotProcessed">${entry('Error', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'NO RECORD LOCATOR FOUND')}</stl:ApplicationResults>`,
+    );
     const { session } = await openWith(xml(200, soap(payload)));
     const error = await rejection(session.reservation.history('ABC123'));
     expect(error).toBeInstanceOf(SabreBusinessError);
@@ -219,7 +223,9 @@ describe('reservation.history: asientos (Item/Seats/Seat)', () => {
 
   it('junta los asientos de varios Item y de varios Seats, en orden', async () => {
     const seat = (action: string, number: string) => `<Seat Action="${action}" Number="${number}"/>`;
-    const inner = items(`<Item><Seats>${seat('A4G', '1.1')}${seat('A4G', '1.2')}</Seats><Seats>${seat('X4G', '2.1')}</Seats></Item><Item><Seats>${seat('X4G*', '3.1')}</Seats></Item>`);
+    const inner = items(
+      `<Item><Seats>${seat('A4G', '1.1')}${seat('A4G', '1.2')}</Seats><Seats>${seat('X4G', '2.1')}</Seats></Item><Item><Seats>${seat('X4G*', '3.1')}</Seats></Item>`,
+    );
     const { session } = await openWith(xml(200, soap(historyRS(`${complete}${info(1, inner)}`))));
     const [transaction] = (await session.reservation.history('ABC123')).transactions;
     expect(transaction!.seats.map((seat) => [seat.action, seat.number])).toEqual([
@@ -287,9 +293,17 @@ describe('reservation.history: elementos sin @Action', () => {
   });
 
   it('un Action vacío cuenta igual que uno ausente', async () => {
-    const { session } = await openWith(xml(200, soap(historyRS(`${complete}${info(1, '<GeneralInfo Action=""><Text>X</Text></GeneralInfo><GeneralInfo Action="  "><Text>Y</Text></GeneralInfo>')}`))));
+    const { session } = await openWith(
+      xml(
+        200,
+        soap(historyRS(`${complete}${info(1, '<GeneralInfo Action=""><Text>X</Text></GeneralInfo><GeneralInfo Action="  "><Text>Y</Text></GeneralInfo>')}`)),
+      ),
+    );
     const { transactions, warnings } = await session.reservation.history('ABC123');
-    expect(transactions[0]!.generalInfo).toEqual([{ action: '', text: 'X' }, { action: '', text: 'Y' }]);
+    expect(transactions[0]!.generalInfo).toEqual([
+      { action: '', text: 'X' },
+      { action: '', text: 'Y' },
+    ]);
     expect(warnings.map((w) => w.message)).toEqual(['itineraryHistory: 2 GeneralInfo sin Action (RPH 1)']);
   });
 

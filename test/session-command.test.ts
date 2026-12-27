@@ -14,7 +14,10 @@ const opened = () => xml(200, soap(createRS, tokenHeader(SESSION_TOKEN)));
  * (test de `sabre-legacy-client@1.0.8`): `stl:HostCommand` repite el comando y la pantalla va en
  * `Response`, con saltos de línea.
  */
-function commandRS(screen: string, results = '<stl:Success timeStamp="2025-03-22T18:43:48Z"><stl:SystemSpecificResults><stl:HostCommand LNIATA="6B3525">DC¥USD1/MXN/20MAR25</stl:HostCommand></stl:SystemSpecificResults></stl:Success>'): string {
+function commandRS(
+  screen: string,
+  results = '<stl:Success timeStamp="2025-03-22T18:43:48Z"><stl:SystemSpecificResults><stl:HostCommand LNIATA="6B3525">DC¥USD1/MXN/20MAR25</stl:HostCommand></stl:SystemSpecificResults></stl:Success>',
+): string {
   return `<SabreCommandLLSRS xmlns="http://webservices.sabre.com/sabreXML/2011/10" xmlns:stl="http://services.sabre.com/STL/v01" Version="2.0.0"><stl:ApplicationResults status="Complete">${results}</stl:ApplicationResults><Response>${screen}</Response></SabreCommandLLSRS>`;
 }
 
@@ -125,7 +128,7 @@ describe('session.command', () => {
 
     const screen = await session.command('DC¥USD1/MXN/20MAR25');
 
-    expect(screen).toEqual({ text: DC_SCREEN, warnings: [], messageId: '3412287548732070140' , respondedAt: '2026-10-31T12:00:00Z' });
+    expect(screen).toEqual({ text: DC_SCREEN, warnings: [], messageId: '3412287548732070140', respondedAt: '2026-10-31T12:00:00Z' });
     const sent = body(fetch, 1);
     expect(sent).toContain('<eb:Action>SabreCommandLLSRQ</eb:Action>');
     expect(sent).toContain('<HostCommand>DC¥USD1/MXN/20MAR25</HostCommand>');
@@ -206,7 +209,10 @@ describe('session.command', () => {
     const fetch = mockFetch(
       opened(),
       xml(500, soap(fault('soap-env:Server', 'ERR.SWS.HOST.ERROR'))),
-      xml(500, soap(fault('soap-env:Client.InvalidSecurityToken', 'Invalid or Expired binary security token', '<StackTrace>USG_INVALID_SECURITY_TOKEN</StackTrace>'))),
+      xml(
+        500,
+        soap(fault('soap-env:Client.InvalidSecurityToken', 'Invalid or Expired binary security token', '<StackTrace>USG_INVALID_SECURITY_TOKEN</StackTrace>')),
+      ),
     );
     const session = await legacy(fetch).client.openSession();
 

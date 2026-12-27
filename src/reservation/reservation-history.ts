@@ -247,9 +247,7 @@ function transaction(info: XmlNode, missing: MissingActions): ReservationHistory
   const source = node(node(info.ItineraryRef)?.Source);
   const rph = integer(attribute(info, 'RPH'));
   const items = asArray(node(node(info.ItineraryInfo)?.ReservationItems)?.Item);
-  const flightSegments = items.flatMap((item) =>
-    asArray(node(item)?.FlightSegment).map((segment) => flightSegment(node(segment) ?? {}, rph, missing)),
-  );
+  const flightSegments = items.flatMap((item) => asArray(node(item)?.FlightSegment).map((segment) => flightSegment(node(segment) ?? {}, rph, missing)));
   const seats = items.flatMap((item) =>
     asArray(node(item)?.Seats).flatMap((group) => asArray(node(group)?.Seat).map((seat) => historySeat(node(seat) ?? {}, rph, missing))),
   );

@@ -70,7 +70,11 @@ function queuesAndScan(env, maxScan) {
  * @returns {{ error?: string, step?: string, environment?: string, scanRequestType?: string, sessionPcc?: string, sessionPccLabel?: string, sessionContext?: string, restCheck?: boolean, write?: boolean, locator?: string, segmentIds?: string[], receivedFrom?: string, lock?: string, queues?: number[], scan?: number }}
  */
 export function resolvePlan(env, argv = []) {
-  if (env.SABRE_UPDATE_WRITE !== undefined) return { error: 'SABRE_UPDATE_WRITE ya no se acepta: el candado va en la línea de comandos (--write=<paso>:<localizador>:<ids>); quítala del entorno y de .env.production. No se escribe nada' };
+  if (env.SABRE_UPDATE_WRITE !== undefined)
+    return {
+      error:
+        'SABRE_UPDATE_WRITE ya no se acepta: el candado va en la línea de comandos (--write=<paso>:<localizador>:<ids>); quítala del entorno y de .env.production. No se escribe nada',
+    };
   const argument = writeArgument(argv);
   if (argument.error !== undefined) return { error: argument.error };
   const { lock } = argument;
@@ -96,7 +100,9 @@ export function resolvePlan(env, argv = []) {
     if (step === 'scan') {
       if (locator !== undefined) return { error: 'scan no usa SABRE_UPDATE_LOCATOR: para leer un PNR concreto, SABRE_UPDATE_STEP=read' };
       const found = queuesAndScan(env, 20);
-      return found.error === undefined ? { step, environment, write: false, scanRequestType: scanType.requestType, ...sessionPart, ...restCheck.plan, ...found } : found;
+      return found.error === undefined
+        ? { step, environment, write: false, scanRequestType: scanType.requestType, ...sessionPart, ...restCheck.plan, ...found }
+        : found;
     }
     const found = queuesAndScan(env, 20);
     if (found.error !== undefined) return found;
@@ -113,11 +119,22 @@ export function resolvePlan(env, argv = []) {
   if (receivedFromText !== undefined && receivedFromText.trim() === '') return { error: 'SABRE_UPDATE_RECEIVED_FROM no puede ir vacío' };
   const receivedFrom = receivedFromText?.trim();
 
-  const plan = { step, environment, ...sessionPart, locator, segmentIds, ...(receivedFrom === undefined ? {} : { receivedFrom }), lock: `${step}:${locator}:${segmentIds.join(',')}` };
+  const plan = {
+    step,
+    environment,
+    ...sessionPart,
+    locator,
+    segmentIds,
+    ...(receivedFrom === undefined ? {} : { receivedFrom }),
+    lock: `${step}:${locator}:${segmentIds.join(',')}`,
+  };
   if (lock === undefined) return { ...plan, write: false };
   if (lock !== plan.lock) return { error: `el candado no cuadra: debe ser exactamente --write=${plan.lock} (recibido: --write=${lock}); no se escribe nada` };
   if (environment !== 'production') return { error: 'las escrituras de ADR-034 solo se prueban en producción: en CERT no hay TK; no se escribe nada' };
-  if (receivedFrom === undefined) return { error: `falta SABRE_UPDATE_RECEIVED_FROM: la escritura no tiene default (p. ej. SABRE_UPDATE_RECEIVED_FROM=${RECEIVED_FROM_EXAMPLE}); no se escribe nada` };
+  if (receivedFrom === undefined)
+    return {
+      error: `falta SABRE_UPDATE_RECEIVED_FROM: la escritura no tiene default (p. ej. SABRE_UPDATE_RECEIVED_FROM=${RECEIVED_FROM_EXAMPLE}); no se escribe nada`,
+    };
   return { ...plan, write: true };
 }
 
@@ -161,7 +178,8 @@ export function resolveSessionPcc(env) {
   const value = viaTarget ? env.SABRE_TARGET_PCC : raw;
   const variable = viaTarget ? 'SABRE_TARGET_PCC (por SABRE_SESSION_PCC=target)' : 'SABRE_SESSION_PCC';
   if (value === undefined || value === '') return { error: 'SABRE_SESSION_PCC=target pide SABRE_TARGET_PCC, y no está definida' };
-  if (!isPcc(value)) return { error: `${variable} debe ser un PCC de 3 o 4 letras mayúsculas o dígitos (recibido: ${viaTarget ? 'un valor que no lo es' : value})` };
+  if (!isPcc(value))
+    return { error: `${variable} debe ser un PCC de 3 o 4 letras mayúsculas o dígitos (recibido: ${viaTarget ? 'un valor que no lo es' : value})` };
   return { pcc: value, label: viaTarget ? 'SABRE_TARGET_PCC' : 'SABRE_SESSION_PCC' };
 }
 
@@ -182,7 +200,8 @@ export function resolveSessionContext(env, sessionPcc) {
   const raw = env.SABRE_SESSION_CONTEXT;
   const context = raw === undefined || raw === '' ? 'aaa' : raw;
   if (!SESSION_CONTEXTS.includes(context)) return { error: `SABRE_SESSION_CONTEXT debe ser ${SESSION_CONTEXTS.join(', ')} (recibido: ${raw})` };
-  if (context !== 'aaa' && sessionPcc === undefined) return { error: `SABRE_SESSION_CONTEXT=${context} pide SABRE_SESSION_PCC (el PCC destino), y no está definida` };
+  if (context !== 'aaa' && sessionPcc === undefined)
+    return { error: `SABRE_SESSION_CONTEXT=${context} pide SABRE_SESSION_PCC (el PCC destino), y no está definida` };
   return { context };
 }
 
@@ -222,7 +241,10 @@ export function parseContextChange(payload, pcc) {
   const tokenNode = node.SecurityToken;
   const token = textOfNode(tokenNode).trim();
   const tokenUpdated = tokenNode?.['@Updated'] === 'true' && token !== '';
-  const lines = [node.Text].flat().filter((t) => t !== undefined).map(textOfNode);
+  const lines = [node.Text]
+    .flat()
+    .filter((t) => t !== undefined)
+    .map(textOfNode);
   const screen = lines.join('\n');
   const first = lines.map((line) => line.trim()).find((line) => line !== '');
   let verdict;
@@ -274,7 +296,10 @@ const AAA_SHAPE = '(?<![A-Z0-9])([A-Z0-9]{3,4})\\.([A-Z0-9]{3,4})\\*([A-Z0-9]{2,
  * @returns {{ ok: boolean, reason: string, activePcc?: string, home?: string, sine?: string }}
  */
 export function parseAaaScreen(screen, pcc) {
-  const lines = String(screen ?? '').split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '');
+  const lines = String(screen ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
   if (lines.length === 0) return { ok: false, reason: 'la pantalla vino vacía' };
   const first = new RegExp(`^${AAA_SHAPE}`).exec(lines[0]);
   if (first !== null) {
@@ -284,7 +309,10 @@ export function parseAaaScreen(screen, pcc) {
       : { ok: false, reason: `el host quedó en ${first[1]}, no en ${pcc}`, ...found };
   }
   const error = AAA_ERROR.exec(lines.join(' '));
-  return { ok: false, reason: error === null ? 'la primera línea no tiene la forma <PCC>.<home>*<sine>.<duty>' : `el host respondió un error: ${error[0].toUpperCase()}` };
+  return {
+    ok: false,
+    reason: error === null ? 'la primera línea no tiene la forma <PCC>.<home>*<sine>.<duty>' : `el host respondió un error: ${error[0].toUpperCase()}`,
+  };
 }
 
 /**
@@ -349,10 +377,14 @@ export function resolveScanRequestType(env, step) {
   if (raw === undefined || raw === '') return step === 'scan' || step === 'read' ? { requestType: 'Trip' } : {};
   const value = raw.trim().toLowerCase();
   if (value === 'stateless') {
-    return { error: 'SABRE_SCAN_REQUEST_TYPE=stateless no se acepta: la guía de Retrieve Itinerary 1.19.22 dice «Stateless requests can be used by airlines only». Usa trip (solo lectura, default) o stateful (con IgnoreTransaction después de cada PNR). No se abrió sesión' };
+    return {
+      error:
+        'SABRE_SCAN_REQUEST_TYPE=stateless no se acepta: la guía de Retrieve Itinerary 1.19.22 dice «Stateless requests can be used by airlines only». Usa trip (solo lectura, default) o stateful (con IgnoreTransaction después de cada PNR). No se abrió sesión',
+    };
   }
   if (!(value in SCAN_REQUEST_TYPES)) return { error: `SABRE_SCAN_REQUEST_TYPE debe ser ${Object.keys(SCAN_REQUEST_TYPES).join(' o ')} (recibido: ${raw})` };
-  if (step !== 'scan' && step !== 'read') return { error: `SABRE_SCAN_REQUEST_TYPE solo va con SABRE_UPDATE_STEP=scan o read (paso: ${step}): ${step} lee siempre Stateful, como el SDK` };
+  if (step !== 'scan' && step !== 'read')
+    return { error: `SABRE_SCAN_REQUEST_TYPE solo va con SABRE_UPDATE_STEP=scan o read (paso: ${step}): ${step} lee siempre Stateful, como el SDK` };
   return { requestType: SCAN_REQUEST_TYPES[value] };
 }
 
@@ -434,7 +466,15 @@ export function reservationOfError(error) {
  * @param {string} [options.name] el nombre del paso de la lectura
  * @returns {Promise<{ read: { value?: any, error?: unknown }, ignored: { value?: any, error?: unknown } }>}
  */
-export async function readStateful({ locator, send, step, label = (l) => l, operation = 'reservation.get', hooks = {}, name = `revisar ${label(locator)} (Stateful)` }) {
+export async function readStateful({
+  locator,
+  send,
+  step,
+  label = (l) => l,
+  operation = 'reservation.get',
+  hooks = {},
+  name = `revisar ${label(locator)} (Stateful)`,
+}) {
   const read = await step(name, () => send({ ...getReservationRequest(locator, 'Stateful', operation), ...hooks }));
   const ignored = await step(`IgnoreTransaction después de ${label(locator)}`, () => send(ignoreTransactionRequest(`${operation}.ignore`)));
   return { read, ignored };
@@ -461,11 +501,16 @@ export async function readCandidates({ candidates, requestType, send, step, labe
   const reads = [];
   for (const { locator, queues } of candidates) {
     const stateful = requestType === 'Stateful' ? await readStateful({ locator, send, step, label, operation }) : undefined;
-    const read = stateful?.read ?? (await step(`revisar ${label(locator)} (${requestType})`, () => send(getReservationRequest(locator, requestType, operation))));
+    const read =
+      stateful?.read ?? (await step(`revisar ${label(locator)} (${requestType})`, () => send(getReservationRequest(locator, requestType, operation))));
     const pnr = read.error === undefined ? readStlReservation(read.value?.raw) : reservationOfError(read.error);
     reads.push({ locator, queues, ok: read.error === undefined, pnr });
     if (stateful === undefined) continue;
-    if (stateful.ignored.error !== undefined) return { reads, stopped: `el IgnoreTransaction después de ${label(locator)} falló: no se lee otro PNR sobre un AAA que pudo quedar ocupado (el cierre de la sesión lo descarta)` };
+    if (stateful.ignored.error !== undefined)
+      return {
+        reads,
+        stopped: `el IgnoreTransaction después de ${label(locator)} falló: no se lee otro PNR sobre un AAA que pudo quedar ocupado (el cierre de la sesión lo descarta)`,
+      };
     const blocking = pnr.errors.find((e) => STATEFUL_BLOCKING_CODES.includes(String(e.code)));
     if (blocking !== undefined) return { reads, stopped: `${label(locator)} dio ${blocking.code}: el AAA tenía algo pendiente; no se lee otro PNR` };
   }
@@ -481,7 +526,16 @@ export async function readCandidates({ candidates, requestType, send, step, labe
  */
 export function pccAliasText(aliases) {
   const known = new Map(aliases.filter(([pcc, alias]) => typeof pcc === 'string' && pcc.length >= 3 && typeof alias === 'string'));
-  const pattern = known.size === 0 ? undefined : new RegExp(`(?<![\\p{L}\\p{N}])(${[...known.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp).join('|')})(?![\\p{L}\\p{N}])`, 'gu');
+  const pattern =
+    known.size === 0
+      ? undefined
+      : new RegExp(
+          `(?<![\\p{L}\\p{N}])(${[...known.keys()]
+            .sort((a, b) => b.length - a.length)
+            .map(escapeRegExp)
+            .join('|')})(?![\\p{L}\\p{N}])`,
+          'gu',
+        );
   return (text) => (pattern === undefined ? String(text) : String(text).replace(pattern, (pcc) => known.get(pcc)));
 }
 
@@ -570,7 +624,8 @@ export function readStlReservation(xml) {
     });
   }
   const ticketingInfo = reservation?.PassengerReservation?.TicketingInfo;
-  const ticketingChildren = ticketingInfo !== null && typeof ticketingInfo === 'object' ? Object.keys(ticketingInfo).filter((key) => !key.startsWith('@') && key !== '#text') : [];
+  const ticketingChildren =
+    ticketingInfo !== null && typeof ticketingInfo === 'object' ? Object.keys(ticketingInfo).filter((key) => !key.startsWith('@') && key !== '#text') : [];
   return {
     payloadName,
     success: typeof payload === 'object' && 'Success' in payload,
@@ -598,7 +653,8 @@ export function statusCounts(segments) {
 /** Estados que no son de un segmento viejo: el TK nuevo, el HK y los que tocaría CONFIRM-ALL (Q-139). */
 const CURRENT_STATUSES = new Set(['TK', 'HK', 'KK', 'KL', 'TL', 'TN']);
 export const OTHER_CONFIRMABLE = ['KK', 'KL', 'TL', 'TN'];
-const segmentLabel = (s) => `${s.airId ?? '?'} ${s.status ?? '?'} ${s.carrier ?? '?'}${s.flightNumber ?? '?'} ${s.from ?? '?'}-${s.to ?? '?'} ${(s.departure ?? '?').slice(0, 16).replace('T', ' ')}`;
+const segmentLabel = (s) =>
+  `${s.airId ?? '?'} ${s.status ?? '?'} ${s.carrier ?? '?'}${s.flightNumber ?? '?'} ${s.from ?? '?'}-${s.to ?? '?'} ${(s.departure ?? '?').slice(0, 16).replace('T', ' ')}`;
 
 /**
  * Una fila de la tabla del paso `scan`, para que las agentes elijan un PNR: sus colas, las
@@ -614,13 +670,27 @@ export function scanRow(queues, locator, pnr, show) {
   const others = OTHER_CONFIRMABLE.filter((status) => counts[status] !== undefined).map((status) => `${status}×${counts[status]}`);
   // Sin TicketDetails, ETicketNumber ni TicketNumber no se sabe si hay boleto (duda de diseño 1): no es un «no».
   const unread = pnr.hasReservation === false;
-  const ticket = unread ? '—' : pnr.ticketing === undefined ? 'desconocido (sin TicketingInfo)' : pnr.ticketing.issued ? 'sí' : `desconocido (${pnr.ticketing.children.join(', ') || 'vacío'})`;
+  const ticket = unread
+    ? '—'
+    : pnr.ticketing === undefined
+      ? 'desconocido (sin TicketingInfo)'
+      : pnr.ticketing.issued
+        ? 'sí'
+        : `desconocido (${pnr.ticketing.children.join(', ') || 'vacío'})`;
   return {
     cola: [...queues].join(','),
     localizador: locator,
     aerolíneas: [...new Set(pnr.segments.map((s) => s.carrier).filter(Boolean))].join(',') || '—',
-    viejos: pnr.segments.filter((s) => !CURRENT_STATUSES.has(s.status)).map(segmentLabel).join(' · ') || '—',
-    nuevos: pnr.segments.filter((s) => s.status === 'TK').map(segmentLabel).join(' · ') || '—',
+    viejos:
+      pnr.segments
+        .filter((s) => !CURRENT_STATUSES.has(s.status))
+        .map(segmentLabel)
+        .join(' · ') || '—',
+    nuevos:
+      pnr.segments
+        .filter((s) => s.status === 'TK')
+        .map(segmentLabel)
+        .join(' · ') || '—',
     HK: unread ? '—' : (counts.HK ?? 0),
     otros: others.join(' ') || '—',
     boleto: ticket,
@@ -691,16 +761,52 @@ export function compareSegmentIds(segments, flights = []) {
 /** Elementos cuyo texto queda tal cual: describen el vuelo o la respuesta, no a una persona. */
 const SAFE_TEXT = new Set([
   // Vuelo
-  'ActionCode', 'AirMilesFlown', 'ArrivalAirport', 'ArrivalAirportCodeContext', 'ArrivalDateTime',
-  'ChangeOfGauge', 'ClassOfService', 'DepartureAirport', 'DepartureAirportCodeContext', 'DepartureDateTime',
-  'ElapsedTime', 'EquipmentType', 'Eticket', 'FlightNumber', 'FunnelFlight', 'Airport', 'Departure',
-  'Informational', 'MarketingAirlineCode', 'MarketingClassOfService', 'MarketingFlightNumber', 'NumberInParty',
-  'OperatingAirlineCode', 'OperatingAirlineShortName', 'OperatingClassOfService', 'OperatingFlightNumber',
-  'ScheduleChangeIndicator', 'SegmentBookedDate', 'StopQuantity', 'inboundConnection', 'outboundConnection',
-  'isPast', 'CodeShare', 'ProductName', 'ResBookDesigCode',
+  'ActionCode',
+  'AirMilesFlown',
+  'ArrivalAirport',
+  'ArrivalAirportCodeContext',
+  'ArrivalDateTime',
+  'ChangeOfGauge',
+  'ClassOfService',
+  'DepartureAirport',
+  'DepartureAirportCodeContext',
+  'DepartureDateTime',
+  'ElapsedTime',
+  'EquipmentType',
+  'Eticket',
+  'FlightNumber',
+  'FunnelFlight',
+  'Airport',
+  'Departure',
+  'Informational',
+  'MarketingAirlineCode',
+  'MarketingClassOfService',
+  'MarketingFlightNumber',
+  'NumberInParty',
+  'OperatingAirlineCode',
+  'OperatingAirlineShortName',
+  'OperatingClassOfService',
+  'OperatingFlightNumber',
+  'ScheduleChangeIndicator',
+  'SegmentBookedDate',
+  'StopQuantity',
+  'inboundConnection',
+  'outboundConnection',
+  'isPast',
+  'CodeShare',
+  'ProductName',
+  'ResBookDesigCode',
   // Respuesta y sobre
-  'Timestamp', 'Success', 'RequestType', 'SubjectArea', 'ViewName', 'CreationTimestamp', 'UpdateTimestamp',
-  'SystemCreationTimestamp', 'EstimatedPurgeTimestamp', 'PNRSequence',
+  'Timestamp',
+  'Success',
+  'RequestType',
+  'SubjectArea',
+  'ViewName',
+  'CreationTimestamp',
+  'UpdateTimestamp',
+  'SystemCreationTimestamp',
+  'EstimatedPurgeTimestamp',
+  'PNRSequence',
 ]);
 /**
  * Texto que queda tal cual solo si tiene forma de código corto, sin espacios (`MODERATE`,
@@ -716,7 +822,32 @@ const NAME_JSON_KEYS = new Set(['givenName', 'middleName', 'surname']);
  * Palabras de un nombre que no se vigilan: las iniciales de una letra, partículas y títulos. Son
  * comunes en el resto del sobre (`LA` es una aerolínea; `Y`, una clase) y no identifican a nadie.
  */
-const NAME_WORDS_IGNORED = new Set(['DE', 'DEL', 'LA', 'LAS', 'LOS', 'Y', 'E', 'DA', 'DO', 'DOS', 'DAS', 'DI', 'DU', 'LE', 'VAN', 'VON', 'MR', 'MRS', 'MS', 'MISS', 'MSTR', 'DR', 'CHD', 'INF']);
+const NAME_WORDS_IGNORED = new Set([
+  'DE',
+  'DEL',
+  'LA',
+  'LAS',
+  'LOS',
+  'Y',
+  'E',
+  'DA',
+  'DO',
+  'DOS',
+  'DAS',
+  'DI',
+  'DU',
+  'LE',
+  'VAN',
+  'VON',
+  'MR',
+  'MRS',
+  'MS',
+  'MISS',
+  'MSTR',
+  'DR',
+  'CHD',
+  'INF',
+]);
 /** Texto que queda tal cual solo si es un número (`MarriageGrp`); `Group` puede ser el nombre de un grupo. */
 const NUMERIC_TEXT = new Set(['Ind', 'Group', 'Sequence']);
 /** Texto que es un localizador del PNR: pasa a su alias. */
@@ -738,18 +869,81 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FLIGHT_NUMBER = /^\d{1,4}[A-Z]?$/;
 /** Elementos con datos de personas: además de enmascararse, se vigila que su valor no quede (`leaks`). */
 const PERSON_TEXT = new Set([
-  'LastName', 'FirstName', 'MiddleName', 'Surname', 'GivenName', 'PassengerName', 'FullName', 'Name', 'AgentName',
-  'Number', 'PhoneNumber', 'Phone', 'Address', 'Email', 'EmailAddress', 'TicketNumber', 'DocumentNumber', 'FreeText',
-  'Text', 'Comment', 'DateOfBirth',
+  'LastName',
+  'FirstName',
+  'MiddleName',
+  'Surname',
+  'GivenName',
+  'PassengerName',
+  'FullName',
+  'Name',
+  'AgentName',
+  'Number',
+  'PhoneNumber',
+  'Phone',
+  'Address',
+  'Email',
+  'EmailAddress',
+  'TicketNumber',
+  'DocumentNumber',
+  'FreeText',
+  'Text',
+  'Comment',
+  'DateOfBirth',
 ]);
 /** Atributos que quedan tal cual. */
 const SAFE_ATTRS = new Set([
-  'id', 'sequence', 'op', 'segmentAssociationId', 'isPast', 'DayOfWeekInd', 'CodeShare', 'SpecialMeal', 'StopQuantity',
-  'SmokingAllowed', 'ResBookDesigCode', 'Code', 'code', 'SabreCode', 'sabreCode', 'ShortName', 'shortName', 'Lang', 'lang',
-  'Version', 'version', 'productCategory', 'type', 'UpdateId', 'Status', 'status', 'nameType', 'passengerType', 'nameId',
-  'nameAssocId', 'elementId', 'index', 'valueType', 'DOT', 'IncludeUpdateDetails', 'RetrievePNR', 'commitTransaction',
-  'EncodingType', 'eb:version', 'eb:type', 'soap-env:mustUnderstand', 'numberInParty', 'numberOfInfants', 'NumberInSegment',
-  'InhibitCode', 'AirExtras', 'Start', 'End', 'ISOCountry', 'encoding', 'standalone',
+  'id',
+  'sequence',
+  'op',
+  'segmentAssociationId',
+  'isPast',
+  'DayOfWeekInd',
+  'CodeShare',
+  'SpecialMeal',
+  'StopQuantity',
+  'SmokingAllowed',
+  'ResBookDesigCode',
+  'Code',
+  'code',
+  'SabreCode',
+  'sabreCode',
+  'ShortName',
+  'shortName',
+  'Lang',
+  'lang',
+  'Version',
+  'version',
+  'productCategory',
+  'type',
+  'UpdateId',
+  'Status',
+  'status',
+  'nameType',
+  'passengerType',
+  'nameId',
+  'nameAssocId',
+  'elementId',
+  'index',
+  'valueType',
+  'DOT',
+  'IncludeUpdateDetails',
+  'RetrievePNR',
+  'commitTransaction',
+  'EncodingType',
+  'eb:version',
+  'eb:type',
+  'soap-env:mustUnderstand',
+  'numberInParty',
+  'numberOfInfants',
+  'NumberInSegment',
+  'InhibitCode',
+  'AirExtras',
+  'Start',
+  'End',
+  'ISOCountry',
+  'encoding',
+  'standalone',
 ]);
 /** El `Name` de `Cabin` (`ECONOMY`) es del vuelo; en otros elementos puede ser una persona. */
 const SAFE_NAME_ATTR_ELEMENTS = new Set(['Cabin', 'ProductName']);
@@ -758,19 +952,83 @@ const SINE_ATTRS = new Set(['AgentSine', 'AgentDutyCode']);
 
 /** Claves de Get Booking que quedan tal cual: describen vuelos o estados. */
 const SAFE_JSON_KEYS = new Set([
-  'itemId', 'flightNumber', 'airlineCode', 'airlineName', 'operatingFlightNumber', 'operatingAirlineCode', 'operatingAirlineName',
-  'fromAirportCode', 'toAirportCode', 'departureDate', 'departureTime', 'arrivalDate', 'arrivalTime', 'flightStatusCode',
-  'flightStatusName', 'bookingClass', 'cabinTypeName', 'cabinTypeCode', 'sourceType', 'isPast', 'numberOfSeats',
-  'departureTerminalName', 'arrivalTerminalName', 'aircraftTypeCode', 'aircraftTypeName', 'durationInMinutes', 'distanceInMiles',
-  'firstAirportCode', 'lastAirportCode', 'numberOfFlights', 'originAirportCode', 'destinationAirportCode', 'timestamp',
-  'category', 'type', 'code', 'fieldName', 'isChangeable', 'isCancelable', 'isRefundable', 'segmentCount',
+  'itemId',
+  'flightNumber',
+  'airlineCode',
+  'airlineName',
+  'operatingFlightNumber',
+  'operatingAirlineCode',
+  'operatingAirlineName',
+  'fromAirportCode',
+  'toAirportCode',
+  'departureDate',
+  'departureTime',
+  'arrivalDate',
+  'arrivalTime',
+  'flightStatusCode',
+  'flightStatusName',
+  'bookingClass',
+  'cabinTypeName',
+  'cabinTypeCode',
+  'sourceType',
+  'isPast',
+  'numberOfSeats',
+  'departureTerminalName',
+  'arrivalTerminalName',
+  'aircraftTypeCode',
+  'aircraftTypeName',
+  'durationInMinutes',
+  'distanceInMiles',
+  'firstAirportCode',
+  'lastAirportCode',
+  'numberOfFlights',
+  'originAirportCode',
+  'destinationAirportCode',
+  'timestamp',
+  'category',
+  'type',
+  'code',
+  'fieldName',
+  'isChangeable',
+  'isCancelable',
+  'isRefundable',
+  'segmentCount',
 ]);
 /** Claves de Get Booking con un localizador (del PNR o de la aerolínea): pasan a su alias. */
 const LOCATOR_JSON_KEYS = new Set(['confirmationId', 'bookingId']);
-const PCC_JSON_KEYS = new Set(['targetPcc', 'userWorkPcc', 'userHomePcc', 'ticketingPcc', 'bookingPcc', 'pcc', 'pseudoCityCode', 'agencyPcc', 'creationPcc', 'owningPcc']);
+const PCC_JSON_KEYS = new Set([
+  'targetPcc',
+  'userWorkPcc',
+  'userHomePcc',
+  'ticketingPcc',
+  'bookingPcc',
+  'pcc',
+  'pseudoCityCode',
+  'agencyPcc',
+  'creationPcc',
+  'owningPcc',
+]);
 const PERSON_JSON_KEYS = new Set([
-  'givenName', 'middleName', 'surname', 'name', 'fullName', 'emails', 'email', 'number', 'phones', 'phone', 'address', 'street',
-  'birthDate', 'documentNumber', 'text', 'freeText', 'receivedFrom', 'agentName', 'cardNumber', 'membershipId',
+  'givenName',
+  'middleName',
+  'surname',
+  'name',
+  'fullName',
+  'emails',
+  'email',
+  'number',
+  'phones',
+  'phone',
+  'address',
+  'street',
+  'birthDate',
+  'documentNumber',
+  'text',
+  'freeText',
+  'receivedFrom',
+  'agentName',
+  'cardNumber',
+  'membershipId',
 ]);
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };

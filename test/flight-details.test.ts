@@ -1,11 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  buildBookingFlightDetails,
-  type Itinerary,
-  type ItineraryGroup,
-  type RevalidateItineraryRequest,
-  Sabre,
-} from '../src/index.js';
+import { buildBookingFlightDetails, type Itinerary, type ItineraryGroup, type RevalidateItineraryRequest, Sabre } from '../src/index.js';
 import connection from './fixtures/revalidate-itinerary.sandbox-connection.json';
 import direct from './fixtures/revalidate-itinerary.sandbox-direct.json';
 import { config, json } from './helpers.js';
@@ -33,9 +27,7 @@ describe.each([
   it('fija los mismos vuelos, fechas y clases que se revalidaron', async () => {
     const details = buildBookingFlightDetails(await revalidated(fixture));
 
-    const revalidatedFlights = fixture.request.OTA_AirLowFareSearchRQ.OriginDestinationInformation.flatMap(
-      (od) => od.TPA_Extensions!.Flight!,
-    );
+    const revalidatedFlights = fixture.request.OTA_AirLowFareSearchRQ.OriginDestinationInformation.flatMap((od) => od.TPA_Extensions!.Flight!);
     expect(details.flights).toEqual(
       revalidatedFlights.map((f) => ({
         flightNumber: f.Number,
@@ -141,9 +133,7 @@ describe('buildBookingFlightDetails', () => {
       ...sample(),
       priceComparison: { comparisonType: 'INCREASE_BY_PERCENT', percent: '5' },
     }).flightPricing!;
-    expect(pricing!.priceComparisons).toEqual([
-      { desiredAmount: '23456.789', comparisonType: 'INCREASE_BY_PERCENT', percent: '5' },
-    ]);
+    expect(pricing!.priceComparisons).toEqual([{ desiredAmount: '23456.789', comparisonType: 'INCREASE_BY_PERCENT', percent: '5' }]);
   });
 
   it('sin validatingCarrierCode no manda validatingAirlineCode', () => {
@@ -160,8 +150,6 @@ describe('buildBookingFlightDetails', () => {
 
     const noTotal = sample();
     delete noTotal.itinerary.pricingInformation[0]!.fare.totalFare;
-    expect(() =>
-      buildBookingFlightDetails({ ...noTotal, priceComparison: { comparisonType: 'INCREASE_BY_AMOUNT', amount: '100' } }),
-    ).toThrow(TypeError);
+    expect(() => buildBookingFlightDetails({ ...noTotal, priceComparison: { comparisonType: 'INCREASE_BY_AMOUNT', amount: '100' } })).toThrow(TypeError);
   });
 });

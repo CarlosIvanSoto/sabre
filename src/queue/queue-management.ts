@@ -26,13 +26,7 @@ import {
   type QueueStep,
   parseQueueStep,
 } from './queue-access.js';
-import {
-  type QueueCountOptions,
-  type QueueCountRequest,
-  type QueueCountResponse,
-  parseQueueCountResponse,
-  queueCountRequest,
-} from './queue-count.js';
+import { type QueueCountOptions, type QueueCountRequest, type QueueCountResponse, parseQueueCountResponse, queueCountRequest } from './queue-count.js';
 import {
   emptyList,
   LIST_SELECTION_FUNCTIONS,
@@ -76,10 +70,7 @@ import { isMessageQueue, type QueueRange, type QueueRef, validateQueueRange, val
 export type QueueState = 'outside' | 'inside' | 'unknown';
 
 /** Qué hacer con un PNR en `queue.process`. */
-export type QueueProcessAction =
-  | { action: 'remove' }
-  | { action: 'ignore' }
-  | { action: 'place'; to: readonly QueuePlaceTarget[] };
+export type QueueProcessAction = { action: 'remove' } | { action: 'ignore' } | { action: 'place'; to: readonly QueuePlaceTarget[] };
 
 export interface QueueProcessRequest extends QueueAccessRequest {
   /** Cuántos PNR visitar como máximo. Al llegar, sale con `QXI`. Sin tope por defecto. */

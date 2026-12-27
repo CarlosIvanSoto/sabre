@@ -1,17 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import {
-  denormalizeGroupedItineraryResponse,
-  type RawGroupedItineraryResponse,
-} from '../src/air/grouped-itinerary.js';
+import { denormalizeGroupedItineraryResponse, type RawGroupedItineraryResponse } from '../src/air/grouped-itinerary.js';
 import { SabreError } from '../src/index.js';
 import bfmExample from './fixtures/bargain-finder-max.wiki-example.json';
 import revalidateExample from './fixtures/revalidate-itinerary.wiki-example.json';
 
 // Respuestas de ejemplo de raw/sources/ del wiki (bargain-finder-max y revalidate-itinerary).
-const bfm = (bfmExample as unknown as { groupedItineraryResponse: RawGroupedItineraryResponse })
-  .groupedItineraryResponse;
-const revalidate = (revalidateExample as unknown as { groupedItineraryResponse: RawGroupedItineraryResponse })
-  .groupedItineraryResponse;
+const bfm = (bfmExample as unknown as { groupedItineraryResponse: RawGroupedItineraryResponse }).groupedItineraryResponse;
+const revalidate = (revalidateExample as unknown as { groupedItineraryResponse: RawGroupedItineraryResponse }).groupedItineraryResponse;
 
 describe('denormalizeGroupedItineraryResponse — ejemplo de Bargain Finder Max', () => {
   const result = denormalizeGroupedItineraryResponse(bfm, 'bargainFinderMax');
@@ -106,9 +101,7 @@ describe('denormalizeGroupedItineraryResponse — ejemplo de Bargain Finder Max'
   });
 
   it('resuelve las aerolíneas validadoras y conserva el resto de la tarifa', () => {
-    expect(fare.validatingCarriers).toEqual([
-      { id: 1, settlementMethod: 'ARC', newVcxProcess: true, default: { code: 'LO' } },
-    ]);
+    expect(fare.validatingCarriers).toEqual([{ id: 1, settlementMethod: 'ARC', newVcxProcess: true, default: { code: 'LO' } }]);
     expect(fare).toMatchObject({ validatingCarrierCode: 'LO', lastTicketDate: '2026-11-21', totalFare: { totalPrice: 131.8 } });
     expect(passenger).toMatchObject({
       passengerType: 'ADT',
@@ -185,11 +178,8 @@ describe('denormalizeGroupedItineraryResponse — casos borde', () => {
   it('si solo un lado trae segments, se usan tal cual', () => {
     const descs = bfm.fareComponentDescs!.map(({ segments: _segments, ...desc }) => desc);
     const result = denormalizeGroupedItineraryResponse({ ...bfm, fareComponentDescs: descs }, 'bargainFinderMax');
-    const component = result.itineraryGroups[0]!.itineraries[0]!.pricingInformation[0]!.fare.passengerInfoList[0]!
-      .passengerInfo.fareComponents![0]!;
-    expect(component.segments).toEqual([
-      { segment: { bookingCode: 'O', cabinCode: 'Y', mealCode: 'RF', seatsAvailable: 9, availabilityBreak: true } },
-    ]);
+    const component = result.itineraryGroups[0]!.itineraries[0]!.pricingInformation[0]!.fare.passengerInfoList[0]!.passengerInfo.fareComponents![0]!;
+    expect(component.segments).toEqual([{ segment: { bookingCode: 'O', cabinCode: 'Y', mealCode: 'RF', seatsAvailable: 9, availabilityBreak: true } }]);
   });
 
   it('una respuesta sin itinerarios da listas vacías', () => {

@@ -19,11 +19,7 @@ export interface ItineraryMessageCatalogEntry {
  * (`NO FLIGHT SCHEDULES FOR QUALIFIERS USED`). Por eso, cuando hay algún `Error`, el
  * catálogo se busca en el `text` de todos los mensajes.
  */
-export function classifyItineraryMessages(
-  body: unknown,
-  service: string,
-  catalog: ReadonlyArray<ItineraryMessageCatalogEntry>,
-): SabreError | undefined {
+export function classifyItineraryMessages(body: unknown, service: string, catalog: ReadonlyArray<ItineraryMessageCatalogEntry>): SabreError | undefined {
   const response = isObject(body) ? body.groupedItineraryResponse : undefined;
   if (!isObject(response)) {
     return new SabreError(`${service}: respuesta malformada, falta groupedItineraryResponse`, {

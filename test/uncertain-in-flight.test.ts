@@ -187,13 +187,16 @@ describe.each([
     }
   });
 
-  it.each([[401], [403], [502]])('abortado antes de mandar con el 401 de otra operación: sale tal cual, sin pedir otro token (que daría %i)', async (status) => {
-    const reason = foreign401();
-    const { fetch, state } = network([], secondTokenFails(status));
+  it.each([[401], [403], [502]])(
+    'abortado antes de mandar con el 401 de otra operación: sale tal cual, sin pedir otro token (que daría %i)',
+    async (status) => {
+      const reason = foreign401();
+      const { fetch, state } = network([], secondTokenFails(status));
 
-    expect(await rejection(call(fetch, { signal: AbortSignal.abort(reason) }))).toBe(reason);
-    expect(state).toEqual({ sent: 0, tokens: 1 });
-  });
+      expect(await rejection(call(fetch, { signal: AbortSignal.abort(reason) }))).toBe(reason);
+      expect(state).toEqual({ sent: 0, tokens: 1 });
+    },
+  );
 
   it.each([[401], [500], [503], [520]])('si el token falla con %i y el request nunca se mandó, sale el error original (#298, Q-156)', async (status) => {
     const { fetch, state } = network([], () => json(status, { error: 'ERR' }));
@@ -239,9 +242,7 @@ describe.each([
       const controller = new AbortController();
       const reply: Reply = () => json(status, { errorCode: 'ERR' });
       const { fetch } = network([reply, reply]);
-      const thrown = await rejection(
-        call(fetch, { signal: controller.signal, onRawRequest: () => abort && controller.abort(new Error('tarde')) }),
-      );
+      const thrown = await rejection(call(fetch, { signal: controller.signal, onRawRequest: () => abort && controller.abort(new Error('tarde')) }));
 
       expect(thrown).toBeInstanceOf(SabreGatewayError);
       expect(thrown).toMatchObject({ status });
@@ -290,7 +291,6 @@ describe('abort con el 401 de otra operación en el resto de REST (#296, ADR-011
 });
 
 describe('lo que no cambia (#296)', () => {
-
   it.each([
     ['booking.cancel sin VOID', cancelPlain],
     ['booking.get', read],

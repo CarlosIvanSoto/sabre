@@ -28,10 +28,11 @@ function envelope(action: string, token: string, body: string): string {
 }
 
 async function rawSession(fake: ReturnType<typeof createQueueFake>) {
-  const opened = await (await fake.fetch('https://fake', { method: 'POST', body: envelope('SessionCreateRQ', '', '<SessionCreateRQ Version="2.0.0"/>') })).text();
+  const opened = await (
+    await fake.fetch('https://fake', { method: 'POST', body: envelope('SessionCreateRQ', '', '<SessionCreateRQ Version="2.0.0"/>') })
+  ).text();
   const token = /<wsse:BinarySecurityToken[^>]*>([^<]+)</.exec(opened)![1]!;
-  const send = async (action: string, body: string) =>
-    (await fake.fetch('https://fake', { method: 'POST', body: envelope(action, token, body) })).text();
+  const send = async (action: string, body: string) => (await fake.fetch('https://fake', { method: 'POST', body: envelope(action, token, body) })).text();
   return { send };
 }
 
@@ -59,7 +60,14 @@ describe('process contra el fake', () => {
   it('entrega el párrafo tal cual, con su sangría, y los campos de Line', async () => {
     const { legacy } = client({
       queues: {
-        '12': [{ locator: 'AAAAAA', paragraph: ['011  SEE REMARKS', ' 1.1PEREZ/JUAN'], placedAt: '2026-10-01T09:15', placedBy: { agentSine: 'AAA', pseudoCityCode: 'ABCD' } }],
+        '12': [
+          {
+            locator: 'AAAAAA',
+            paragraph: ['011  SEE REMARKS', ' 1.1PEREZ/JUAN'],
+            placedAt: '2026-10-01T09:15',
+            placedBy: { agentSine: 'AAA', pseudoCityCode: 'ABCD' },
+          },
+        ],
       },
     });
     const step = await legacy.withSession(async (session) => {
@@ -136,7 +144,13 @@ describe('primitivas', () => {
       session.queue.state,
     ]);
 
-    expect(plain).toMatchObject({ locators: ['AAAAAA', 'BBBBBB'], entries: [{ locator: 'AAAAAA', position: 1 }, { locator: 'BBBBBB', position: 2 }] });
+    expect(plain).toMatchObject({
+      locators: ['AAAAAA', 'BBBBBB'],
+      entries: [
+        { locator: 'AAAAAA', position: 1 },
+        { locator: 'BBBBBB', position: 2 },
+      ],
+    });
     expect(plain.entries[0]).not.toHaveProperty('primaryPassenger');
     expect(withPassenger.entries[0]).toMatchObject({ primaryPassenger: 'PEREZ/JUAN' });
     expect(state).toBe('outside');
@@ -146,7 +160,12 @@ describe('primitivas', () => {
     const { fake, legacy } = client({ queues: { '12': [pnr('AAAAAA'), pnr('BBBBBB')] } });
     const [moved, last] = await legacy.withSession(async (session) => {
       await session.queue.access({ queue: 12 });
-      const next = await session.queue.place({ to: [{ queue: 50, instructionCode: 11 }, { queue: 51, instructionCode: 11 }] });
+      const next = await session.queue.place({
+        to: [
+          { queue: 50, instructionCode: 11 },
+          { queue: 51, instructionCode: 11 },
+        ],
+      });
       const end = await session.queue.place({ to: [{ queue: 50, instructionCode: 11 }] });
       return [next, end];
     });
@@ -160,9 +179,7 @@ describe('primitivas', () => {
 
   it('place por localizador coloca PNR de fuera de las colas y confirma cada uno', async () => {
     const { fake, legacy } = client({ pnrs: [pnr('AAAAAA'), pnr('BBBBBB')] });
-    const result = await legacy.withSession((session) =>
-      session.queue.place({ to: [{ queue: 51, instructionCode: 11 }], locators: ['AAAAAA', 'BBBBBB'] }),
-    );
+    const result = await legacy.withSession((session) => session.queue.place({ to: [{ queue: 51, instructionCode: 11 }], locators: ['AAAAAA', 'BBBBBB'] }));
 
     expect(result.placements).toEqual([
       { queue: 51, pcc: 'ABCD', locator: 'AAAAAA', placedAt: '11-02T15:30' },
@@ -293,7 +310,14 @@ describe('selection contra el fake (#202)', () => {
     ['PI: el aviso de PIC del párrafo', [{ function: 'PI', criteria: '11' }], ['AAAAAA', 'CCCCCC']],
     ['AC: el estado de un segmento', [{ function: 'AC', criteria: 'HL' }], ['CCCCCC']],
     ['AC con una letra: los estados que empiezan con ella', [{ function: 'AC', criteria: 'H' }], ['AAAAAA', 'BBBBBB', 'CCCCCC', 'DDDDDD']],
-    ['dos filtros: los que cumplen los dos', [{ function: 'AL', criteria: 'AM' }, { function: 'QD', criteria: '02NOV' }], ['CCCCCC']],
+    [
+      'dos filtros: los que cumplen los dos',
+      [
+        { function: 'AL', criteria: 'AM' },
+        { function: 'QD', criteria: '02NOV' },
+      ],
+      ['CCCCCC'],
+    ],
     ['ninguno cumple: END OF DISPLAY al entrar', [{ function: 'AL', criteria: 'UA' }], []],
   ])('access con %s', async (_name, selection, expected) => {
     const { legacy } = client({ queues: { '12': QUEUE } });
@@ -353,7 +377,10 @@ describe('selection contra el fake (#202)', () => {
   ])('count con selection %s responde lo que responde Sabre (el SDK lo frena antes)', async (_name, identifier, message) => {
     const { fake } = client({ queues: { '12': QUEUE } });
     const { send } = await rawSession(fake);
-    const body = await send('QueueCountLLSRQ', `<QueueCountRQ Version="2.2.1"><QueueInfo>${identifier}</QueueInfo><Selection Function="QD" Criteria="02NOV"/></QueueCountRQ>`);
+    const body = await send(
+      'QueueCountLLSRQ',
+      `<QueueCountRQ Version="2.2.1"><QueueInfo>${identifier}</QueueInfo><Selection Function="QD" Criteria="02NOV"/></QueueCountRQ>`,
+    );
     expect(body).toContain(message);
   });
 });
@@ -466,7 +493,13 @@ describe('colas alfabéticas y con nombre en el fake (ADR-028)', () => {
   it('place a una cola alfabética responde con Number y a una con nombre, con Name', async () => {
     const { fake, legacy } = client({ pnrs: [pnr('DDDDDD')] });
     const result = await legacy.withSession((session) =>
-      session.queue.place({ to: [{ queue: 'A', instructionCode: 11 }, { queue: { name: 'HOTELS' }, instructionCode: 11 }], locators: ['DDDDDD'] }),
+      session.queue.place({
+        to: [
+          { queue: 'A', instructionCode: 11 },
+          { queue: { name: 'HOTELS' }, instructionCode: 11 },
+        ],
+        locators: ['DDDDDD'],
+      }),
     );
     expect(result.placements.map((placement) => placement.queue)).toEqual(['A', { name: 'HOTELS' }]);
     expect(fake.locators('A')).toEqual(['DDDDDD']);

@@ -163,21 +163,15 @@ describe('SoapTransport: lo que no se reintenta', () => {
     expect([error.code, error.retryable]).toEqual(['USG_RESOURCE_UNAVAILABLE', false]);
   });
 
-  it.each(['USG_INVALID_SESSION', 'USG_AUTHENTICATION_FAILED', 'USG_INVALID_SECURITY_TOKEN'])(
-    '%s no se reintenta',
-    async (code) => {
-      const { fetch, transport } = setup(usg(code), ok());
-      const error = (await rejection(transport.request(request(READ)))) as SabreGatewayError;
-      expect(fetch).toHaveBeenCalledTimes(1);
-      expect(error.retryable).toBe(false);
-    },
-  );
+  it.each(['USG_INVALID_SESSION', 'USG_AUTHENTICATION_FAILED', 'USG_INVALID_SECURITY_TOKEN'])('%s no se reintenta', async (code) => {
+    const { fetch, transport } = setup(usg(code), ok());
+    const error = (await rejection(transport.request(request(READ)))) as SabreGatewayError;
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(error.retryable).toBe(false);
+  });
 
   it('un stl:Error de negocio no se reintenta', async () => {
-    const { fetch, transport } = setup(
-      xml(200, soap(queueRS(entry('Error', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'QUEUE SELECTED NOT VALID OR CLOSED')))),
-      ok(),
-    );
+    const { fetch, transport } = setup(xml(200, soap(queueRS(entry('Error', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'QUEUE SELECTED NOT VALID OR CLOSED')))), ok());
     const error = (await rejection(transport.request(request(READ)))) as SabreBusinessError;
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(error.retryable).toBe(false);
@@ -213,9 +207,7 @@ describe('SoapTransport: onRawResponse con reintentos', () => {
     const raws: SabreRawResponse[] = [];
     const { transport } = setup(usg('USG_IS_BUSY'), networkError(), networkError(), networkError());
 
-    await expect(transport.request(request({ ...READ, onRawResponse: (raw) => raws.push(raw) }))).rejects.toBeInstanceOf(
-      SabreGatewayError,
-    );
+    await expect(transport.request(request({ ...READ, onRawResponse: (raw) => raws.push(raw) }))).rejects.toBeInstanceOf(SabreGatewayError);
 
     expect(raws).toHaveLength(1);
     expect(raws[0]).toMatchObject({ status: 500, attempts: 4 });

@@ -4,15 +4,7 @@
 import { type SabreBusinessError, SabreError, type SabreWarning } from '../errors/index.js';
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';
-import {
-  type BookingResponseError,
-  isObject,
-  isWarning,
-  nonEmpty,
-  responseErrors,
-  toBusinessError,
-  toWarning,
-} from './booking-errors.js';
+import { type BookingResponseError, isObject, isWarning, nonEmpty, responseErrors, toBusinessError, toWarning } from './booking-errors.js';
 import type { Booking } from './booking-types.js';
 import type { CreateBookingRequest } from './create-booking-request.js';
 import { pricedSeatsOf } from './flight-details.js';
@@ -102,18 +94,14 @@ function validateCreateBookingRequest(request: CreateBookingRequest): void {
   }
   const agency = request.agency;
   if (agency?.ticketingPolicy === 'FUTURE_TICKETING' && agency.futureTicketingPolicy === undefined) {
-    throw new TypeError(
-      'sabre-client: booking.create con agency.ticketingPolicy FUTURE_TICKETING necesita agency.futureTicketingPolicy',
-    );
+    throw new TypeError('sabre-client: booking.create con agency.ticketingPolicy FUTURE_TICKETING necesita agency.futureTicketingPolicy');
   }
   // `BookGenericSeat.travelerIndex` es 1-based sobre `travelers[]`.
   const travelers = Array.isArray(request.travelers) ? request.travelers.length : 0;
   for (const flight of request.flightDetails?.flights ?? []) {
     for (const seat of flight.seats ?? []) {
       if (seat.travelerIndex < 1 || seat.travelerIndex > travelers) {
-        throw new TypeError(
-          `sabre-client: booking.create con un asiento para el viajero ${seat.travelerIndex}, y travelers tiene ${travelers}`,
-        );
+        throw new TypeError(`sabre-client: booking.create con un asiento para el viajero ${seat.travelerIndex}, y travelers tiene ${travelers}`);
       }
     }
   }
@@ -141,10 +129,10 @@ export function classifyCreateBooking(body: unknown): SabreError | undefined {
 
   // La reserva existe pero no hay localizador que devolver: no es un "no se creó".
   if (reservationWithoutId(response)) {
-    return new SabreError(
-      `${CREATE_BOOKING_SERVICE}: Sabre indica que la reserva se creó, pero no devolvió su confirmationId`,
-      { retryable: false, raw: body },
-    );
+    return new SabreError(`${CREATE_BOOKING_SERVICE}: Sabre indica que la reserva se creó, pero no devolvió su confirmationId`, {
+      retryable: false,
+      raw: body,
+    });
   }
   const items = responseErrors(response);
   const fatal = items.find((item) => !isWarning(item));

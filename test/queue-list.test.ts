@@ -30,8 +30,7 @@ async function openWith(...responses: Array<Response | Error>) {
   return { fetch, session };
 }
 
-const body = (fetch: ReturnType<typeof mockFetch>, call: number) =>
-  /<soap-env:Body>(.*)<\/soap-env:Body>/.exec(sentBody(fetch, call))?.[1];
+const body = (fetch: ReturnType<typeof mockFetch>, call: number) => /<soap-env:Body>(.*)<\/soap-env:Body>/.exec(sentBody(fetch, call))?.[1];
 
 describe('queue.list: request', () => {
   it('manda QueueIdentifier con List Ind, como el sample Q/IPCC1200/L', async () => {
@@ -68,7 +67,14 @@ describe('queue.list: request', () => {
 
   it.each([
     ['PI', [{ function: 'PI', criteria: '11' }], 'sabre-client: selection[0].function en list solo puede ser QD o AK: Sabre no acepta otro código en la lista'],
-    ['qd en minúsculas', [{ function: 'QD', criteria: '05NOV' }, { function: 'qd', criteria: '06NOV' }], 'sabre-client: selection[1].function en list solo puede ser QD o AK: Sabre no acepta otro código en la lista'],
+    [
+      'qd en minúsculas',
+      [
+        { function: 'QD', criteria: '05NOV' },
+        { function: 'qd', criteria: '06NOV' },
+      ],
+      'sabre-client: selection[1].function en list solo puede ser QD o AK: Sabre no acepta otro código en la lista',
+    ],
     ['un filtro sin criteria', [{ function: 'QD' }], 'sabre-client: selection[0].criteria debe ser un string no vacío'],
     ['algo que no es lista', { function: 'QD', criteria: '05NOV' }, 'sabre-client: selection debe ser una lista de { function, criteria }'],
     ['más de 8 filtros', Array.from({ length: 9 }, () => ({ function: 'QD', criteria: '05NOV' })), 'sabre-client: selection admite hasta 8 filtros'],
@@ -79,7 +85,7 @@ describe('queue.list: request', () => {
   });
 
   it.each([
-    ['una cola inválida', { queue: 999 }, 'sabre-client: queue debe ser un número de cola entero de 0 a 511, una cola alfabética (\'S\') o { name }'],
+    ['una cola inválida', { queue: 999 }, "sabre-client: queue debe ser un número de cola entero de 0 a 511, una cola alfabética ('S') o { name }"],
     ['un pcc inválido', { queue: 1, pcc: '!!' }, 'sabre-client: pcc debe tener 3 o 4 caracteres alfanuméricos'],
     ['primaryPassenger que no es boolean', { queue: 1, primaryPassenger: 'yes' }, 'sabre-client: primaryPassenger debe ser un boolean'],
   ])('%s lanza TypeError sin red', async (_name, request, message) => {
@@ -189,7 +195,7 @@ describe('queue.list de la cola de mensajes (ADR-028)', () => {
     expect(sentBody(fetch, 1)).toContain('<QueueIdentifier Number="A" PseudoCityCode="H8GI"><List Ind="true"/></QueueIdentifier>');
   });
 
-  it('{ name: \'S\' } de la 0.4.x lanza TypeError sin red y pide la cola alfabética', async () => {
+  it("{ name: 'S' } de la 0.4.x lanza TypeError sin red y pide la cola alfabética", async () => {
     const { fetch, session } = await openWith();
     expect(await rejection(session.queue.list({ queue: { name: 'S' } }))).toEqual(
       new TypeError("sabre-client: queue: 'S' es una cola alfabética: pasa 'S', no { name: 'S' }"),

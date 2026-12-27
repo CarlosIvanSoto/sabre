@@ -1,12 +1,6 @@
 // Reproduce Revalidate → Create Booking grabados en sandbox con scripts/record-booking.mjs (sin red).
 import { describe, expect, it, vi } from 'vitest';
-import {
-  buildBookingFlightDetails,
-  type CreateBookingRequest,
-  type RevalidateItineraryRequest,
-  Sabre,
-  SabreBusinessError,
-} from '../src/index.js';
+import { buildBookingFlightDetails, type CreateBookingRequest, type RevalidateItineraryRequest, Sabre, SabreBusinessError } from '../src/index.js';
 import tjrInactive from './fixtures/create-booking.sandbox-error.json';
 import unauthorized from './fixtures/create-booking.sandbox-unauthorized-v3.json';
 import { config, json } from './helpers.js';
@@ -36,9 +30,7 @@ describe('Create Booking contra la fixture de sandbox (token v3 rechazado)', () 
     const { sabre } = client();
     const revalidated = await sabre.air.revalidateItinerary(fixture.revalidate.request);
     const group = revalidated.itineraryGroups[0]!;
-    expect(buildBookingFlightDetails({ group, itinerary: group.itineraries[0]! })).toEqual(
-      fixture.request.flightDetails,
-    );
+    expect(buildBookingFlightDetails({ group, itinerary: group.itineraries[0]! })).toEqual(fixture.request.flightDetails);
   });
 
   it('el rechazo llega en un 200 dentro de errors[] y sale como SabreBusinessError, sin reintento', async () => {
@@ -56,9 +48,7 @@ describe('Create Booking contra la fixture de sandbox (token v3 rechazado)', () 
       retryable: false,
       warnings: [],
     });
-    expect((error as Error).message).toBe(
-      'createBooking: UNAUTHORIZED UNAUTHORIZED_ACCESS: Expired or invalid security token',
-    );
+    expect((error as Error).message).toBe('createBooking: UNAUTHORIZED UNAUTHORIZED_ACCESS: Expired or invalid security token');
     expect(fetch.mock.calls.filter(([u]) => String(u).includes('/createBooking'))).toHaveLength(1);
   });
 

@@ -122,7 +122,11 @@ try {
   if (scenario === 'qa') {
     const qaPayload = `<QueueAnalysisRQ Version="2.0.0" xmlns="${NAMESPACE}"><QueueInfo><QueueIdentifier PseudoCityCode="${escapeXml(pcc)}"/></QueueInfo></QueueAnalysisRQ>`;
     const qaXml = (name) =>
-      step(name, () => raw('queueAnalysis', 'QueueAnalysisLLSRQ', qaPayload), (r) => ({ payload: r.payloadName }));
+      step(
+        name,
+        () => raw('queueAnalysis', 'QueueAnalysisLLSRQ', qaPayload),
+        (r) => ({ payload: r.payloadName }),
+      );
     await qaXml('QueueAnalysisLLSRQ sin SI9');
     await commandStep('QA sin SI9', `QA/${pcc}`);
     await commandStep('SI9', 'SI9');
@@ -136,7 +140,10 @@ try {
       xmlWithSi9: ok('QueueAnalysisLLSRQ con SI9'),
       hostWithSi9: ok('QA con SI9'),
     };
-    const xml = recorder.rawBodies().filter((r) => r.operation === 'probe.queueAnalysis').map((r) => r.body);
+    const xml = recorder
+      .rawBodies()
+      .filter((r) => r.operation === 'probe.queueAnalysis')
+      .map((r) => r.body);
     const dateTimes = xml.flatMap((body) => [...body.matchAll(/<(?:\w+:)?QueueInfo\b[^>]*\bDateTime="([^"]*)"/g)].map((m) => m[1]));
     findings.queueInfoDateTime = dateTimes.map((value) => ({ value, hasYear: /^\d{4}-/.test(value) }));
     findings.counters = [...new Set(xml.flatMap((body) => [...body.matchAll(/<(?:\w+:)?(\w+) Count="/g)].map((m) => m[1])))].sort();
@@ -150,7 +157,11 @@ try {
     };
     const activitySummary = (r) => ({ queue: countersOf(r) });
 
-    const countBefore = await step('count fuera', () => session.queue.count({}, options), (r) => ({ count: counted(r) }));
+    const countBefore = await step(
+      'count fuera',
+      () => session.queue.count({}, options),
+      (r) => ({ count: counted(r) }),
+    );
     const activityBefore = await step('activity fuera', () => session.queue.activity({}, options), activitySummary);
     const first = await step('access', () => session.queue.access({ queue: walkQueue }, options), stepSummary);
     const p1 = first !== undefined && !first.done && first.kind === 'pnr' ? first.item.locator : undefined;
@@ -158,9 +169,17 @@ try {
     let activityInside;
     let history;
     if (p1 !== undefined) {
-      countInside = await step('count dentro', () => session.queue.count({}, options), (r) => ({ count: counted(r) }));
+      countInside = await step(
+        'count dentro',
+        () => session.queue.count({}, options),
+        (r) => ({ count: counted(r) }),
+      );
       activityInside = await step('activity dentro', () => session.queue.activity({}, options), activitySummary);
-      history = await step('reservation.history del PNR en pantalla', () => session.reservation.history(p1, options), (r) => ({ transactions: r.transactions.length }));
+      history = await step(
+        'reservation.history del PNR en pantalla',
+        () => session.reservation.history(p1, options),
+        (r) => ({ transactions: r.transactions.length }),
+      );
     }
     if (session.queue.state !== 'outside') await step('exit', () => session.queue.exit(options));
     const activityAfter = await step('activity después del exit', () => session.queue.activity({}, options), activitySummary);
@@ -173,8 +192,7 @@ try {
       countInside: countInside === undefined ? null : counted(countInside),
       numMessagesOutside: before.numMessages ?? null,
       numMessagesInside: analyzed(activityInside)?.numMessages ?? null,
-      activityInsideExcludesScreenPnr:
-        activityInside === undefined ? null : analyzed(activityInside)?.numMessages === (before.numMessages ?? 0) - 1,
+      activityInsideExcludesScreenPnr: activityInside === undefined ? null : analyzed(activityInside)?.numMessages === (before.numMessages ?? 0) - 1,
       ownHistoryAccepted: p1 === undefined ? null : history !== undefined,
       ownHistoryError: results.find((r) => r.step === 'reservation.history del PNR en pantalla' && !r.ok)?.error?.message ?? null,
       countersChangedByAccessAndExit: Object.fromEntries(
@@ -186,11 +204,19 @@ try {
   } else if (scenario === 'history-in-queue') {
     // El localizador del PNR en el AAA, de la línea de firma de `*R` (`… HHMM/DDMMMYY ABC123 H`).
     const aaaLocator = (name) => /\d{4}\/\d{2}[A-Z]{3}\d{2}\s+([A-Z0-9]{6})\s+H\s*$/m.exec(screens.get(name) ?? '')?.[1];
-    const listed = await step('list', () => session.queue.list({ queue: walkQueue }, options), (r) => ({ locators: r.locators.map(aliasOf) }));
+    const listed = await step(
+      'list',
+      () => session.queue.list({ queue: walkQueue }, options),
+      (r) => ({ locators: r.locators.map(aliasOf) }),
+    );
     const first = await step('access', () => session.queue.access({ queue: walkQueue }, options), stepSummary);
     const p1 = first !== undefined && !first.done && first.kind === 'pnr' ? first.item.locator : undefined;
     await commandStep('*R antes', '*R');
-    await step('reservation.history', () => session.reservation.history(historyPnr, options), (r) => ({ transactions: r.transactions.length }));
+    await step(
+      'reservation.history',
+      () => session.reservation.history(historyPnr, options),
+      (r) => ({ transactions: r.transactions.length }),
+    );
     await commandStep('*R después', '*R');
     const next = session.queue.state === 'inside' ? await step('ignore', () => session.queue.ignore(options), stepSummary) : undefined;
     if (session.queue.state !== 'outside') await step('exit', () => session.queue.exit(options));
@@ -209,24 +235,47 @@ try {
     };
   } else {
     if (placeQueue !== undefined) {
-      await step('place', () => session.queue.place({ to: [{ queue: placeQueue, instructionCode }], locators: [historyPnr] }, options), (r) => ({ placements: r.placements.length }));
+      await step(
+        'place',
+        () => session.queue.place({ to: [{ queue: placeQueue, instructionCode }], locators: [historyPnr] }, options),
+        (r) => ({ placements: r.placements.length }),
+      );
     }
     const historyXml = (name, payload) =>
-      step(name, () => raw('itineraryHistory', 'TravelItineraryHistoryLLSRQ', payload), (r) => ({ payload: r.payloadName }));
-    await historyXml('TravelItineraryHistoryLLSRQ con UniqueID', `<TravelItineraryHistoryRQ Version="2.4.0" xmlns="${NAMESPACE}"><UniqueID ID="${historyPnr}"/></TravelItineraryHistoryRQ>`);
+      step(
+        name,
+        () => raw('itineraryHistory', 'TravelItineraryHistoryLLSRQ', payload),
+        (r) => ({ payload: r.payloadName }),
+      );
+    await historyXml(
+      'TravelItineraryHistoryLLSRQ con UniqueID',
+      `<TravelItineraryHistoryRQ Version="2.4.0" xmlns="${NAMESPACE}"><UniqueID ID="${historyPnr}"/></TravelItineraryHistoryRQ>`,
+    );
     await commandStep('*PNR', `*${historyPnr}`);
     await commandStep('*H', '*H');
     await historyXml('TravelItineraryHistoryLLSRQ sin UniqueID', `<TravelItineraryHistoryRQ Version="2.4.0" xmlns="${NAMESPACE}"/>`);
 
-    const xml = recorder.rawBodies().filter((r) => r.operation === 'probe.itineraryHistory').map((r) => r.body);
+    const xml = recorder
+      .rawBodies()
+      .filter((r) => r.operation === 'probe.itineraryHistory')
+      .map((r) => r.body);
     const screen = screens.get('*H') ?? '';
     findings.sourcePccAttributes = [...new Set(xml.flatMap((body) => [...body.matchAll(/\b(AAA_?PseudoCityCode)="/g)].map((m) => m[1])))];
-    findings.createDateTime = [...new Set(xml.flatMap((body) => [...body.matchAll(/\bCreateDateTime="([^"]*)"/g)].map((m) => (/^\d{4}-/.test(m[1]) ? 'con año' : `sin año (${m[1].replace(/\d/g, '9')})`))))];
+    findings.createDateTime = [
+      ...new Set(
+        xml.flatMap((body) =>
+          [...body.matchAll(/\bCreateDateTime="([^"]*)"/g)].map((m) => (/^\d{4}-/.test(m[1]) ? 'con año' : `sin año (${m[1].replace(/\d/g, '9')})`)),
+        ),
+      ),
+    ];
     findings.actions = [...new Set(xml.flatMap((body) => [...body.matchAll(/\bAction="([^"]*)"/g)].map((m) => m[1])))].sort();
     findings.queueMentions = {
       xml: xml.some((body) => /QUEUE|\bQP\b|\bQ\/\d/i.test(body)),
       host: /QUEUE|\bQP\b|\bQ\/\d/i.test(screen),
-      hostLines: screen.split('\n').filter((line) => /QUEUE|\bQP\b|\bQ\/\d/i.test(line)).map((line) => line.replace(/\b[A-Z0-9]{6}\b/g, (m) => (m === historyPnr ? aliasOf(m) : m))),
+      hostLines: screen
+        .split('\n')
+        .filter((line) => /QUEUE|\bQP\b|\bQ\/\d/i.test(line))
+        .map((line) => line.replace(/\b[A-Z0-9]{6}\b/g, (m) => (m === historyPnr ? aliasOf(m) : m))),
     };
   }
 } finally {
@@ -242,9 +291,20 @@ function anonymizeHistory(body) {
   if (!/TravelItineraryHistoryRS|SabreCommandLLSRS/.test(body)) return body;
   return body
     .replace(/(\s)([\w:]+)="([^"]*)"/g, (all, space, name, value) => (HISTORY_KEEP_ATTRIBUTES.test(name) ? all : `${space}${name}="${maskValue(value)}"`))
-    .replace(/>([^<]+)</g, (all, text) => `>${text.split('\n').map((line) => (keepLine(line) ? line : maskValue(line))).join('\n')}<`);
+    .replace(
+      />([^<]+)</g,
+      (all, text) =>
+        `>${text
+          .split('\n')
+          .map((line) => (keepLine(line) ? line : maskValue(line)))
+          .join('\n')}<`,
+    );
 }
 if (historyScenario) recorder.transformBodies(anonymizeHistory);
 
 // Con place, otra fixture: la de F0.1 (`activity.sandbox-history.json`) la usan los tests.
-recorder.writeFixture(`activity.${environment}-${scenario}${placeQueue === undefined ? '' : '-place'}`, { environment, scenario, place: placeQueue !== undefined }, findings);
+recorder.writeFixture(
+  `activity.${environment}-${scenario}${placeQueue === undefined ? '' : '-place'}`,
+  { environment, scenario, place: placeQueue !== undefined },
+  findings,
+);

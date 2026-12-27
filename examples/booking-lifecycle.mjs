@@ -89,9 +89,7 @@ export function preflight({ environment, createBooking, allowProductionBooking, 
   if (createBooking !== '1') {
     return {
       action: 'refuse',
-      reason:
-        'falta SABRE_CREATE_BOOKING=1. Este script crea un PNR; para ensayar sin crearlo usa ' +
-        'run-air-booking-flow.mjs con SABRE_PREVIEW_BOOKING=1',
+      reason: 'falta SABRE_CREATE_BOOKING=1. Este script crea un PNR; para ensayar sin crearlo usa ' + 'run-air-booking-flow.mjs con SABRE_PREVIEW_BOOKING=1',
     };
   }
   if (environment !== 'production') return { action: 'create' };
@@ -330,8 +328,7 @@ export async function bookingLifecycle(sabre, options) {
       updatedAt: stamp(),
     });
   }
-  report.ok =
-    report.failure === undefined && report.verification?.ok === true && report.cancel?.ok === true && report.final?.ok === true;
+  report.ok = report.failure === undefined && report.verification?.ok === true && report.cancel?.ok === true && report.final?.ok === true;
   return report;
 }
 

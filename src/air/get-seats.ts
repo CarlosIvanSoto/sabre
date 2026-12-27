@@ -382,11 +382,7 @@ export interface GetSeatsResponse {
  * Get Seats: una sola función que elige el endpoint según si el request trae `pnrLocator`
  * (opción C de sabre-wiki/wiki/sdk/get-seats-en-el-sdk.md). Lectura: se puede reintentar.
  */
-export async function getSeats(
-  transport: RestTransport,
-  request: GetSeatsRequest,
-  options: RequestOptions = {},
-): Promise<GetSeatsResponse> {
+export async function getSeats(transport: RestTransport, request: GetSeatsRequest, options: RequestOptions = {}): Promise<GetSeatsResponse> {
   if (!isObject(request)) {
     throw new TypeError('sabre-client: air.getSeats espera un objeto');
   }
@@ -407,13 +403,7 @@ export async function getSeats(
   return send(transport, BY_PAYLOAD_PATH, GET_SEATS_BY_PAYLOAD_SERVICE, request, options);
 }
 
-async function send(
-  transport: RestTransport,
-  path: string,
-  service: string,
-  request: GetSeatsRequest,
-  options: RequestOptions,
-): Promise<GetSeatsResponse> {
+async function send(transport: RestTransport, path: string, service: string, request: GetSeatsRequest, options: RequestOptions): Promise<GetSeatsResponse> {
   const body = await transport.request<RawSeatAvailabilityRs>({
     method: 'POST',
     path,
@@ -459,5 +449,5 @@ export function classifyGetSeats(body: unknown, service: string): SabreError | u
 }
 
 function issues(list: SeatAvailabilityIssue[] | undefined): SeatAvailabilityIssue[] {
-  return Array.isArray(list) ? list.filter(isObject) as SeatAvailabilityIssue[] : [];
+  return Array.isArray(list) ? (list.filter(isObject) as SeatAvailabilityIssue[]) : [];
 }

@@ -20,7 +20,14 @@ import {
   toWarning,
   voidFailureOutcome,
 } from '../booking/booking-errors.js';
-import { type SabreBusinessError, type SabreError, type SabreGatewayError, SabreUncertainOutcomeError, type SabreUncertainOutcomeReason, type SabreWarning } from '../errors/index.js';
+import {
+  type SabreBusinessError,
+  type SabreError,
+  type SabreGatewayError,
+  SabreUncertainOutcomeError,
+  type SabreUncertainOutcomeReason,
+  type SabreWarning,
+} from '../errors/index.js';
 import { rawHooks, type SabreRawRequestCallback } from '../http/raw-request.js';
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';
@@ -125,11 +132,7 @@ export interface VoidTicketsResponse {
   warnings: SabreWarning[];
 }
 
-export async function voidTickets(
-  transport: RestTransport,
-  request: VoidTicketsRequest,
-  options: VoidTicketsOptions = {},
-): Promise<VoidTicketsResponse> {
+export async function voidTickets(transport: RestTransport, request: VoidTicketsRequest, options: VoidTicketsOptions = {}): Promise<VoidTicketsResponse> {
   validateVoidTicketsRequest(request, options);
   let sent = false;
   let reply: SabreGatewayError | undefined;

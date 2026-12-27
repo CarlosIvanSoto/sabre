@@ -35,7 +35,16 @@ export const WITHOUT_READING = 'No se leyó ni se escribió nada en el PNR.';
  * @param {(text: string) => string} [options.show] cómo se anonimiza un mensaje de error antes de ir
  *   a la consola (en el script, los alias de PCC y el scrubber); por defecto, tal cual
  */
-export function createSessionContext({ plan, step, secrets = [], watch = () => {}, watchToken = () => {}, fail = () => {}, log = console, show = (text) => String(text) }) {
+export function createSessionContext({
+  plan,
+  step,
+  secrets = [],
+  watch = () => {},
+  watchToken = () => {},
+  fail = () => {},
+  log = console,
+  show = (text) => String(text),
+}) {
   const context = plan.sessionContext ?? 'aaa';
   /**
    * Lo que pasó con el cambio de contexto de esta corrida (Q-143); `sent` solo es `true` si se mandó.
@@ -93,7 +102,9 @@ export function createSessionContext({ plan, step, secrets = [], watch = () => {
   /** ContextChangeLLSRQ por el método interno de la sesión (las variantes `context-change*`). */
   async function enterContextChange(conn) {
     const withCpaId = context === 'context-change-cpaid';
-    log.log(`ContextChangeLLSRQ 2.0.3: cambio de contexto a ${plan.sessionPccLabel}${withCpaId ? ' y CPAId al PCC destino' : ''} antes de cualquier lectura o escritura`);
+    log.log(
+      `ContextChangeLLSRQ 2.0.3: cambio de contexto a ${plan.sessionPccLabel}${withCpaId ? ' y CPAId al PCC destino' : ''} antes de cualquier lectura o escritura`,
+    );
     // Sin hooks de grabación: la respuesta trae el token nuevo y no debe llegar a la fixture.
     const sent = await step('cambio de contexto de la sesión', async () => {
       if (conn.send === undefined || conn.security === undefined) throw new Error('no se encontró sessionSend o sessionSecurity en el prototipo de la sesión');
@@ -107,7 +118,9 @@ export function createSessionContext({ plan, step, secrets = [], watch = () => {
     });
     if (sent.error !== undefined) {
       aaa.ok = false;
-      log.error(`\n✘ el cambio de contexto falló: ${describeError(sent.error).name ?? ''} ${show(sent.error?.message ?? sent.error)}\n${WITHOUT_READING} Sesión cerrada.`);
+      log.error(
+        `\n✘ el cambio de contexto falló: ${describeError(sent.error).name ?? ''} ${show(sent.error?.message ?? sent.error)}\n${WITHOUT_READING} Sesión cerrada.`,
+      );
       fail();
       return false;
     }

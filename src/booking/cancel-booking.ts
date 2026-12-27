@@ -221,15 +221,18 @@ function classifyVoid(body: unknown, confirmationId: string): SabreError | undef
   const items = responseErrors(response);
   const voided = voidedOf(response);
   const voidUncertain = (reason: SabreUncertainOutcomeReason, detail: string, cause?: SabreError) =>
-    new SabreUncertainOutcomeError(`${CANCEL_BOOKING_SERVICE}: no se sabe si el void se hizo (${reason}: ${detail}). Verifica con ${VERIFY_VOID} antes de reintentar.`, {
-      operation: CANCEL_BOOKING_OPERATION,
-      confirmationId,
-      reason,
-      tickets: voided.map((number) => ({ number })),
-      warnings: items.filter(isWarning).map(warningOf),
-      raw: body,
-      ...(cause === undefined ? {} : { cause }),
-    });
+    new SabreUncertainOutcomeError(
+      `${CANCEL_BOOKING_SERVICE}: no se sabe si el void se hizo (${reason}: ${detail}). Verifica con ${VERIFY_VOID} antes de reintentar.`,
+      {
+        operation: CANCEL_BOOKING_OPERATION,
+        confirmationId,
+        reason,
+        tickets: voided.map((number) => ({ number })),
+        warnings: items.filter(isWarning).map(warningOf),
+        raw: body,
+        ...(cause === undefined ? {} : { cause }),
+      },
+    );
   if (!isObject(body)) return voidUncertain('UNPARSEABLE', 'respuesta 2xx sin un objeto JSON');
   // Estos cuentan como error aunque lleguen como aviso. `SYSTEM_SLOW_DOWN` es el principal: con él,
   // un `NO_ITEMS_CANCELLED` no prueba que no se anuló nada, y su código engañaría a quien lo lea.

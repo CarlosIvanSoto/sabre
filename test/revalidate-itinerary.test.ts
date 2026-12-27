@@ -93,9 +93,7 @@ describe('sabre.air.revalidateItinerary', () => {
   });
 
   it('devuelve el groupedItineraryResponse desnormalizado, con los campos propios de Revalidate', async () => {
-    const result = await new Sabre(config({ fetch: router([json(200, revalidateExample)]) })).air.revalidateItinerary(
-      request,
-    );
+    const result = await new Sabre(config({ fetch: router([json(200, revalidateExample)]) })).air.revalidateItinerary(request);
 
     const itinerary = result.itineraryGroups[0]!.itineraries[0]!;
     expect(itinerary.currentItinerary).toBe(true);
@@ -107,9 +105,7 @@ describe('sabre.air.revalidateItinerary', () => {
 
   it('rechaza un request sin OTA_AirLowFareSearchRQ antes de llamar a la red', async () => {
     const fetch = router([]);
-    await expect(
-      new Sabre(config({ fetch })).air.revalidateItinerary({} as RevalidateItineraryRequest),
-    ).rejects.toThrow(TypeError);
+    await expect(new Sabre(config({ fetch })).air.revalidateItinerary({} as RevalidateItineraryRequest)).rejects.toThrow(TypeError);
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -129,9 +125,7 @@ describe('sabre.air.revalidateItinerary', () => {
   });
 
   it('una respuesta 200 sin groupedItineraryResponse es malformada', async () => {
-    const error = await catchError(
-      new Sabre(config({ fetch: router([json(200, { foo: 1 })]) })).air.revalidateItinerary(request),
-    );
+    const error = await catchError(new Sabre(config({ fetch: router([json(200, { foo: 1 })]) })).air.revalidateItinerary(request));
     expect(error).toBeInstanceOf(SabreError);
     expect((error as Error).message).toBe('revalidateItinerary: respuesta malformada, falta groupedItineraryResponse');
   });
@@ -142,19 +136,16 @@ describe('classifyRevalidateItinerary', () => {
     expect(classifyRevalidateItinerary(revalidateExample)).toBeUndefined();
   });
 
-  it.each([
-    'NO COMBINABLE FARES FOR CLASS USED',
-    'NO FARE FOR CLASS USED',
-    'NO FLIGHT SCHEDULES FOR QUALIFIERS USED',
-    'NO SUCH FLIGHT',
-    'NO AVAILABILITY',
-  ])('%s es del catálogo oficial y no es reintentable', (text) => {
-    expect(classifyRevalidateItinerary(errorResponse(text))).toMatchObject({
-      service: 'revalidateItinerary',
-      code: text,
-      retryable: false,
-    });
-  });
+  it.each(['NO COMBINABLE FARES FOR CLASS USED', 'NO FARE FOR CLASS USED', 'NO FLIGHT SCHEDULES FOR QUALIFIERS USED', 'NO SUCH FLIGHT', 'NO AVAILABILITY'])(
+    '%s es del catálogo oficial y no es reintentable',
+    (text) => {
+      expect(classifyRevalidateItinerary(errorResponse(text))).toMatchObject({
+        service: 'revalidateItinerary',
+        code: text,
+        retryable: false,
+      });
+    },
+  );
 
   it('NO FARE FOR CLASS USED como llegó en producción (code PROCESS) sale con el code del catálogo', () => {
     const error = classifyRevalidateItinerary(errorResponse('NO FARE FOR CLASS USED', 'PROCESS'));
@@ -280,8 +271,7 @@ describe('buildRevalidateItineraryRequest', () => {
 
   it('suma departureDateAdjustment y arrival.dateAdjustment a la fecha del tramo (cruza de año)', () => {
     const { group, itinerary: itin } = itinerary({ departureAdjust: 1, arrivalAdjust: 1 });
-    const [od] = buildRevalidateItineraryRequest({ search, group, itinerary: itin }).OTA_AirLowFareSearchRQ
-      .OriginDestinationInformation;
+    const [od] = buildRevalidateItineraryRequest({ search, group, itinerary: itin }).OTA_AirLowFareSearchRQ.OriginDestinationInformation;
     const flights = od!.TPA_Extensions!.Flight!;
 
     expect(od!.DepartureDateTime).toBe('2026-12-31T20:00:00');

@@ -4,18 +4,8 @@
 import type { SoapResponse } from '../http/soap-transport.js';
 import type { EventLogger } from '../logging/logger.js';
 import type { SessionRequest } from '../session/session.js';
-import {
-  type ConfirmAirSegmentsOptions,
-  type ConfirmAirSegmentsRequest,
-  type ConfirmAirSegmentsResult,
-  confirmAirSegments,
-} from './confirm-air-segments.js';
-import {
-  type RemoveAirSegmentsOptions,
-  type RemoveAirSegmentsRequest,
-  type RemoveAirSegmentsResult,
-  removeAirSegments,
-} from './remove-air-segments.js';
+import { type ConfirmAirSegmentsOptions, type ConfirmAirSegmentsRequest, type ConfirmAirSegmentsResult, confirmAirSegments } from './confirm-air-segments.js';
+import { type RemoveAirSegmentsOptions, type RemoveAirSegmentsRequest, type RemoveAirSegmentsResult, removeAirSegments } from './remove-air-segments.js';
 import {
   isRecordLocator,
   parseReservationHistoryResponse,

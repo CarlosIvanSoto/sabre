@@ -1,11 +1,6 @@
 // Reproduce BFM → Revalidate grabados en sandbox con scripts/record-revalidate.mjs (sin red).
 import { describe, expect, it, vi } from 'vitest';
-import {
-  type BargainFinderMaxRequest,
-  buildRevalidateItineraryRequest,
-  type RevalidateItineraryRequest,
-  Sabre,
-} from '../src/index.js';
+import { type BargainFinderMaxRequest, buildRevalidateItineraryRequest, type RevalidateItineraryRequest, Sabre } from '../src/index.js';
 import connection from './fixtures/revalidate-itinerary.sandbox-connection.json';
 import direct from './fixtures/revalidate-itinerary.sandbox-direct.json';
 import { config, json } from './helpers.js';
@@ -34,9 +29,7 @@ describe.each([
     const { sabre } = client(fixture);
     const result = await sabre.air.bargainFinderMax(fixture.search.request);
     const candidates = result.itineraryGroups.flatMap((group) =>
-      group.itineraries.map((itinerary) =>
-        buildRevalidateItineraryRequest({ search: fixture.search.request, group, itinerary }),
-      ),
+      group.itineraries.map((itinerary) => buildRevalidateItineraryRequest({ search: fixture.search.request, group, itinerary })),
     );
     expect(candidates).toContainEqual(fixture.request);
   });
@@ -58,9 +51,7 @@ describe.each([
     const sent = fixture.request.OTA_AirLowFareSearchRQ.OriginDestinationInformation.map((od) =>
       od.TPA_Extensions!.Flight!.map((f) => `${f.Airline.Marketing}${f.Number}`),
     );
-    const got = itinerary!.legs.map((leg) =>
-      leg.schedules.map((s) => `${s.carrier.marketing}${s.carrier.marketingFlightNumber}`),
-    );
+    const got = itinerary!.legs.map((leg) => leg.schedules.map((s) => `${s.carrier.marketing}${s.carrier.marketingFlightNumber}`));
     expect(got).toEqual(sent);
     expect(itinerary!.pricingInformation[0]!.fare.totalFare?.totalPrice).toBeGreaterThan(0);
   });

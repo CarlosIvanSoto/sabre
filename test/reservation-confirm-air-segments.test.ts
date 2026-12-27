@@ -291,7 +291,11 @@ describe('reservation.confirmAirSegments: errores de Sabre en el Update', () => 
   });
 
   it('un stl:ApplicationResults/Error en el Update: IgnoreTransaction y SABRE_ERROR, no un SabreBusinessError pelado', async () => {
-    const { fetch, session } = await openWith(get('official-tk'), applicationError('UpdateReservationRS', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'UNABLE TO PROCESS'), ignored());
+    const { fetch, session } = await openWith(
+      get('official-tk'),
+      applicationError('UpdateReservationRS', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'UNABLE TO PROCESS'),
+      ignored(),
+    );
     const error = await rejection(session.reservation.confirmAirSegments(REQUEST));
 
     expect(error).toBeInstanceOf(SabreReservationUpdateError);
@@ -301,11 +305,7 @@ describe('reservation.confirmAirSegments: errores de Sabre en el Update', () => 
   });
 
   it('si el IgnoreTransaction falla, avisa al logger y lanza el error de Sabre', async () => {
-    const { session, calls } = await openWith(
-      get('official-tk'),
-      update('error-aaa-modified'),
-      xml(500, soap(fault('soap-env:Server', 'boom'))),
-    );
+    const { session, calls } = await openWith(get('official-tk'), update('error-aaa-modified'), xml(500, soap(fault('soap-env:Server', 'boom'))));
     const error = await rejection(session.reservation.confirmAirSegments(REQUEST));
 
     expect(error).toMatchObject({ reason: 'SABRE_ERROR', code: '700411' });
@@ -350,7 +350,11 @@ describe('reservation.confirmAirSegments: inciertos', () => {
 
   it.each([
     ['como SOAP fault 500', 'GATEWAY_5XX', () => xml(500, soap(fault('soap-env:Server', 'PREVIOUS ENTRY ACTIVE')))],
-    ['como stl:ApplicationResults/Error', 'PREVIOUS_ENTRY_ACTIVE', () => applicationError('UpdateReservationRS', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'PREVIOUS ENTRY ACTIVE')],
+    [
+      'como stl:ApplicationResults/Error',
+      'PREVIOUS_ENTRY_ACTIVE',
+      () => applicationError('UpdateReservationRS', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'PREVIOUS ENTRY ACTIVE'),
+    ],
     [
       'como Errors/Error de STL 1.19',
       'PREVIOUS_ENTRY_ACTIVE',

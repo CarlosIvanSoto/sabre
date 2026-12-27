@@ -5,13 +5,13 @@
 import { describe, expect, it } from 'vitest';
 
 // Rutas en variable y tipos a mano: el typecheck no tiene @types/node.
-type SpawnResult = { status: number | null, stdout: string, stderr: string };
+type SpawnResult = { status: number | null; stdout: string; stderr: string };
 type ChildProcess = { spawnSync: (command: string, args: string[], options: object) => SpawnResult };
 const childProcessPath = 'node:child_process';
 const childProcess: ChildProcess | undefined = await import(/* @vite-ignore */ childProcessPath).catch(() => undefined);
 const distPath = '../dist/index.js';
 const dist: unknown = await import(/* @vite-ignore */ distPath).catch(() => undefined);
-const nodeProcess = (globalThis as { process?: { execPath: string, env: Record<string, string | undefined> } }).process;
+const nodeProcess = (globalThis as { process?: { execPath: string; env: Record<string, string | undefined> } }).process;
 
 function run(env: Record<string, string>): SpawnResult {
   if (dist === undefined || childProcess === undefined || nodeProcess === undefined) throw new Error('falta dist/: corre npm run build antes de npm test');

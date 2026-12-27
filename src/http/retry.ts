@@ -58,9 +58,7 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
  * hace una sola vez por request, con `reauthorized`). Un `next` que lo devuelva en cada error
  * repite sin espera y sin fin.
  */
-export type RetryStep =
-  | { delayMs: number; event: Record<string, unknown> }
-  | { immediate: true; event: Record<string, unknown> };
+export type RetryStep = { delayMs: number; event: Record<string, unknown> } | { immediate: true; event: Record<string, unknown> };
 
 export interface RetryLoop<T> {
   /**

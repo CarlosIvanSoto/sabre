@@ -2,20 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SabreBusinessError, SabreGatewayError, type SabreSession, SabreSessionError, SabreWarning } from '../src/index.js';
 import { isEndOfDisplayResult, paragraphLines, queueAccessPayload } from '../src/queue/queue-access.js';
 import { mockFetch } from './helpers.js';
-import {
-  entry,
-  fault,
-  hostError,
-  legacyClient,
-  queueRS,
-  rejection,
-  sentBody,
-  sentTag,
-  sessionOpened,
-  soap,
-  success,
-  xml,
-} from './soap-helpers.js';
+import { entry, fault, hostError, legacyClient, queueRS, rejection, sentBody, sentTag, sessionOpened, soap, success, xml } from './soap-helpers.js';
 
 const END = 'END OF DISPLAY FOR REQUESTED DATA';
 
@@ -65,8 +52,7 @@ async function unknown(...responses: Array<Response | Error>) {
   return opened;
 }
 
-const body = (fetch: ReturnType<typeof mockFetch>, call: number) =>
-  /<soap-env:Body>(.*)<\/soap-env:Body>/.exec(sentBody(fetch, call))?.[1];
+const body = (fetch: ReturnType<typeof mockFetch>, call: number) => /<soap-env:Body>(.*)<\/soap-env:Body>/.exec(sentBody(fetch, call))?.[1];
 
 describe('queue.access: request', () => {
   it('manda QueueAccessRQ 2.1.1 con la cola y el PCC de la sesión', async () => {
@@ -105,7 +91,7 @@ describe('queue.access: request', () => {
   });
 
   it.each([
-    ['una cola fuera de rango', { queue: 512 }, 'sabre-client: queue debe ser un número de cola entero de 0 a 511, una cola alfabética (\'S\') o { name }'],
+    ['una cola fuera de rango', { queue: 512 }, "sabre-client: queue debe ser un número de cola entero de 0 a 511, una cola alfabética ('S') o { name }"],
     ['una cola sin nombre', { queue: { name: '' } }, 'sabre-client: queue.name debe ser un string no vacío'],
     ['un pcc inválido', { queue: 1, pcc: 'X' }, 'sabre-client: pcc debe tener 3 o 4 caracteres alfanuméricos'],
     [
@@ -151,15 +137,7 @@ describe('queue.access: respuesta', () => {
         placedBy: { agentSine: 'AWS', pseudoCityCode: 'IPCC1' },
         primaryPassenger: 'CLARK/JAMIE',
         group: '1',
-        paragraph: [
-          '035  NO PIC CODE',
-          '011  SEE REMARKS',
-          '',
-          '1.1TEST/SWS*FSG',
-          ' 2.TK 0010914379913 TEST/B     SYSSYS',
-          '  1.DFW817-555-1212-B',
-          'A & B',
-        ],
+        paragraph: ['035  NO PIC CODE', '011  SEE REMARKS', '', '1.1TEST/SWS*FSG', ' 2.TK 0010914379913 TEST/B     SYSSYS', '  1.DFW817-555-1212-B', 'A & B'],
       },
       warnings: [],
     });
@@ -294,7 +272,7 @@ describe('navegación', () => {
   it.each([
     ['una lista vacía', [], 'sabre-client: from debe ser una lista de 1 a 3 colas'],
     ['4 colas', [{ queue: 1 }, { queue: 2 }, { queue: 3 }, { queue: 4 }], 'sabre-client: from debe ser una lista de 1 a 3 colas'],
-    ['una cola inválida', [{ queue: -1 }], 'sabre-client: from[0].queue debe ser un número de cola entero de 0 a 511, una cola alfabética (\'S\') o { name }'],
+    ['una cola inválida', [{ queue: -1 }], "sabre-client: from[0].queue debe ser un número de cola entero de 0 a 511, una cola alfabética ('S') o { name }"],
     ['un pcc inválido', [{ queue: 1, pcc: 'TOOLONG' }], 'sabre-client: from[0].pcc debe tener 3 o 4 caracteres alfanuméricos'],
     ['un destino que no es objeto', [3], 'sabre-client: from[0] debe ser { queue, pcc? }'],
   ])('remove({ from }) con %s lanza TypeError sin red', async (_name, from, message) => {
@@ -324,9 +302,7 @@ describe('navegación', () => {
     ['exit', (s: SabreSession) => s.queue.exit()],
   ])('%s fuera de una cola lanza TypeError sin red', async (name, call) => {
     const { fetch, session } = await openWith();
-    expect(await rejection(call(session))).toEqual(
-      new TypeError(`sabre-client: queue.${name} necesita estar dentro de una cola: entra con queue.access()`),
-    );
+    expect(await rejection(call(session))).toEqual(new TypeError(`sabre-client: queue.${name} necesita estar dentro de una cola: entra con queue.access()`));
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 

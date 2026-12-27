@@ -31,14 +31,9 @@ export function buildTokenRequestV2(credentials: SabreCredentialsV2): TokenReque
   };
 }
 
-export function buildTokenRequest(
-  authVersion: SabreAuthVersion,
-  credentials: SabreCredentials | SabreCredentialsV2,
-): TokenRequest {
+export function buildTokenRequest(authVersion: SabreAuthVersion, credentials: SabreCredentials | SabreCredentialsV2): TokenRequest {
   // `resolveConfig` ya exige clientId/clientSecret cuando la versión es v3.
-  return authVersion === 'v3'
-    ? buildTokenRequestV3(credentials as SabreCredentials)
-    : buildTokenRequestV2(credentials as SabreCredentialsV2);
+  return authVersion === 'v3' ? buildTokenRequestV3(credentials as SabreCredentials) : buildTokenRequestV2(credentials as SabreCredentialsV2);
 }
 
 /** Base64 de los bytes UTF-8 de `text`, solo con Web APIs (sin `Buffer`). */

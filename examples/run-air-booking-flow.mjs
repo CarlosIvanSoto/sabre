@@ -79,8 +79,7 @@ const countingFetch = (input, init) => {
 };
 
 // Opcional: reutiliza el token de corridas anteriores (archivo .sabre-token.json, ignorado por git).
-const tokenStore =
-  process.env.SABRE_TOKEN_STORE === 'file' ? (await import('../scripts/file-token-store.mjs')).fileTokenStore : undefined;
+const tokenStore = process.env.SABRE_TOKEN_STORE === 'file' ? (await import('../scripts/file-token-store.mjs')).fileTokenStore : undefined;
 
 // El SDK ya redacta el contexto antes de llamar al logger.
 const logger = process.env.SABRE_DEBUG === '1' ? console : undefined;
@@ -139,8 +138,7 @@ try {
   if (!(error instanceof SabreError)) throw error;
   const warnings = error instanceof SabreBusinessError ? error.warnings.map((w) => w.code).join(', ') : '';
   console.error(
-    `✗ ${error.name}: ${error.message} (code ${error.code ?? '-'}, status ${error.status ?? '-'}` +
-      `${warnings === '' ? '' : `, warnings ${warnings}`})`,
+    `✗ ${error.name}: ${error.message} (code ${error.code ?? '-'}, status ${error.status ?? '-'}` + `${warnings === '' ? '' : `, warnings ${warnings}`})`,
   );
   process.exitCode = 1;
 }

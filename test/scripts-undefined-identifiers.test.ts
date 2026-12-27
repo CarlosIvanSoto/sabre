@@ -44,7 +44,10 @@ it('los scripts no usan identificadores sin definir ni imports que no existen', 
     program
       .getSemanticDiagnostics(program.getSourceFile(file))
       .filter((d) => UNDEFINED.has(d.code) && d.file !== undefined && d.start !== undefined)
-      .map((d) => `${d.file!.fileName.slice(root.length)}:${d.file!.getLineAndCharacterOfPosition(d.start!).line + 1} ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`),
+      .map(
+        (d) =>
+          `${d.file!.fileName.slice(root.length)}:${d.file!.getLineAndCharacterOfPosition(d.start!).line + 1} ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`,
+      ),
   );
   expect(found).toEqual([]);
 }, 60_000);

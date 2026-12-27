@@ -101,31 +101,22 @@ describe('parseQueueParagraph', () => {
 
   it('manda a unparsed lo que no reconoce, tal cual y en orden, sin las líneas vacías', () => {
     const { unparsed } = parseQueueParagraph(FULL, { referenceDate: REFERENCE });
-    expect(unparsed).toEqual([
-      'X1Y2  200  DISPLAYX',
-      '45678-',
-      'PHONES',
-      '  1.MEX555-000-0000-A',
-      'REMARKS',
-      '  1.ADTK BY 05DEC OR AUTO CXL',
-    ]);
+    expect(unparsed).toEqual(['X1Y2  200  DISPLAYX', '45678-', 'PHONES', '  1.MEX555-000-0000-A', 'REMARKS', '  1.ADTK BY 05DEC OR AUTO CXL']);
   });
 
   it('no extrae plazos en texto libre de la aerolínea', () => {
-    const parsed = parseQueueParagraph(
-      ['1.1PRUEBA/ANA', ' 1 XX 123Y 15DEC 2 MEXCUN HK1', 'GENERAL FACTS', ' 1.SSR ADTK 1S TKT BY 10DEC BEFORE 1200'],
-      { referenceDate: REFERENCE },
-    );
+    const parsed = parseQueueParagraph(['1.1PRUEBA/ANA', ' 1 XX 123Y 15DEC 2 MEXCUN HK1', 'GENERAL FACTS', ' 1.SSR ADTK 1S TKT BY 10DEC BEFORE 1200'], {
+      referenceDate: REFERENCE,
+    });
     expect(parsed.ticketing).toBeUndefined();
     expect(parsed.unparsed).toEqual(['GENERAL FACTS', ' 1.SSR ADTK 1S TKT BY 10DEC BEFORE 1200']);
   });
 
   describe('fechas', () => {
     it('resuelve segmentos y ticketing con la fecha más cercana, cruzando el año', () => {
-      const parsed = parseQueueParagraph(
-        [' 1 XX 123Y 05JAN 2 MEXCUN HK1', ' 2 XX 124Y 20DEC 6 CUNMEX HK1', 'TKT/TIME LIMIT', '  1.T-28DEC-Q1W2*AAA'],
-        { referenceDate: '2026-12-30' },
-      );
+      const parsed = parseQueueParagraph([' 1 XX 123Y 05JAN 2 MEXCUN HK1', ' 2 XX 124Y 20DEC 6 CUNMEX HK1', 'TKT/TIME LIMIT', '  1.T-28DEC-Q1W2*AAA'], {
+        referenceDate: '2026-12-30',
+      });
       expect(parsed.segments.map((segment) => segment.date)).toEqual(['2027-01-05', '2026-12-20']);
       expect(parsed.ticketing?.entries[0]).toEqual({
         number: 1,
@@ -195,11 +186,7 @@ describe('parseQueueParagraph', () => {
 
     it('lee las horas de 12 horas, mediodía y medianoche', () => {
       const parsed = parseQueueParagraph(
-        [
-          ' 1 XX   7Y 15DEC 2 MEXCUN UN1  1200N  1200M',
-          ' 2 XX  77Y 15DEC 2 MEXCUN UN1   940A 1211P',
-          ' 3 XX 777Y 15DEC 2 MEXCUN UN1  1230A 2500',
-        ],
+        [' 1 XX   7Y 15DEC 2 MEXCUN UN1  1200N  1200M', ' 2 XX  77Y 15DEC 2 MEXCUN UN1   940A 1211P', ' 3 XX 777Y 15DEC 2 MEXCUN UN1  1230A 2500'],
         { referenceDate: REFERENCE },
       );
       expect(parsed.segments.map((segment) => segment.kind === 'air' && [segment.departureTime, segment.arrivalTime])).toEqual([
@@ -235,19 +222,16 @@ describe('parseQueueParagraph', () => {
         referenceDate: REFERENCE,
       });
       expect(parsed.unparsed).toEqual(['1.ZZZ']);
-      expect(parsed.ticketing?.entries).toEqual([
-        { number: 2, code: 'TK', ticketNumber: '9990000000002', text: 'TK 9990000000002 PRUEBA/A' },
-      ]);
+      expect(parsed.ticketing?.entries).toEqual([{ number: 2, code: 'TK', ticketNumber: '9990000000002', text: 'TK 9990000000002 PRUEBA/A' }]);
       expect(parsed.ticketing?.issued).toBe(true);
     });
   });
 
   describe('recibido y firma', () => {
     it('toma la última línea de firma y deja las anteriores en unparsed', () => {
-      const parsed = parseQueueParagraph(
-        ['Q1W2.Q1W2*AAA 0900/01OCT26 AAAAAA H', 'RECEIVED FROM - PRUEBA', 'Q1W2.Q1W2*BBB 1000/02OCT26 BBBBBB H'],
-        { referenceDate: REFERENCE },
-      );
+      const parsed = parseQueueParagraph(['Q1W2.Q1W2*AAA 0900/01OCT26 AAAAAA H', 'RECEIVED FROM - PRUEBA', 'Q1W2.Q1W2*BBB 1000/02OCT26 BBBBBB H'], {
+        referenceDate: REFERENCE,
+      });
       expect(parsed.receivedFrom).toEqual({
         name: 'PRUEBA',
         pseudoCityCode: 'Q1W2',

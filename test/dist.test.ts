@@ -3,9 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 // Ruta en variable para que el typecheck no dependa de que dist/ exista.
 const distPath = '../dist/index.js';
-const dist: typeof import('../src/index.js') | undefined = await import(/* @vite-ignore */ distPath).catch(
-  () => undefined,
-);
+const dist: typeof import('../src/index.js') | undefined = await import(/* @vite-ignore */ distPath).catch(() => undefined);
 
 describe.skipIf(dist === undefined)('build ESM (dist/)', () => {
   it('instanceof funciona sobre las clases exportadas por dist', () => {
@@ -20,9 +18,7 @@ describe.skipIf(dist === undefined)('build ESM (dist/)', () => {
 
 // La subruta `sabre-client/testing` (#98): segunda entrada de tsup, fuera del bundle principal.
 const testingPath = '../dist/testing.js';
-const testing: typeof import('../src/testing/index.js') | undefined = await import(/* @vite-ignore */ testingPath).catch(
-  () => undefined,
-);
+const testing: typeof import('../src/testing/index.js') | undefined = await import(/* @vite-ignore */ testingPath).catch(() => undefined);
 
 describe.skipIf(dist === undefined || testing === undefined)('build ESM de sabre-client/testing (dist/)', () => {
   it('el bundle principal no incluye el fake ni las fixtures', async () => {
@@ -68,9 +64,7 @@ describe.skipIf(dist === undefined || testing === undefined)('build ESM de sabre
 
 // La subruta `sabre-client/anonymize` (#192): la anonimización sola, para bundles de navegador.
 const anonymizePath = '../dist/anonymize.js';
-const anonymize: typeof import('../src/anonymize/index.js') | undefined = await import(/* @vite-ignore */ anonymizePath).catch(
-  () => undefined,
-);
+const anonymize: typeof import('../src/anonymize/index.js') | undefined = await import(/* @vite-ignore */ anonymizePath).catch(() => undefined);
 
 describe.skipIf(anonymize === undefined || testing === undefined)('build ESM de sabre-client/anonymize (dist/)', () => {
   it('exporta lo mismo que la anonimización de sabre-client/testing', () => {

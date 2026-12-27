@@ -124,9 +124,7 @@ function identifier(queue: QueueRef, pcc: string): string {
 
 /** Los `Selection`, hermanos de `QueueIdentifier`. Los usan `access` y `list`. */
 export function selectionXml(selection: readonly QueueSelection[]): string {
-  return selection
-    .map((filter) => `<Selection Function="${xmlEscape(filter.function)}" Criteria="${xmlEscape(filter.criteria)}"/>`)
-    .join('');
+  return selection.map((filter) => `<Selection Function="${xmlEscape(filter.function)}" Criteria="${xmlEscape(filter.criteria)}"/>`).join('');
 }
 
 /** `Q/<PCC><cola>`, con los filtros de `Selection` si los hay. */
@@ -220,9 +218,7 @@ export function isEndOfDisplayResult(error: { message: string; service: string }
 export function resultHasText(error: { message: string; service: string }, text: string): boolean {
   const prefix = `${error.service}: `;
   const description = error.message.startsWith(prefix) ? error.message.slice(prefix.length) : error.message;
-  return description
-    .split(/ \/ | \(|\)/)
-    .some((part) => part.trim() === text);
+  return description.split(/ \/ | \(|\)/).some((part) => part.trim() === text);
 }
 
 /**

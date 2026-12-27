@@ -62,7 +62,10 @@ const step = async (_name: string, run: () => Promise<unknown>) => {
   }
 };
 
-function setup(plan: { sessionPcc?: string; sessionContext?: string }, extra: { watch?: (values: string[]) => void; watchToken?: (token: string) => void; show?: (text: string) => string } = {}) {
+function setup(
+  plan: { sessionPcc?: string; sessionContext?: string },
+  extra: { watch?: (values: string[]) => void; watchToken?: (token: string) => void; show?: (text: string) => string } = {},
+) {
   const logged: string[] = [];
   const errors: string[] = [];
   let failed = 0;
@@ -186,7 +189,12 @@ describe('createSessionContext: la pantalla del AAA no filtra el home ni la sine
     await context.runInContext(conn, async () => undefined);
 
     // El home y la sine reales de la pantalla sí quedan vigilados...
-    expect(scrub.leakDetails(SCREEN).map((leak) => leak.value).sort()).toEqual(['AWS', 'H8GI', 'H7QZ', 'JDOE', 'K2LM', PCC].sort());
+    expect(
+      scrub
+        .leakDetails(SCREEN)
+        .map((leak) => leak.value)
+        .sort(),
+    ).toEqual(['AWS', 'H8GI', 'H7QZ', 'JDOE', 'K2LM', PCC].sort());
     // ...y lo que se graba no trae ninguno.
     const text = JSON.stringify({ findings: { q143: { screen: context.aaa.screen } } });
     expect(context.aaa.screen).toContain('XXXX.XXXX*AAA.A');
@@ -201,7 +209,12 @@ describe('createSessionContext: la pantalla del AAA no filtra el home ni la sine
     const { context } = setup({ sessionPcc: PCC }, { watch: (values) => scrub.addNames(values, 'AAA') });
     await context.runInContext(conn, async () => undefined);
     // «CON HOME H8GI Y SINE AWS» no tiene la forma: la máscara por forma no la toca, el chequeo de fugas sí.
-    expect(scrub.leakDetails(JSON.stringify({ screen: context.aaa.screen })).map((leak) => leak.value).sort()).toEqual(['AWS', 'H8GI']);
+    expect(
+      scrub
+        .leakDetails(JSON.stringify({ screen: context.aaa.screen }))
+        .map((leak) => leak.value)
+        .sort(),
+    ).toEqual(['AWS', 'H8GI']);
   });
 
   it('una sine AAA (ya anonimizada) no se vigila', async () => {
@@ -218,7 +231,11 @@ describe('createSessionContext: la pantalla del AAA no filtra el home ni la sine
 const SECURITY = Symbol('sessionSecurity');
 const TOKEN_1 = 'Shared/IDL:IceSess\\/SessMgr:1\\.0.IDL/Common/!ICESMS\\/STSB!1769772916289!4392!517!1';
 const TOKEN_2 = 'Shared/IDL:IceSess\\/SessMgr:1\\.0.IDL/Common/!ICESMS\\/STSB!1769772916289!4392!517!2';
-const CHANGED = { ApplicationResults: { '@status': 'Complete' }, SecurityToken: { '@Updated': 'true', '#text': TOKEN_2 }, Text: [`${PCC}.H8GI*AWS.A`, 'NO MESSAGE..30JAN'] };
+const CHANGED = {
+  ApplicationResults: { '@status': 'Complete' },
+  SecurityToken: { '@Updated': 'true', '#text': TOKEN_2 },
+  Text: [`${PCC}.H8GI*AWS.A`, 'NO MESSAGE..30JAN'],
+};
 
 interface ChangeOptions {
   payload?: Record<string, unknown>;
@@ -309,7 +326,9 @@ describe('createSessionContext: ContextChangeLLSRQ va antes de cualquier lectura
       await context.runInContext(conn, async () => undefined);
       expect(conn.requests).toHaveLength(1);
       expect(conn.requests[0]).toMatchObject({ action: 'ContextChangeLLSRQ', idempotent: false });
-      expect(conn.requests[0]?.payload).toBe(`<ContextChangeRQ ReturnHostCommand="true" Version="2.0.3" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><ChangeAAA PseudoCityCode="${PCC}"/></ContextChangeRQ>`);
+      expect(conn.requests[0]?.payload).toBe(
+        `<ContextChangeRQ ReturnHostCommand="true" Version="2.0.3" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><ChangeAAA PseudoCityCode="${PCC}"/></ContextChangeRQ>`,
+      );
       // Sin hooks de grabación: la respuesta trae el token nuevo.
       expect(Object.keys(conn.requests[0] ?? {}).filter((key) => key.startsWith('on'))).toEqual([]);
     });
@@ -433,7 +452,12 @@ describe('createSessionContext: el token nuevo es un secreto y la evidencia de q
     const scrub = createScrubber({ aliasOf: anonymizer.aliasOf, secrets: [PCC] });
     const { context } = setup(planOf('context-change'), { watch: (values) => scrub.addNames(values, 'AAA') });
     await context.runInContext(changeConn([]), async () => undefined);
-    expect(scrub.leakDetails(`${PCC}.H8GI*AWS.A`).map((leak) => leak.value).sort()).toEqual(['AWS', 'H8GI', PCC].sort());
+    expect(
+      scrub
+        .leakDetails(`${PCC}.H8GI*AWS.A`)
+        .map((leak) => leak.value)
+        .sort(),
+    ).toEqual(['AWS', 'H8GI', PCC].sort());
     const text = JSON.stringify({ findings: { q143: context.evidence('ok') } });
     expect(scrub.leakDetails(text)).toEqual([]);
     expect(anonymizer.leaks(text)).toEqual([]);

@@ -5,15 +5,7 @@ import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreGatewayError, type SabreWarning } from '../errors/index.js';
 import { asArray, respondedAtField, type SoapResponse, xmlEscape } from '../http/soap-transport.js';
 import type { SessionRequest } from '../session/session.js';
-import {
-  attribute,
-  endStep,
-  isEndOfDisplay,
-  isEndOfDisplayResult,
-  node,
-  type QueueStep,
-  textLines,
-} from './queue-access.js';
+import { attribute, endStep, isEndOfDisplay, isEndOfDisplayResult, node, type QueueStep, textLines } from './queue-access.js';
 import { type QueueRef, queueRefAttribute, toQueueRef } from './queue-ref.js';
 
 export const QUEUE_PLACE_SERVICE = 'queuePlace';
@@ -92,11 +84,7 @@ export interface ResolvedPlaceTarget {
 
 /** Si un PIC está en los rangos válidos. */
 export function isInstructionCode(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    INSTRUCTION_CODE_RANGES.some(([min, max]) => value >= min && value <= max)
-  );
+  return typeof value === 'number' && Number.isInteger(value) && INSTRUCTION_CODE_RANGES.some(([min, max]) => value >= min && value <= max);
 }
 
 export function queuePlacePayload(to: readonly ResolvedPlaceTarget[], locators: readonly string[] = []): string {

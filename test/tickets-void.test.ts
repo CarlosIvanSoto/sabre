@@ -1,13 +1,6 @@
 // sabre.tickets.void (#237, ADR-031) contra las respuestas de Void Flight Tickets grabadas en CERT (#231).
 import { describe, expect, it, vi } from 'vitest';
-import {
-  Sabre,
-  SabreBusinessError,
-  SabreGatewayError,
-  SabreUncertainOutcomeError,
-  type VoidTicketsOptions,
-  type VoidTicketsRequest,
-} from '../src/index.js';
+import { Sabre, SabreBusinessError, SabreGatewayError, SabreUncertainOutcomeError, type VoidTicketsOptions, type VoidTicketsRequest } from '../src/index.js';
 import invalidFlags from './fixtures/w4.sandbox-issued-void-flight-tickets-invalid-flags.json';
 import ok from './fixtures/w4.sandbox-issued-void-flight-tickets-ok.json';
 import { config, json } from './helpers.js';
@@ -91,7 +84,12 @@ describe('tickets.void: status', () => {
     ['sufijo /NN en el request', { tickets: [`${NUMBER}/01`] }, { voidedTickets: [NUMBER] }, 'voided'],
     ['guion en la respuesta', { tickets: [NUMBER] }, { voidedTickets: ['006-0000000001'] }, 'voided'],
     ['por confirmationId, sin avisos', { confirmationId: 'ABCDEF', ...partial }, { voidedTickets: [NUMBER] }, 'voided'],
-    ['por confirmationId, con UNABLE_TO_VOID_TICKET', { confirmationId: 'ABCDEF', ...partial }, { voidedTickets: [NUMBER], errors: [unable('WARNING')] }, 'partial'],
+    [
+      'por confirmationId, con UNABLE_TO_VOID_TICKET',
+      { confirmationId: 'ABCDEF', ...partial },
+      { voidedTickets: [NUMBER], errors: [unable('WARNING')] },
+      'partial',
+    ],
   ])('%s', async (_label, request, body, status) => {
     await expect(voidWith(router([json(200, body)]), request)).resolves.toMatchObject({ status });
   });
@@ -226,7 +224,11 @@ describe('tickets.void: incierto (ADR-031)', () => {
 
   it.each<[string, VoidTicketsRequest, unknown]>([
     ['sin aviso', { tickets: [NUMBER, OTHER] }, { voidedTickets: [NUMBER] }],
-    ['con UNABLE_TO_VOID_TICKET como aviso', { tickets: [NUMBER, OTHER], errorHandlingPolicy: 'HALT_ON_ERROR' }, { voidedTickets: [NUMBER], errors: [unable('WARNING')] }],
+    [
+      'con UNABLE_TO_VOID_TICKET como aviso',
+      { tickets: [NUMBER, OTHER], errorHandlingPolicy: 'HALT_ON_ERROR' },
+      { voidedTickets: [NUMBER], errors: [unable('WARNING')] },
+    ],
     ['con el aviso, aunque estén todos', { tickets: [NUMBER] }, { voidedTickets: [NUMBER], errors: [unable('WARNING')] }],
     ['por confirmationId, con el aviso', { confirmationId: 'ABCDEF' }, { voidedTickets: [NUMBER], errors: [unable('WARNING')] }],
   ])('HALT_ON_ERROR con un faltante, %s: PARTIALLY_APPLIED', async (_label, request, body) => {
@@ -273,7 +275,14 @@ describe('tickets.void: incierto (ADR-031)', () => {
 
   it.each<[string, () => AbortSignal]>([
     ['AbortSignal.timeout', () => AbortSignal.timeout(5)],
-    ['un motivo propio', () => { const c = new AbortController(); setTimeout(() => c.abort(new Error('deadline')), 5); return c.signal; }],
+    [
+      'un motivo propio',
+      () => {
+        const c = new AbortController();
+        setTimeout(() => c.abort(new Error('deadline')), 5);
+        return c.signal;
+      },
+    ],
   ])('%s con el void mandado da ABORTED, con el motivo en cause', async (_label, makeSignal) => {
     const signal = makeSignal();
     const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
@@ -350,14 +359,38 @@ describe('tickets.void: qué cuenta como rechazo en un 200 sin voidedTickets (AD
   });
 
   it.each<[string, VoidTicketsRequest, unknown, string, string | undefined]>([
-    ['DOWNLINE_SERVICE_ERROR, aunque sea un solo boleto', ONE, { errors: [item('DOWNLINE_SERVICE_ERROR')] }, 'DOWNLINE_SERVICE_ERROR', 'DOWNLINE_SERVICE_ERROR'],
+    [
+      'DOWNLINE_SERVICE_ERROR, aunque sea un solo boleto',
+      ONE,
+      { errors: [item('DOWNLINE_SERVICE_ERROR')] },
+      'DOWNLINE_SERVICE_ERROR',
+      'DOWNLINE_SERVICE_ERROR',
+    ],
     ['DOWNLINE_SERVICE_ERROR como aviso', ONE, { errors: [item('DOWNLINE_SERVICE_ERROR', 'WARNING')] }, 'DOWNLINE_SERVICE_ERROR', undefined],
-    ['UNABLE_TO_VOID_TICKET de un solo boleto junto con DOWNLINE_SERVICE_ERROR', ONE, { errors: [unable('CANCELLATION_ERROR'), item('DOWNLINE_SERVICE_ERROR')] }, 'DOWNLINE_SERVICE_ERROR', 'UNABLE_TO_VOID_TICKET'],
+    [
+      'UNABLE_TO_VOID_TICKET de un solo boleto junto con DOWNLINE_SERVICE_ERROR',
+      ONE,
+      { errors: [unable('CANCELLATION_ERROR'), item('DOWNLINE_SERVICE_ERROR')] },
+      'DOWNLINE_SERVICE_ERROR',
+      'UNABLE_TO_VOID_TICKET',
+    ],
     ['otro error de aplicación', ONE, { errors: [item('UNKNOWN_FAILURE')] }, 'UNPARSEABLE', 'UNKNOWN_FAILURE'],
-    ['una validación junto con un aviso que puede ser un fallo', SEVERAL, { errors: [item('INVALID_VALUE', 'BAD_REQUEST'), item('OTHER_WARNING', 'WARNING')] }, 'UNPARSEABLE', 'INVALID_VALUE'],
+    [
+      'una validación junto con un aviso que puede ser un fallo',
+      SEVERAL,
+      { errors: [item('INVALID_VALUE', 'BAD_REQUEST'), item('OTHER_WARNING', 'WARNING')] },
+      'UNPARSEABLE',
+      'INVALID_VALUE',
+    ],
     ['UNABLE_TO_VOID_TICKET de un solo boleto por localizador', BOOKING, { errors: [unable('CANCELLATION_ERROR')] }, 'UNPARSEABLE', 'UNABLE_TO_VOID_TICKET'],
     ['NO_TICKETS_VOIDED con un voidedTickets ilegible', ONE, { voidedTickets: 'x', errors: [nothingVoided] }, 'UNPARSEABLE', 'NO_TICKETS_VOIDED'],
-    ['UNABLE_TO_VOID_TICKET de un solo boleto con algo ilegible en errors', ONE, { errors: [unable('CANCELLATION_ERROR'), null] }, 'UNPARSEABLE', 'UNABLE_TO_VOID_TICKET'],
+    [
+      'UNABLE_TO_VOID_TICKET de un solo boleto con algo ilegible en errors',
+      ONE,
+      { errors: [unable('CANCELLATION_ERROR'), null] },
+      'UNPARSEABLE',
+      'UNABLE_TO_VOID_TICKET',
+    ],
   ])('incierto: %s', async (_label, request, body, reason, cause) => {
     const thrown = (await rejection(voidWith(router([json(200, body)]), request))) as SabreUncertainOutcomeError;
     expect(thrown).toMatchObject({ name: 'SabreUncertainOutcomeError', reason, operation: 'tickets.void', tickets: [], raw: body });
@@ -370,7 +403,12 @@ describe('tickets.void: qué cuenta como rechazo en un 200 sin voidedTickets (AD
     ['con NO_TICKETS_VOIDED', ONE, { errors: [nothingVoided, item('SYSTEM_SLOW_DOWN')] }, 'UNPARSEABLE'],
     ['con una validación', BOOKING, { errors: [item('INVALID_VALUE', 'BAD_REQUEST'), item('SYSTEM_SLOW_DOWN', 'BAD_REQUEST')] }, 'UNPARSEABLE'],
     ['como aviso y con todos los anulados', ONE, { voidedTickets: [NUMBER], errors: [item('SYSTEM_SLOW_DOWN', 'WARNING')] }, 'PARTIALLY_APPLIED'],
-    ['como aviso, con ALLOW_PARTIAL_CANCEL', { ...SEVERAL, errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL' }, { voidedTickets: [NUMBER], errors: [item('SYSTEM_SLOW_DOWN', 'WARNING')] }, 'PARTIALLY_APPLIED'],
+    [
+      'como aviso, con ALLOW_PARTIAL_CANCEL',
+      { ...SEVERAL, errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL' },
+      { voidedTickets: [NUMBER], errors: [item('SYSTEM_SLOW_DOWN', 'WARNING')] },
+      'PARTIALLY_APPLIED',
+    ],
   ])('SYSTEM_SLOW_DOWN %s es incierto siempre, y es el error principal de cause', async (_label, request, body, reason) => {
     const thrown = (await rejection(voidWith(router([json(200, body)]), request))) as SabreUncertainOutcomeError;
     expect(thrown).toMatchObject({ name: 'SabreUncertainOutcomeError', reason });

@@ -61,7 +61,8 @@ describe('recordedDay', () => {
 });
 
 describe('fictionalizeAirlines', () => {
-  const real = '<MarketingAirlineCode>AM</MarketingAirlineCode><OperatingAirlineShortName>AEROMEXICO</OperatingAirlineShortName> AM0628 DCAM <MarketingAirlineCode>AF</MarketingAirlineCode>';
+  const real =
+    '<MarketingAirlineCode>AM</MarketingAirlineCode><OperatingAirlineShortName>AEROMEXICO</OperatingAirlineShortName> AM0628 DCAM <MarketingAirlineCode>AF</MarketingAirlineCode>';
 
   it('detecta códigos y nombres en orden de aparición', () => {
     expect(detectAirlines(real)).toEqual({ codes: ['AM', 'AF'], names: ['AEROMEXICO'] });
@@ -69,10 +70,14 @@ describe('fictionalizeAirlines', () => {
 
   it('cambia código, número de vuelo, DC<código> y nombre, el mismo marcador para la misma aerolínea', () => {
     const out = fictionalizeAirlines(real);
-    expect(out).toBe('<MarketingAirlineCode>ZZ</MarketingAirlineCode><OperatingAirlineShortName>AEROLINEA ZZ</OperatingAirlineShortName> ZZ0628 DCZZ <MarketingAirlineCode>ZY</MarketingAirlineCode>');
+    expect(out).toBe(
+      '<MarketingAirlineCode>ZZ</MarketingAirlineCode><OperatingAirlineShortName>AEROLINEA ZZ</OperatingAirlineShortName> ZZ0628 DCZZ <MarketingAirlineCode>ZY</MarketingAirlineCode>',
+    );
   });
 
   it('no toca lo que solo contiene el código dentro de otra palabra', () => {
-    expect(fictionalizeAirlines('<MarketingAirlineCode>AM</MarketingAirlineCode> AMX CAMINO')).toBe('<MarketingAirlineCode>ZZ</MarketingAirlineCode> AMX CAMINO');
+    expect(fictionalizeAirlines('<MarketingAirlineCode>AM</MarketingAirlineCode> AMX CAMINO')).toBe(
+      '<MarketingAirlineCode>ZZ</MarketingAirlineCode> AMX CAMINO',
+    );
   });
 });

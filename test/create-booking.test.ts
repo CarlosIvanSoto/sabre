@@ -1,13 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { classifyCreateBooking } from '../src/booking/create-booking.js';
-import {
-  type CreateBookingRequest,
-  Sabre,
-  SabreBusinessError,
-  SabreError,
-  SabreGatewayError,
-  SabreWarning,
-} from '../src/index.js';
+import { type CreateBookingRequest, Sabre, SabreBusinessError, SabreError, SabreGatewayError, SabreWarning } from '../src/index.js';
 import { config, json } from './helpers.js';
 
 const request: CreateBookingRequest = {
@@ -100,12 +93,7 @@ describe('sabre.booking.create', () => {
 
   it('UNABLE_TO_RETRIEVE_BOOKING: la reserva existe y el confirmationId sale del description', async () => {
     const body = {
-      errors: [
-        warning(
-          'UNABLE_TO_RETRIEVE_BOOKING',
-          'Booking was created successfully but could not be retrieved. (QWERTY)',
-        ),
-      ],
+      errors: [warning('UNABLE_TO_RETRIEVE_BOOKING', 'Booking was created successfully but could not be retrieved. (QWERTY)')],
     };
     const result = await new Sabre(config({ fetch: router([json(200, body)]) })).booking.create(request);
 
@@ -127,9 +115,7 @@ describe('sabre.booking.create', () => {
 
     expect(error).toBeInstanceOf(SabreBusinessError);
     expect(error).toMatchObject({ service: 'createBooking', code: 'REQUIRED_FIELD_MISSING', retryable: false });
-    expect((error as Error).message).toBe(
-      'createBooking: BAD_REQUEST REQUIRED_FIELD_MISSING en travelers[0].surname: may not be null',
-    );
+    expect((error as Error).message).toBe('createBooking: BAD_REQUEST REQUIRED_FIELD_MISSING en travelers[0].surname: may not be null');
     const { warnings } = error as SabreBusinessError;
     expect(warnings.map((w) => w.code)).toEqual(['DUPLICATE_TITLE_DETAILS']);
     expect((error as SabreError).raw).toEqual(body.errors[1]);
@@ -188,17 +174,13 @@ describe('sabre.booking.create', () => {
 
   it('rechaza un request que no es objeto antes de llamar a la red', async () => {
     const fetch = router([]);
-    await expect(
-      new Sabre(config({ fetch })).booking.create(null as unknown as CreateBookingRequest),
-    ).rejects.toThrow(TypeError);
+    await expect(new Sabre(config({ fetch })).booking.create(null as unknown as CreateBookingRequest)).rejects.toThrow(TypeError);
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it('FUTURE_TICKETING sin futureTicketingPolicy lanza TypeError sin llamar a la red', async () => {
     const fetch = router([]);
-    const error = await catchError(
-      new Sabre(config({ fetch })).booking.create({ ...request, agency: { ticketingPolicy: 'FUTURE_TICKETING' } }),
-    );
+    const error = await catchError(new Sabre(config({ fetch })).booking.create({ ...request, agency: { ticketingPolicy: 'FUTURE_TICKETING' } }));
 
     expect(error).toBeInstanceOf(TypeError);
     expect((error as Error).message).toMatch(/^sabre-client: .*futureTicketingPolicy/);
@@ -220,17 +202,14 @@ describe('sabre.booking.create', () => {
     expect(JSON.parse(init.body as string)).toEqual(withPolicy);
   });
 
-  it.each(['TODAY', 'ALREADY_TICKETED', 'TICKETING_TIME_LIMIT'] as const)(
-    '%s sin futureTicketingPolicy se envía igual que antes',
-    async (ticketingPolicy) => {
-      const fetch = router([json(200, { confirmationId: 'GLEBNY' })]);
-      const other: CreateBookingRequest = { ...request, agency: { ticketingPolicy } };
-      await new Sabre(config({ fetch })).booking.create(other);
+  it.each(['TODAY', 'ALREADY_TICKETED', 'TICKETING_TIME_LIMIT'] as const)('%s sin futureTicketingPolicy se envía igual que antes', async (ticketingPolicy) => {
+    const fetch = router([json(200, { confirmationId: 'GLEBNY' })]);
+    const other: CreateBookingRequest = { ...request, agency: { ticketingPolicy } };
+    await new Sabre(config({ fetch })).booking.create(other);
 
-      const [[, init]] = serviceCalls(fetch) as [[string, RequestInit]];
-      expect(JSON.parse(init.body as string)).toEqual(other);
-    },
-  );
+    const [[, init]] = serviceCalls(fetch) as [[string, RequestInit]];
+    expect(JSON.parse(init.body as string)).toEqual(other);
+  });
 
   it('ningún dato del pasajero llega al logger, ni en éxito ni en error', async () => {
     const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
@@ -252,9 +231,7 @@ describe('sabre.booking.create', () => {
 
 describe('classifyCreateBooking', () => {
   it('con confirmationId no hay error aunque errors[] traiga errores', () => {
-    expect(
-      classifyCreateBooking({ confirmationId: 'GLEBNY', errors: [{ category: 'APPLICATION_ERROR', type: 'X' }] }),
-    ).toBeUndefined();
+    expect(classifyCreateBooking({ confirmationId: 'GLEBNY', errors: [{ category: 'APPLICATION_ERROR', type: 'X' }] })).toBeUndefined();
   });
 
   it('booking.bookingId también cuenta como reserva creada', () => {
@@ -270,10 +247,7 @@ describe('classifyCreateBooking', () => {
 
   it('UNABLE_TO_RETRIEVE_BOOKING sin localizador legible tampoco se da por fallido', () => {
     const error = classifyCreateBooking({
-      errors: [
-        warning('UNABLE_TO_RETRIEVE_BOOKING', 'could not be retrieved.'),
-        { category: 'APPLICATION_ERROR', type: 'UNABLE_TO_BOOK_SEATS' },
-      ],
+      errors: [warning('UNABLE_TO_RETRIEVE_BOOKING', 'could not be retrieved.'), { category: 'APPLICATION_ERROR', type: 'UNABLE_TO_BOOK_SEATS' }],
     });
     expect(error).not.toBeInstanceOf(SabreBusinessError);
     expect(error!.message).toContain('no devolvió su confirmationId');
@@ -292,7 +266,10 @@ describe('classifyCreateBooking', () => {
 
   it('la categoría WARNING se compara sin distinguir mayúsculas', () => {
     const error = classifyCreateBooking({
-      errors: [{ category: 'warning', type: 'AIRCRAFT_CHANGE' }, { category: 'APPLICATION_ERROR', type: 'TIMEOUT' }],
+      errors: [
+        { category: 'warning', type: 'AIRCRAFT_CHANGE' },
+        { category: 'APPLICATION_ERROR', type: 'TIMEOUT' },
+      ],
     });
     expect(error).toMatchObject({ code: 'TIMEOUT' });
     expect((error as SabreBusinessError).warnings.map((w) => w.code)).toEqual(['AIRCRAFT_CHANGE']);

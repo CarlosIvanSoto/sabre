@@ -28,7 +28,7 @@ export interface BookingResponseError {
 }
 
 export function responseErrors(response: { errors?: BookingResponseError[] }): BookingResponseError[] {
-  return Array.isArray(response.errors) ? response.errors.filter(isObject) as BookingResponseError[] : [];
+  return Array.isArray(response.errors) ? (response.errors.filter(isObject) as BookingResponseError[]) : [];
 }
 
 export function isWarning(item: BookingResponseError): boolean {

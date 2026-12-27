@@ -111,8 +111,7 @@ export class RestTransport {
   async request<T>(request: RestRequest): Promise<T> {
     if (request.retry !== undefined) validateRetryOptions(request.retry, 'retry');
     const wantsRequest = request.onRawRequest !== undefined && request.auth !== false;
-    const capture: RawCapture | undefined =
-      request.onRawResponse === undefined && !wantsRequest ? undefined : { attempts: 0 };
+    const capture: RawCapture | undefined = request.onRawResponse === undefined && !wantsRequest ? undefined : { attempts: 0 };
     try {
       return await this.#attempts<T>(request, capture);
     } finally {
@@ -206,12 +205,7 @@ export class RestTransport {
     return this.#authorization.get();
   }
 
-  async #send<T>(
-    request: RestRequest,
-    attempt: number,
-    authorization: string | undefined,
-    capture: RawCapture | undefined,
-  ): Promise<T> {
+  async #send<T>(request: RestRequest, attempt: number, authorization: string | undefined, capture: RawCapture | undefined): Promise<T> {
     const url = this.#url(request);
     const headers = new Headers({ Accept: 'application/json', ...request.headers });
     const form = request.body instanceof URLSearchParams;
@@ -299,16 +293,13 @@ function parseBody(text: string): unknown {
 function gatewayError(service: string, status: number, body: unknown): SabreGatewayError {
   const code = extractCode(body);
   const detail = extractDescription(body);
-  return new SabreGatewayError(
-    `${service}: HTTP ${status}${code === undefined ? '' : ` ${code}`}${detail === undefined ? '' : `: ${detail}`}`,
-    {
-      protocol: 'rest',
-      status,
-      retryable: RETRYABLE_STATUS.has(status),
-      raw: body,
-      ...(code === undefined ? {} : { code }),
-    },
-  );
+  return new SabreGatewayError(`${service}: HTTP ${status}${code === undefined ? '' : ` ${code}`}${detail === undefined ? '' : `: ${detail}`}`, {
+    protocol: 'rest',
+    status,
+    retryable: RETRYABLE_STATUS.has(status),
+    raw: body,
+    ...(code === undefined ? {} : { code }),
+  });
 }
 
 /**

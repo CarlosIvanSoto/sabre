@@ -111,7 +111,13 @@ const parse = (text) => {
 const codes = (body) => (Array.isArray(body?.errors) ? body.errors.map((e) => `${e.category ?? '?'}:${e.type ?? e.code ?? '?'}`) : []);
 const describe = (error) =>
   error instanceof SabreError
-    ? { name: error.name, code: error.code ?? null, status: error.status ?? null, warnings: error instanceof SabreBusinessError ? error.warnings.map((w) => w.code) : [], message: error.message }
+    ? {
+        name: error.name,
+        code: error.code ?? null,
+        status: error.status ?? null,
+        warnings: error instanceof SabreBusinessError ? error.warnings.map((w) => w.code) : [],
+        message: error.message,
+      }
     : { name: error?.name, message: String(error?.message ?? error) };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const summary = { environment: ENVIRONMENT, steps: {} };
@@ -127,7 +133,9 @@ const search = {
   OTA_AirLowFareSearchRQ: {
     Version: '5',
     POS: { Source: [{ PseudoCityCode: bookingPcc, RequestorID: { Type: '1', ID: '1', CompanyName: { Code: 'TN' } } }] },
-    OriginDestinationInformation: [{ DepartureDateTime: day(30), OriginLocation: { LocationCode: origin }, DestinationLocation: { LocationCode: destination } }],
+    OriginDestinationInformation: [
+      { DepartureDateTime: day(30), OriginLocation: { LocationCode: origin }, DestinationLocation: { LocationCode: destination } },
+    ],
     TravelPreferences: { MaxStopsQuantity: 0 },
     TravelerInfoSummary: { AirTravelerAvail: [{ PassengerTypeQuantity: [{ Code: 'ADT', Quantity: 1 }] }] },
     TPA_Extensions: { IntelliSellTransaction: { RequestType: { Name: '50ITINS' } } },
@@ -147,7 +155,9 @@ if (itinerary === undefined) {
   process.exit(1);
 }
 step('1.itinerario', {
-  segments: itinerary.legs.flatMap((leg) => leg.schedules.map((s) => `${s.carrier.marketing}${s.carrier.marketingFlightNumber} ${s.departure.airport}-${s.arrival.airport}`)),
+  segments: itinerary.legs.flatMap((leg) =>
+    leg.schedules.map((s) => `${s.carrier.marketing}${s.carrier.marketingFlightNumber} ${s.departure.airport}-${s.arrival.airport}`),
+  ),
   currency: itinerary.pricingInformation[0]?.fare.totalFare.currency,
 });
 
@@ -168,7 +178,9 @@ const bookingRequest = (marriageField) => {
         ...(process.env.SABRE_W4_SECURE_FLIGHT === '1'
           ? {
               birthDate: '1980-01-01',
-              identityDocuments: [{ documentType: 'SECURE_FLIGHT_PASSENGER_DATA', givenName: 'TEST', surname: 'PASSENGER', birthDate: '1980-01-01', gender: 'MALE' }],
+              identityDocuments: [
+                { documentType: 'SECURE_FLIGHT_PASSENGER_DATA', givenName: 'TEST', surname: 'PASSENGER', birthDate: '1980-01-01', gender: 'MALE' },
+              ],
             }
           : {}),
       },
@@ -199,7 +211,8 @@ if (confirmationId === undefined) {
 }
 writeFileSync(PNR_FILE, `${JSON.stringify({ environment: ENVIRONMENT, confirmationId, ...context, ticketed: 'quizá' }, null, 2)}\n`, { mode: 0o600 });
 
-const ticketsOf = (booking) => (booking.flightTickets ?? []).map((t) => ({ number: t.number, ticketStatusCode: t.ticketStatusCode ?? null, ticketStatusName: t.ticketStatusName ?? null }));
+const ticketsOf = (booking) =>
+  (booking.flightTickets ?? []).map((t) => ({ number: t.number, ticketStatusCode: t.ticketStatusCode ?? null, ticketStatusName: t.ticketStatusName ?? null }));
 const getRequest = { confirmationId, ...context };
 let issuedNumbers = [];
 let fulfillUncertain = false;
@@ -260,12 +273,21 @@ try {
       const rs = parsed?.AirTicketRS ?? {};
       const results = rs.ApplicationResults ?? {};
       const messages = ['Error', 'Warning'].flatMap((kind) =>
-        (results[kind] ?? []).flatMap((e) => (e.SystemSpecificResults ?? []).flatMap((s) => (s.Message ?? []).map((m) => `${kind}: ${m.content ?? m.code ?? JSON.stringify(m)}`))),
+        (results[kind] ?? []).flatMap((e) =>
+          (e.SystemSpecificResults ?? []).flatMap((s) => (s.Message ?? []).map((m) => `${kind}: ${m.content ?? m.code ?? JSON.stringify(m)}`)),
+        ),
       );
       const summaries = Array.isArray(rs.Summary) ? rs.Summary : [];
       return {
         parsed,
-        out: { httpStatus: result.response?.status ?? null, ms: result.ms, transportError: result.transportError ?? null, status: results.status ?? null, documents: summaries.length, messages: messages.map((m) => m.replace(/\b\d{13}\b/g, '<boleto>')) },
+        out: {
+          httpStatus: result.response?.status ?? null,
+          ms: result.ms,
+          transportError: result.transportError ?? null,
+          status: results.status ?? null,
+          documents: summaries.length,
+          messages: messages.map((m) => m.replace(/\b\d{13}\b/g, '<boleto>')),
+        },
         numbers: summaries.map((s) => s.DocumentNumber).filter(Boolean),
       };
     }
@@ -276,12 +298,22 @@ try {
         httpStatus: result.response?.status ?? null,
         ms: result.ms,
         transportError: result.transportError ?? null,
-        tickets: tickets.map((t) => ({ ticket: t.number ? `…${String(t.number).slice(-4)}` : null, ticketStatusCode: t.ticketStatusCode ?? null, ticketStatusName: t.ticketStatusName ?? null, isCommitted: t.isCommitted ?? null, fields: Object.keys(t).sort() })),
+        tickets: tickets.map((t) => ({
+          ticket: t.number ? `…${String(t.number).slice(-4)}` : null,
+          ticketStatusCode: t.ticketStatusCode ?? null,
+          ticketStatusName: t.ticketStatusName ?? null,
+          isCommitted: t.isCommitted ?? null,
+          fields: Object.keys(t).sort(),
+        })),
         responseFields: parsed && typeof parsed === 'object' ? Object.keys(parsed).sort() : null,
         errors: codes(parsed),
         errorDescriptions: Array.isArray(parsed?.errors) ? parsed.errors.map((e) => e.description ?? e.descriptionText ?? null) : [],
         requestEcho: parsed?.request
-          ? { acceptPriceChanges: parsed.request.acceptPriceChanges, priceQuoteExpirationMethod: parsed.request.priceQuoteExpirationMethod, errorHandlingPolicy: parsed.request.errorHandlingPolicy ?? null }
+          ? {
+              acceptPriceChanges: parsed.request.acceptPriceChanges,
+              priceQuoteExpirationMethod: parsed.request.priceQuoteExpirationMethod,
+              errorHandlingPolicy: parsed.request.errorHandlingPolicy ?? null,
+            }
           : null,
       },
       numbers: tickets.map((t) => t.number).filter(Boolean),
@@ -290,7 +322,10 @@ try {
   const firstFulfill = await fulfill();
   const firstView = view(firstFulfill);
   issuedNumbers = firstView.numbers;
-  fulfillUncertain = firstFulfill.response === undefined || firstFulfill.response.status >= 500 || (issuedNumbers.length === 0 && (firstView.out.errors ?? []).some((c) => /UNABLE_TO_RETRIEVE|NOT_CONFIRMED|TIMEOUT|DOWNLINE/.test(c)));
+  fulfillUncertain =
+    firstFulfill.response === undefined ||
+    firstFulfill.response.status >= 500 ||
+    (issuedNumbers.length === 0 && (firstView.out.errors ?? []).some((c) => /UNABLE_TO_RETRIEVE|NOT_CONFIRMED|TIMEOUT|DOWNLINE/.test(c)));
   step('4.fulfill', { ...firstView.out, uncertain: fulfillUncertain });
   exchanges.fulfill = firstFulfill;
 
@@ -303,7 +338,12 @@ try {
     if (Date.now() < target) await sleep(target - Date.now());
     const after = await sabre.booking.get(getRequest);
     seen = ticketsOf(after).filter((t) => !knownTickets.includes(t.number));
-    polls.push({ afterSeconds: Math.round((Date.now() - issuedAt) / 1000), isTicketed: after.isTicketed ?? null, newTickets: seen.length, codes: seen.map((t) => t.ticketStatusCode) });
+    polls.push({
+      afterSeconds: Math.round((Date.now() - issuedAt) / 1000),
+      isTicketed: after.isTicketed ?? null,
+      newTickets: seen.length,
+      codes: seen.map((t) => t.ticketStatusCode),
+    });
     const expected = issuedNumbers.length > 0 ? issuedNumbers.every((n) => seen.some((t) => t.number === n)) : seen.length > 0;
     if (expected) break;
   }
@@ -359,7 +399,9 @@ try {
       transportError: result.transportError ?? null,
       voidedTickets: voided.map(mask),
       errors: codes(parsed),
-      errorDescriptions: Array.isArray(parsed?.errors) ? parsed.errors.map((e) => String(e.description ?? e.descriptionText ?? '').replace(/\d{13}/g, mask)) : [],
+      errorDescriptions: Array.isArray(parsed?.errors)
+        ? parsed.errors.map((e) => String(e.description ?? e.descriptionText ?? '').replace(/\d{13}/g, mask))
+        : [],
       ok,
     });
     exchanges.voidTickets = result;
@@ -391,8 +433,14 @@ try {
     exchanges.cancelVoid = { request: cancelVoidRequest, response: captured.cancel[cancelIndex] };
     // Sin reintentar el Cancel: se lee la reserva y, si queda un boleto en TE, plan B por tickets.
     const check = await sabre.booking.get(getRequest);
-    const stillLive = ticketsOf(check).filter((t) => issuedNumbers.includes(t.number) && t.ticketStatusCode === 'TE').map((t) => t.number);
-    step('7.get-despues-del-cancel', { flights: (check.flights ?? []).length, isTicketed: check.isTicketed ?? null, tickets: ticketsOf(check).map((t) => ({ ticket: mask(t.number), code: t.ticketStatusCode, name: t.ticketStatusName })) });
+    const stillLive = ticketsOf(check)
+      .filter((t) => issuedNumbers.includes(t.number) && t.ticketStatusCode === 'TE')
+      .map((t) => t.number);
+    step('7.get-despues-del-cancel', {
+      flights: (check.flights ?? []).length,
+      isTicketed: check.isTicketed ?? null,
+      tickets: ticketsOf(check).map((t) => ({ ticket: mask(t.number), code: t.ticketStatusCode, name: t.ticketStatusName })),
+    });
     exchanges.getAfterCancelVoid = { request: getRequest, response: captured.get.at(-1) };
     voidOk = stillLive.length === 0 ? true : await voidByTickets(stillLive, '7.void-flight-tickets-plan-b');
   } else if (issuedNumbers.length > 0) {
@@ -434,7 +482,11 @@ try {
     }
     try {
       const final = await sabre.booking.get(getRequest);
-      step('9.get-final', { flights: (final.flights ?? []).length, isTicketed: final.isTicketed ?? null, tickets: ticketsOf(final).map((t) => ({ code: t.ticketStatusCode, name: t.ticketStatusName })) });
+      step('9.get-final', {
+        flights: (final.flights ?? []).length,
+        isTicketed: final.isTicketed ?? null,
+        tickets: ticketsOf(final).map((t) => ({ code: t.ticketStatusCode, name: t.ticketStatusName })),
+      });
       exchanges.getFinal = { request: getRequest, response: captured.get.at(-1) };
       if ((final.flights ?? []).length === 0) rmSync(PNR_FILE, { force: true });
       else console.error(`revisa el PNR a mano: ${PNR_FILE.pathname}`);
@@ -452,7 +504,13 @@ if (process.env.SABRE_W4_Q114 === '1') {
   try {
     const booking = await sabre.booking.create(request);
     otherId = booking.confirmationId;
-    step('10.create-marriageGroup', { ok: true, warnings: booking.warnings.map((w) => w.code), errors: booking.errors.map((e) => e.code), echo: echoedMarriage(index), echoIsMarriageGroupRun: echoedMarriage(0) });
+    step('10.create-marriageGroup', {
+      ok: true,
+      warnings: booking.warnings.map((w) => w.code),
+      errors: booking.errors.map((e) => e.code),
+      echo: echoedMarriage(index),
+      echoIsMarriageGroupRun: echoedMarriage(0),
+    });
   } catch (error) {
     step('10.create-marriageGroup', { ok: false, error: describe(error), errors: codes(parse(captured.create[index]?.body ?? '')) });
   }
@@ -490,7 +548,9 @@ function save() {
     ['agencyiatanumber', '00000000'],
     ['creationusersine', 'AAA'],
   ]);
-  const secrets = [credentials.username, user, pcc, bookingPcc, agencyCustomerNumber].filter((v) => v !== undefined && v.length >= 3).sort((a, b) => b.length - a.length);
+  const secrets = [credentials.username, user, pcc, bookingPcc, agencyCustomerNumber]
+    .filter((v) => v !== undefined && v.length >= 3)
+    .sort((a, b) => b.length - a.length);
   const ticketAliases = new Map();
   const ticketAlias = (number) => {
     if (!ticketAliases.has(number)) ticketAliases.set(number, `${number.slice(0, 3)}${String(ticketAliases.size + 1).padStart(10, '0')}`);
@@ -530,10 +590,21 @@ function save() {
   // SABRE_W4_LABEL separa las fixtures de una corrida (p. ej. `issued`): w4.sandbox-<label>-*.json.
   const label = process.env.SABRE_W4_LABEL ? `${process.env.SABRE_W4_LABEL}-` : '';
   const toSave = {
-    [`w4.sandbox-${label}shop.json`]: captured.shop[0] && { search: { request: search, response: captured.shop[0] }, revalidate: { response: captured.revalidate.at(-1) } },
+    [`w4.sandbox-${label}shop.json`]: captured.shop[0] && {
+      search: { request: search, response: captured.shop[0] },
+      revalidate: { response: captured.revalidate.at(-1) },
+    },
     [`w4.sandbox-${label}create.json`]: exchanges.create,
-    [`w4.sandbox-${label}${process.env.SABRE_W4_ISSUER === 'enhanced' ? 'enhanced-air-ticket' : 'fulfill'}.json`]: exchanges.fulfill && { first: exchanges.fulfill, again: exchanges.fulfillAgain },
-    [`w4.sandbox-${label}get-booking.json`]: exchanges.getBefore && { before: exchanges.getBefore, afterFulfill: exchanges.getAfter, afterVoid: exchanges.getAfterVoid, final: exchanges.getFinal },
+    [`w4.sandbox-${label}${process.env.SABRE_W4_ISSUER === 'enhanced' ? 'enhanced-air-ticket' : 'fulfill'}.json`]: exchanges.fulfill && {
+      first: exchanges.fulfill,
+      again: exchanges.fulfillAgain,
+    },
+    [`w4.sandbox-${label}get-booking.json`]: exchanges.getBefore && {
+      before: exchanges.getBefore,
+      afterFulfill: exchanges.getAfter,
+      afterVoid: exchanges.getAfterVoid,
+      final: exchanges.getFinal,
+    },
     [`w4.sandbox-${label}void-flight-tickets.json`]: exchanges.voidTickets,
     [`w4.sandbox-${label}cancel-void.json`]: exchanges.cancelVoid && { cancelVoid: exchanges.cancelVoid, getAfter: exchanges.getAfterCancelVoid },
     [`w4.sandbox-${label}cancel.json`]: exchanges.cancel,

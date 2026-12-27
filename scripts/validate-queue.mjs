@@ -105,11 +105,15 @@ const visited = [];
 try {
   // Número y cola alfabética ('S') se comparan por valor; las con nombre, por `name` (ADR-028).
   const sameQueue = (ref) => (typeof ref !== 'object' ? ref === queue : typeof queue === 'object' && ref.name === queue.name);
-  await step('count', () => session.queue.count(pccRequest, options), (r) => ({
-    queues: r.queues.length,
-    totals: r.totals,
-    queue: { queue: queueText, count: r.queues.find((q) => sameQueue(q.queue))?.count ?? 0 },
-  }));
+  await step(
+    'count',
+    () => session.queue.count(pccRequest, options),
+    (r) => ({
+      queues: r.queues.length,
+      totals: r.totals,
+      queue: { queue: queueText, count: r.queues.find((q) => sameQueue(q.queue))?.count ?? 0 },
+    }),
+  );
   if (scenario === 'count') throw new CountOnly();
   if (scenario === 'messages') {
     // Solo `I` y `QXI` después del access: nunca `QR`, así que ningún mensaje sale de la cola.
@@ -118,24 +122,44 @@ try {
     await step('probe.QXI', () => rawNavigation('QXI'), shapeOf);
     throw new CountOnly();
   }
-  listed = await step('list', () => session.queue.list({ queue, ...pccRequest }, options), (r) => ({ locators: r.locators.map(aliasOf) }));
+  listed = await step(
+    'list',
+    () => session.queue.list({ queue, ...pccRequest }, options),
+    (r) => ({ locators: r.locators.map(aliasOf) }),
+  );
 
   if (scenario === 'walk') {
     // ¿list dejó la sesión dentro de la cola? Un `I` crudo: un PNR quiere decir que sí.
-    await step('probe.I después de list', () => rawNavigation('I'), (r) => ({ payload: r.payloadName, line: r.payload?.Line !== undefined }));
+    await step(
+      'probe.I después de list',
+      () => rawNavigation('I'),
+      (r) => ({ payload: r.payloadName, line: r.payload?.Line !== undefined }),
+    );
     // Salir por las dudas, y un segundo `QXI` que seguro va fuera de una cola.
-    await step('probe.QXI', () => rawNavigation('QXI'), (r) => ({ payload: r.payloadName }));
-    await step('probe.QXI fuera de una cola', () => rawNavigation('QXI'), (r) => ({ payload: r.payloadName }));
+    await step(
+      'probe.QXI',
+      () => rawNavigation('QXI'),
+      (r) => ({ payload: r.payloadName }),
+    );
+    await step(
+      'probe.QXI fuera de una cola',
+      () => rawNavigation('QXI'),
+      (r) => ({ payload: r.payloadName }),
+    );
   }
 
   let current = await step('access', () => session.queue.access({ queue, ...pccRequest }, options), stepSummary);
   if (current !== undefined && !current.done) visited.push(current.item.locator);
 
   if (scenario === 'walk' && current !== undefined && !current.done) {
-    await step('count dentro de la cola', () => session.queue.count(pccRequest, options), (r) => ({
-      queues: r.queues.length,
-      queue: { queue: queueText, count: r.queues.find((q) => sameQueue(q.queue))?.count ?? 0 },
-    }));
+    await step(
+      'count dentro de la cola',
+      () => session.queue.count(pccRequest, options),
+      (r) => ({
+        queues: r.queues.length,
+        queue: { queue: queueText, count: r.queues.find((q) => sameQueue(q.queue))?.count ?? 0 },
+      }),
+    );
     while (current !== undefined && !current.done && visited.length < limit) {
       current = await step('ignore', () => session.queue.ignore(options), stepSummary);
       if (current !== undefined && !current.done) visited.push(current.item.locator);

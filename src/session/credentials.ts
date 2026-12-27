@@ -65,9 +65,7 @@ export function parseEprUsername(username: string): { username: string; organiza
  * fallback: con `clientId` y `clientSecret`, 2.0.0; sin ninguno, 1.0.0; con uno solo, error de
  * configuración.
  */
-export function resolveSessionCredentials(
-  credentials: Readonly<SabreCredentials | SabreCredentialsV2>,
-): SessionCredentials {
+export function resolveSessionCredentials(credentials: Readonly<SabreCredentials | SabreCredentialsV2>): SessionCredentials {
   const { clientId, clientSecret, password } = credentials;
   if ((clientId === undefined) !== (clientSecret === undefined)) {
     fail('credentials.clientId y credentials.clientSecret van juntos: pasa los dos (SessionCreateRQ 2.0.0) o ninguno (1.0.0)');

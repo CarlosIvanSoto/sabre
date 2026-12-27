@@ -103,9 +103,7 @@ describe('buildCredentials', () => {
       const credentials = buildCredentials({ ...parts, ...app, authVersion: 'v2' });
       const config = { environment: 'sandbox', authVersion: 'v3', credentials } as never;
       expect(() => new Sabre(config)).toThrow(TypeError);
-      expect(() => new SabreLegacy(config)).toThrow(
-        "sabre-client: authVersion 'v3' no coincide con credentials.authVersion 'v2'",
-      );
+      expect(() => new SabreLegacy(config)).toThrow("sabre-client: authVersion 'v3' no coincide con credentials.authVersion 'v2'");
     });
 
     it('rechaza un credentials.authVersion desconocido', () => {

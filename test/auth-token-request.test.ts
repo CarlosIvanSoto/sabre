@@ -74,9 +74,7 @@ describe('AuthManager.fetchToken', () => {
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toBe('https://api.cert.platform.sabre.com/v2/auth/token');
     expect(init?.body).toBe('grant_type=client_credentials');
-    expect((init?.headers as Headers).get('Authorization')).toBe(
-      'Basic VmpFNlpYQnlMWFZ6WlhJNlVFTkRNVHBCUVE9PTpaWEJ5TFhCaGMzTT0=',
-    );
+    expect((init?.headers as Headers).get('Authorization')).toBe('Basic VmpFNlpYQnlMWFZ6WlhJNlVFTkRNVHBCUVE9PTpaWEJ5TFhCaGMzTT0=');
   });
 
   it('no usa el proveedor de Authorization del transporte (Bearer)', async () => {

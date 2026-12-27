@@ -15,7 +15,13 @@ const issued = (locator: string) => [
   signature(locator),
 ];
 const cancelled = (locator: string) => [' 1.1LOPEZ/ANA', ' 1 XX 124Y 03JAN 6 CUNMEX HX1  1120A  140P /E', signature(locator)];
-const pending = (locator: string) => [' 1.1RUIZ/LUIS', ' 1 XX 125Y 10JAN 6 MEXMTY HK1  0800  0930 /E', 'TKT/TIME LIMIT', '  1.T-28DEC-ABCD*AAA', signature(locator)];
+const pending = (locator: string) => [
+  ' 1.1RUIZ/LUIS',
+  ' 1 XX 125Y 10JAN 6 MEXMTY HK1  0800  0930 /E',
+  'TKT/TIME LIMIT',
+  '  1.T-28DEC-ABCD*AAA',
+  signature(locator),
+];
 
 function setup() {
   const fake = createQueueFake({ queues: { '12': [issued('AAAAAA'), cancelled('BBBBBB'), pending('CCCCCC'), issued('DDDDDD')] } });

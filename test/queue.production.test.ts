@@ -38,7 +38,7 @@ describe('cola vacía en producción: QUEUE SELECTED WAS EMPTY', () => {
 
   it('list devuelve una lista vacía', async () => {
     const { session } = await open(one(emptyQueueWalk, 'queue.list'));
-    expect(await session.queue.list({ queue: 2 })).toEqual({ locators: [], entries: [], paragraph: [], warnings: [] , respondedAt: '2026-11-02T02:48:28Z' });
+    expect(await session.queue.list({ queue: 2 })).toEqual({ locators: [], entries: [], paragraph: [], warnings: [], respondedAt: '2026-11-02T02:48:28Z' });
   });
 
   it('access devuelve el fin de cola con reason empty y deja la sesión afuera', async () => {
@@ -215,9 +215,7 @@ describe('place y remove con colas de prueba en producción (51 y 52, 2 PNR)', (
   it('el PNR colocado con el PIC 11 muestra el aviso 011  SEE REMARKS', async () => {
     const { next } = await replayPlace();
     if (!('done' in next) || next.done || next.kind !== 'pnr') throw new Error('place dentro de la cola no devolvió un PNR');
-    expect(parseQueueParagraph(next.item.paragraph, { referenceDate: '2026-11-01' }).messages).toEqual([
-      { instructionCode: 11, text: 'SEE REMARKS' },
-    ]);
+    expect(parseQueueParagraph(next.item.paragraph, { referenceDate: '2026-11-01' }).messages).toEqual([{ instructionCode: 11, text: 'SEE REMARKS' }]);
   });
 
   it('remove vacía las colas de prueba', async () => {

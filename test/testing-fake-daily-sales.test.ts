@@ -64,9 +64,13 @@ describe('reporting.dailySalesSummary contra el fake', () => {
     const mexico = createQueueFake({ now: () => evening, dailySales: days, dailySalesTimeZone: 'America/Mexico_City' });
     const utc = createQueueFake({ now: () => evening, dailySales: days });
     const read = (fake: ReturnType<typeof createQueueFake>) =>
-      new SabreLegacy({ environment: 'production', authVersion: 'v2', credentials: { username: 'V1:7971:ABCD:AA', password: 'epr-pass' }, fetch: fake.fetch, retry: { maxRetries: 0 } }).withSession(
-        (session) => session.reporting.dailySalesSummary({ pcc: 'P8X1' }),
-      );
+      new SabreLegacy({
+        environment: 'production',
+        authVersion: 'v2',
+        credentials: { username: 'V1:7971:ABCD:AA', password: 'epr-pass' },
+        fetch: fake.fetch,
+        retry: { maxRetries: 0 },
+      }).withSession((session) => session.reporting.dailySalesSummary({ pcc: 'P8X1' }));
 
     expect((await read(mexico)).reportDate).toBe('2026-03-12');
     expect((await read(utc)).reportDate).toBe('2026-03-13');
@@ -96,7 +100,9 @@ describe('reporting.dailySalesSummary contra el fake', () => {
 
   it('incomplete forzado: los documentos fallidos', async () => {
     const { legacy } = client({
-      dailySales: { P8X1: { '2026-03-12': { transactions: [sale('9900000000001')], status: 'incomplete', failedDocuments: ['9900000000002', '9900000000003'] } } },
+      dailySales: {
+        P8X1: { '2026-03-12': { transactions: [sale('9900000000001')], status: 'incomplete', failedDocuments: ['9900000000002', '9900000000003'] } },
+      },
     });
     const result = await legacy.withSession((session) => session.reporting.dailySalesSummary({ pcc: 'P8X1' }));
 
@@ -108,7 +114,10 @@ describe('reporting.dailySalesSummary contra el fake', () => {
   it('deferred forzado: reportId y chunks, con valores por defecto', async () => {
     const { legacy } = client({
       dailySales: {
-        P8X1: { '2026-03-12': { transactions: [], status: 'deferred', deferred: { chunkNumber: 1, maxChunks: 2 } }, '2026-03-11': { transactions: [], status: 'deferred' } },
+        P8X1: {
+          '2026-03-12': { transactions: [], status: 'deferred', deferred: { chunkNumber: 1, maxChunks: 2 } },
+          '2026-03-11': { transactions: [], status: 'deferred' },
+        },
       },
     });
     const [today, yesterday] = await legacy.withSession(async (session) => [

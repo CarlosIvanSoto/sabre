@@ -91,7 +91,5 @@ export function buildCredentials(options: BuildCredentialsOptions): BuiltCredent
 
   const username = authVersion === 'v3' ? `${user}-${pcc}-${domain}` : `V1:${user}:${pcc}:${domain}`;
   if (authVersion === 'v3') return { authVersion, clientId: clientId!, clientSecret: clientSecret!, username, password };
-  return clientId === undefined
-    ? { authVersion, username, password }
-    : { authVersion, clientId, clientSecret: clientSecret!, username, password };
+  return clientId === undefined ? { authVersion, username, password } : { authVersion, clientId, clientSecret: clientSecret!, username, password };
 }

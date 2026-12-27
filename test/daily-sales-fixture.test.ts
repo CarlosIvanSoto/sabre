@@ -46,7 +46,9 @@ describe('fixture reporting.production-daily-sales-summary', () => {
     const dates = [...new Set([...text.matchAll(/(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)/g)].map((match) => match[1] as string))].sort();
     expect(dates).toEqual(['2026-03-09', '2026-03-11', '2026-03-12', '2026-03-13']);
     expect(fixture.recordedAt).toBe('2026-03-13');
-    const airlines = bodies.flatMap((body) => [...body.matchAll(/<(?:[\w-]+:)?AirlineCode AirlineNumber="(\d{3})">([^<]*)</g)].map((match) => `${match[1]}:${match[2]}`));
+    const airlines = bodies.flatMap((body) =>
+      [...body.matchAll(/<(?:[\w-]+:)?AirlineCode AirlineNumber="(\d{3})">([^<]*)</g)].map((match) => `${match[1]}:${match[2]}`),
+    );
     expect(airlines.length).toBeGreaterThan(0);
     expect(new Set(airlines)).toEqual(new Set(['990:XX', '991:YY']));
     expect(text).not.toMatch(/\b(AM|SQ)\b|AEROMEXICO|SINGAPORE/);
@@ -107,14 +109,21 @@ describe('fixture reporting.production-daily-sales-validate (#261, #308)', () =>
     expect(sales).toHaveLength(22);
     for (const sale of sales) expect(sale).toMatch(/^2026-0[23]-\d{2}T(09|10):\d{2}:00\.000$/);
     for (const day of validateFixture.findings.days) {
-      expect(day.lastTransactionDateTime).toBe(sales.filter((sale) => sale.startsWith(day.reportDate)).sort().at(-1));
+      expect(day.lastTransactionDateTime).toBe(
+        sales
+          .filter((sale) => sale.startsWith(day.reportDate))
+          .sort()
+          .at(-1),
+      );
       expect(day.respondedAt).toBe('2026-03-13T03:00:00Z');
     }
     expect(validateFixture.recordedAt).toBe('2026-03-13');
   });
 
   it('no trae aerolíneas reales: solo marcadores, con su número en los boletos', () => {
-    const airlines = validateBodies.flatMap((body) => [...body.matchAll(/<(?:[\w-]+:)?AirlineCode AirlineNumber="(\d{3})">([^<]*)</g)].map((match) => `${match[1]}:${match[2]}`));
+    const airlines = validateBodies.flatMap((body) =>
+      [...body.matchAll(/<(?:[\w-]+:)?AirlineCode AirlineNumber="(\d{3})">([^<]*)</g)].map((match) => `${match[1]}:${match[2]}`),
+    );
     expect(airlines).toHaveLength(22);
     expect(new Set(airlines)).toEqual(new Set(['990:XX', '991:YY', '992:ZZ', '993:03']));
     for (const document of validateAll('DocumentNumber')) expect(document).toMatch(/^99[0-3]0{3,}\d{1,7}$/);

@@ -3,25 +3,11 @@
 // decisiones de la revisión), wiki/entities/create-session.md y gestion-de-sesion-soap.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreError, SabreGatewayError, SabreSessionError, type SabreSessionErrorKind } from '../errors/index.js';
-import {
-  asArray,
-  type SoapRequest,
-  type SoapResponse,
-  type SoapSecurity,
-  type SoapTransport,
-  textOf,
-  xmlEscape,
-} from '../http/soap-transport.js';
+import { asArray, type SoapRequest, type SoapResponse, type SoapSecurity, type SoapTransport, textOf, xmlEscape } from '../http/soap-transport.js';
 import { QueueManagement } from '../queue/queue-management.js';
 import { SessionReporting } from '../reporting/session-reporting.js';
 import { SessionReservation } from '../reservation/session-reservation.js';
-import {
-  commandToken,
-  parseSabreCommandResponse,
-  type SabreCommandOptions,
-  type SabreCommandResponse,
-  sabreCommandRequest,
-} from './command.js';
+import { commandToken, parseSabreCommandResponse, type SabreCommandOptions, type SabreCommandResponse, sabreCommandRequest } from './command.js';
 import type { SessionCredentials } from './credentials.js';
 
 const OTA_NAMESPACE = 'http://www.opentravel.org/OTA/2002/11';
@@ -433,11 +419,7 @@ function usernameToken(credentials: SessionCredentials): SoapSecurity {
  * Abre una sesión. Se reintenta solo ante `USG_*_BUSY`: `USG_RESOURCE_UNAVAILABLE` (más de 50
  * sesiones) se lanza sin reintentar.
  */
-export async function openSession(
-  transport: SoapTransport,
-  credentials: SessionCredentials,
-  options: OpenSessionOptions = {},
-): Promise<SabreSession> {
+export async function openSession(transport: SoapTransport, credentials: SessionCredentials, options: OpenSessionOptions = {}): Promise<SabreSession> {
   const { keepAlive = false, ...requestOptions } = options;
   if (typeof keepAlive !== 'boolean') fail('keepAlive debe ser un boolean');
   const conversationId = globalThis.crypto.randomUUID();

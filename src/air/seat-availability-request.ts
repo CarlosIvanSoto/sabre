@@ -2,12 +2,7 @@
 // El mapeo está inferido: ver la tabla "Armado del request desde el itinerario revalidado" en
 // sabre-wiki/wiki/sdk/get-seats-en-el-sdk.md.
 import { definedOnly } from '../config.js';
-import type {
-  SeatAvailabilityByPayloadRq,
-  SeatFareComponent,
-  SeatPassengerPayloadRq,
-  SeatSegmentPayloadRq,
-} from './get-seats.js';
+import type { SeatAvailabilityByPayloadRq, SeatFareComponent, SeatPassengerPayloadRq, SeatSegmentPayloadRq } from './get-seats.js';
 import type { FareComponent, Itinerary, ItineraryGroup } from './grouped-itinerary.js';
 import { itineraryFlights } from './itinerary-flights.js';
 
@@ -42,31 +37,27 @@ export function buildSeatAvailabilityRequest(source: SeatAvailabilityRequestSour
   const { group, itinerary, segments: only, currencyCode } = source;
   const flights = itineraryFlights(group, itinerary);
 
-  const segments = flights.map(
-    ({ schedule, departureDate, arrivalDate, bookingCode }, i): SeatSegmentPayloadRq => {
-      const { carrier } = schedule;
-      const operating =
-        carrier.operating !== undefined &&
-        (carrier.operating !== carrier.marketing ||
-          (carrier.operatingFlightNumber !== undefined && carrier.operatingFlightNumber !== carrier.marketingFlightNumber));
-      return {
-        id: segmentId(i),
-        bookingAirlineCode: carrier.marketing,
-        bookingFlightNumber: carrier.marketingFlightNumber,
-        departureAirportCode: schedule.departure.airport,
-        arrivalAirportCode: schedule.arrival.airport,
-        departureDate,
-        departureTime: schedule.departure.time.slice(0, 5),
-        arrivalDate,
-        arrivalTime: schedule.arrival.time.slice(0, 5),
-        bookingClassCode: bookingCode,
-        ...(operating ? { operatingAirlineCode: carrier.operating! } : {}),
-        ...(operating && carrier.operatingFlightNumber !== undefined
-          ? { operatingFlightNumber: carrier.operatingFlightNumber }
-          : {}),
-      };
-    },
-  );
+  const segments = flights.map(({ schedule, departureDate, arrivalDate, bookingCode }, i): SeatSegmentPayloadRq => {
+    const { carrier } = schedule;
+    const operating =
+      carrier.operating !== undefined &&
+      (carrier.operating !== carrier.marketing ||
+        (carrier.operatingFlightNumber !== undefined && carrier.operatingFlightNumber !== carrier.marketingFlightNumber));
+    return {
+      id: segmentId(i),
+      bookingAirlineCode: carrier.marketing,
+      bookingFlightNumber: carrier.marketingFlightNumber,
+      departureAirportCode: schedule.departure.airport,
+      arrivalAirportCode: schedule.arrival.airport,
+      departureDate,
+      departureTime: schedule.departure.time.slice(0, 5),
+      arrivalDate,
+      arrivalTime: schedule.arrival.time.slice(0, 5),
+      bookingClassCode: bookingCode,
+      ...(operating ? { operatingAirlineCode: carrier.operating! } : {}),
+      ...(operating && carrier.operatingFlightNumber !== undefined ? { operatingFlightNumber: carrier.operatingFlightNumber } : {}),
+    };
+  });
 
   const fare = itinerary.pricingInformation[0]?.fare;
   if (fare === undefined) {
@@ -130,4 +121,3 @@ function fareComponent(fareComponentId: string, component: FareComponent): SeatF
     ...(Object.keys(fareDetail).length === 0 ? {} : { fareDetail }),
   };
 }
-

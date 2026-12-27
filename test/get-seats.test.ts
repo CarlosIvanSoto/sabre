@@ -101,10 +101,7 @@ describe('sabre.air.getSeats por payload', () => {
 
   it('errors[] sin response lanza SabreBusinessError con el primero y adjunta el resto', async () => {
     const body = {
-      errors: [
-        issue('BAD_REQUEST', 'REQUIRED_FIELD_MISSING', 'Client did not provide required data'),
-        issue('BAD_REQUEST', 'INVALID_VALUE'),
-      ],
+      errors: [issue('BAD_REQUEST', 'REQUIRED_FIELD_MISSING', 'Client did not provide required data'), issue('BAD_REQUEST', 'INVALID_VALUE')],
       warnings: [issue('USER_PROFILE', 'STRING_LENGTH')],
     };
     const fetch = router([json(200, body)]);
@@ -151,10 +148,7 @@ describe('sabre.air.getSeats por payload', () => {
   });
 
   it('401 renueva el token y reintenta una vez', async () => {
-    const fetch = router([json(401, { errorCode: 'ERR.2SG.SEC.INVALID_CREDENTIALS' }), json(200, synthetic)], [
-      token('T1'),
-      token('T2'),
-    ]);
+    const fetch = router([json(401, { errorCode: 'ERR.2SG.SEC.INVALID_CREDENTIALS' }), json(200, synthetic)], [token('T1'), token('T2')]);
     const result = await sabre(fetch).air.getSeats(request);
 
     expect(result.response.offerId).toBe('OFFER_1');
@@ -219,10 +213,7 @@ describe('sabre.air.getSeats por localizador', () => {
   it('onRawResponse recibe operation air.getSeatsByPnrLocator, y los logs service getSeatsByPnrLocator', async () => {
     const raws: SabreRawResponse[] = [];
     const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    await sabre(router([json(200, synthetic)]), log).air.getSeats(
-      { pnrLocator: 'GLEBNY' },
-      { onRawResponse: (raw) => raws.push(raw) },
-    );
+    await sabre(router([json(200, synthetic)]), log).air.getSeats({ pnrLocator: 'GLEBNY' }, { onRawResponse: (raw) => raws.push(raw) });
 
     expect(raws).toEqual([expect.objectContaining({ operation: 'air.getSeatsByPnrLocator', status: 200 })]);
     expect(log.info).toHaveBeenCalledWith(

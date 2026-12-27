@@ -51,7 +51,11 @@ describe('los errores', () => {
     [updateReservation, 'error-ignore-or-commit', '500810'],
   ])('%#: Errors/Error con Code, Message y Severity como elementos, sin Success ni Reservation', (fixture, label, code) => {
     const xml = body(fixture as Fixture, label);
-    expect(xml).toMatch(new RegExp(`<stl19:Errors><stl19:Error><stl19:Code>${code}</stl19:Code><stl19:Message>[^<]+</stl19:Message><stl19:Severity>MODERATE</stl19:Severity></stl19:Error></stl19:Errors>`));
+    expect(xml).toMatch(
+      new RegExp(
+        `<stl19:Errors><stl19:Error><stl19:Code>${code}</stl19:Code><stl19:Message>[^<]+</stl19:Message><stl19:Severity>MODERATE</stl19:Severity></stl19:Error></stl19:Errors>`,
+      ),
+    );
     expect(xml).not.toContain('<stl19:Success>');
     expect(xml).not.toContain('<stl19:Reservation ');
   });
@@ -59,24 +63,116 @@ describe('los errores', () => {
 
 describe('los estados de cada caso', () => {
   it.each([
-    ['official-tk', [['8', 'TK'], ['9', 'TK']]],
-    ['tk-un', [['8', 'UN'], ['10', 'TK'], ['9', 'HK']]],
-    ['tk-hx', [['8', 'HX'], ['10', 'TK'], ['9', 'HK']]],
-    ['tk-un-hx', [['8', 'UN'], ['10', 'HX'], ['12', 'TK'], ['9', 'HK']]],
-    ['hk-only', [['8', 'HK'], ['9', 'HK']]],
-    ['tk-kk', [['8', 'TK'], ['9', 'KK']]],
+    [
+      'official-tk',
+      [
+        ['8', 'TK'],
+        ['9', 'TK'],
+      ],
+    ],
+    [
+      'tk-un',
+      [
+        ['8', 'UN'],
+        ['10', 'TK'],
+        ['9', 'HK'],
+      ],
+    ],
+    [
+      'tk-hx',
+      [
+        ['8', 'HX'],
+        ['10', 'TK'],
+        ['9', 'HK'],
+      ],
+    ],
+    [
+      'tk-un-hx',
+      [
+        ['8', 'UN'],
+        ['10', 'HX'],
+        ['12', 'TK'],
+        ['9', 'HK'],
+      ],
+    ],
+    [
+      'hk-only',
+      [
+        ['8', 'HK'],
+        ['9', 'HK'],
+      ],
+    ],
+    [
+      'tk-kk',
+      [
+        ['8', 'TK'],
+        ['9', 'KK'],
+      ],
+    ],
   ])('get %s', (label, expected) => {
     expect(statuses(body(getReservation, label))).toEqual(expected);
   });
 
   it.each([
-    ['confirm-all-official', [['8', 'HK'], ['9', 'HK']], 0],
-    ['confirm-all-tk-un', [['8', 'UN'], ['10', 'HK'], ['9', 'HK']], 0],
-    ['confirm-all-not-applied', [['8', 'UN'], ['10', 'TK'], ['9', 'HK']], 0],
-    ['delete-un', [['10', 'TK'], ['9', 'HK']], 1],
-    ['delete-hx', [['10', 'TK'], ['9', 'HK']], 1],
-    ['delete-un-hx', [['12', 'TK'], ['9', 'HK']], 2],
-    ['delete-not-applied', [['8', 'UN'], ['10', 'TK'], ['9', 'HK']], 1],
+    [
+      'confirm-all-official',
+      [
+        ['8', 'HK'],
+        ['9', 'HK'],
+      ],
+      0,
+    ],
+    [
+      'confirm-all-tk-un',
+      [
+        ['8', 'UN'],
+        ['10', 'HK'],
+        ['9', 'HK'],
+      ],
+      0,
+    ],
+    [
+      'confirm-all-not-applied',
+      [
+        ['8', 'UN'],
+        ['10', 'TK'],
+        ['9', 'HK'],
+      ],
+      0,
+    ],
+    [
+      'delete-un',
+      [
+        ['10', 'TK'],
+        ['9', 'HK'],
+      ],
+      1,
+    ],
+    [
+      'delete-hx',
+      [
+        ['10', 'TK'],
+        ['9', 'HK'],
+      ],
+      1,
+    ],
+    [
+      'delete-un-hx',
+      [
+        ['12', 'TK'],
+        ['9', 'HK'],
+      ],
+      2,
+    ],
+    [
+      'delete-not-applied',
+      [
+        ['8', 'UN'],
+        ['10', 'TK'],
+        ['9', 'HK'],
+      ],
+      1,
+    ],
   ])('update %s: segmentos después y un UpdateResult por UpdateId', (label, expected, results) => {
     const xml = body(updateReservation, label);
     expect(xml).toContain('<stl19:Success>OK</stl19:Success>');

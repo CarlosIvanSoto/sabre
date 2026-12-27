@@ -88,9 +88,7 @@ describe('Get Seats byPnrLocator contra las fixtures de sandbox (PCC de la auth)
     expect(booking.errors).toEqual([]);
 
     const verified = await sabre.booking.get(fixture.get.request);
-    expect(flightsOf(verified).flatMap((f) => f.seats ?? [])).toEqual([
-      expect.objectContaining({ number: fixture.seat, statusCode: 'HK' }),
-    ]);
+    expect(flightsOf(verified).flatMap((f) => f.seats ?? [])).toEqual([expect.objectContaining({ number: fixture.seat, statusCode: 'HK' })]);
   });
 
   it('byPnrLocator lee el PNR del PCC de la auth: POST con solo el localizador, 200 y sin errores', async () => {
@@ -110,13 +108,9 @@ describe('Get Seats byPnrLocator contra las fixtures de sandbox (PCC de la auth)
     const { response } = await sabre.air.getSeats(fixture.seatsPnr.request);
 
     // Los ids no son P1/S1 como en byReservationPayload: los arma Sabre desde el PNR.
-    expect(response.passengers).toEqual([
-      expect.objectContaining({ id: 'pnr_pax_1', passengerType: 'ADT', reservationPassengerId: '01.01' }),
-    ]);
+    expect(response.passengers).toEqual([expect.objectContaining({ id: 'pnr_pax_1', passengerType: 'ADT', reservationPassengerId: '01.01' })]);
     const [flight] = flightsOf(verified);
-    expect(response.segments).toEqual([
-      expect.objectContaining({ bookingAirlineCode: flight!.airlineCode, bookingFlightNumber: flight!.flightNumber }),
-    ]);
+    expect(response.segments).toEqual([expect.objectContaining({ bookingAirlineCode: flight!.airlineCode, bookingFlightNumber: flight!.flightNumber })]);
     expect(response.seatMaps.map((m) => m.segmentRef)).toEqual(response.segments.map((s) => s.id));
     for (const price of response.priceDefinitions!) expect(typeof price.totalPrice.amount).toBe('number');
   });

@@ -2,7 +2,13 @@
 // reservation-confirm-air-segments.test.ts (U.2) y reservation-remove-air-segments.test.ts (U.3),
 // contra el estado del fake.
 import { describe, expect, it } from 'vitest';
-import { type ConfirmAirSegmentsRequest, type RemoveAirSegmentsRequest, SabreLegacy, SabreReservationUpdateError, SabreUncertainOutcomeError } from '../src/index.js';
+import {
+  type ConfirmAirSegmentsRequest,
+  type RemoveAirSegmentsRequest,
+  SabreLegacy,
+  SabreReservationUpdateError,
+  SabreUncertainOutcomeError,
+} from '../src/index.js';
 import { createQueueFake, type QueueFakeAirSegment, type QueueFakeOptions, type QueueFakeReservationUpdateUncertainReason } from '../src/testing/index.js';
 import { rejection } from './soap-helpers.js';
 
@@ -47,7 +53,8 @@ async function confirm(options: QueueFakeOptions, request: Partial<ConfirmAirSeg
 }
 
 /** Lo que el fake recibió, sin abrir ni cerrar la sesión. */
-const commands = (fake: { calls: readonly { command: string }[] }) => fake.calls.map((call) => call.command).filter((command) => command !== 'open' && command !== 'close');
+const commands = (fake: { calls: readonly { command: string }[] }) =>
+  fake.calls.map((call) => call.command).filter((command) => command !== 'open' && command !== 'close');
 const statuses = (segments: readonly { id: string; status: string }[] | undefined) => segments?.map((item) => `${item.id}:${item.status}`);
 
 describe('fake: reservation.confirmAirSegments, resultado', () => {
@@ -90,7 +97,9 @@ describe('fake: reservation.confirmAirSegments, resultado', () => {
   });
 
   it('noop: sin ningún TK no manda Update ni consume un desenlace forzado', async () => {
-    const options: QueueFakeOptions = { reservationUpdate: { reservations: [pnr([segment('8', 'HK'), segment('9', 'UN')])], outcomes: [{ error: { code: '700432' } }] } };
+    const options: QueueFakeOptions = {
+      reservationUpdate: { reservations: [pnr([segment('8', 'HK'), segment('9', 'UN')])], outcomes: [{ error: { code: '700432' } }] },
+    };
     const { fake, result } = await confirm(options, { expectedSegmentIds: ['1'] });
     expect(result).toMatchObject({ status: 'noop', changed: [] });
     expect(commands(fake)).toEqual(['getReservation']);
@@ -103,7 +112,10 @@ describe('fake: reservation.confirmAirSegments, resultado', () => {
 
   it('desenlaces en orden: la segunda escritura consume el segundo', async () => {
     const options: QueueFakeOptions = {
-      reservationUpdate: { reservations: [pnr([segment('8', 'TK')]), { locator: 'AAAAAB', segments: [segment('3', 'TK')] }], outcomes: ['applied', { error: { code: '700411' } }] },
+      reservationUpdate: {
+        reservations: [pnr([segment('8', 'TK')]), { locator: 'AAAAAB', segments: [segment('3', 'TK')] }],
+        outcomes: ['applied', { error: { code: '700411' } }],
+      },
     };
     const { fake, legacy } = client(options);
     const session = await legacy.openSession();
@@ -232,7 +244,8 @@ describe('fake: reservation.confirmAirSegments, inciertos', () => {
 /** Como el ejemplo de Delete: el UN viejo (8), el TK nuevo (10) y un HK (9). */
 const scheduleChange = (old = 'UN') => ({ locator: 'AAAAAA', segments: [segment('8', old), segment('10', 'TK'), segment('9', 'HK')] });
 const REMOVE: RemoveAirSegmentsRequest = { locator: 'AAAAAA', receivedFrom: 'SCHEDULE CHANGE', segmentIds: ['8'] };
-const ids = (segments: readonly { id: string; sequence?: number; status: string }[] | undefined) => segments?.map((item) => `${item.id}/${item.sequence}:${item.status}`);
+const ids = (segments: readonly { id: string; sequence?: number; status: string }[] | undefined) =>
+  segments?.map((item) => `${item.id}/${item.sequence}:${item.status}`);
 
 async function remove(options: QueueFakeOptions, request: Partial<RemoveAirSegmentsRequest> = {}) {
   const { fake, legacy } = client(options);
@@ -259,11 +272,17 @@ describe('fake: reservation.removeAirSegments, resultado', () => {
     expect(result).toMatchObject({ status: 'removed', changed: ['8'], warnings: [] });
     expect(ids(result.segments)).toEqual(['10/1:TK', '9/2:HK']);
     expect(ids(fake.airSegments('AAAAAA'))).toEqual(['10/1:TK', '9/2:HK']);
-    expect(fake.calls.filter((call) => call.command === 'updateReservation')).toEqual([{ command: 'updateReservation', locator: 'AAAAAA', receivedFrom: 'SCHEDULE CHANGE' }]);
+    expect(fake.calls.filter((call) => call.command === 'updateReservation')).toEqual([
+      { command: 'updateReservation', locator: 'AAAAAA', receivedFrom: 'SCHEDULE CHANGE' },
+    ]);
   });
 
   it('baja de un UN y un HX juntos, en una sola escritura', async () => {
-    const options = { reservationUpdate: { reservations: [{ locator: 'AAAAAA', segments: [segment('8', 'UN'), segment('10', 'HX'), segment('12', 'TK'), segment('9', 'HK')] }] } };
+    const options = {
+      reservationUpdate: {
+        reservations: [{ locator: 'AAAAAA', segments: [segment('8', 'UN'), segment('10', 'HX'), segment('12', 'TK'), segment('9', 'HK')] }],
+      },
+    };
     const { fake, result } = await remove(options, { segmentIds: ['10', '8'] });
     expect(result.changed).toEqual(['8', '10']);
     expect(ids(fake.airSegments('AAAAAA'))).toEqual(['12/1:TK', '9/2:HK']);
@@ -315,7 +334,10 @@ describe('fake: reservation.removeAirSegments, no escribe', () => {
   });
 
   it('SEGMENT_NOT_FOUND: no manda Update, no borra los demás ni consume un desenlace', async () => {
-    const { fake, error } = await removeRejection({ reservationUpdate: { reservations: [scheduleChange()], outcomes: [{ uncertain: 'TRANSPORT' }] } }, { segmentIds: ['8', '99'] });
+    const { fake, error } = await removeRejection(
+      { reservationUpdate: { reservations: [scheduleChange()], outcomes: [{ uncertain: 'TRANSPORT' }] } },
+      { segmentIds: ['8', '99'] },
+    );
     expect(error).toMatchObject({ name: 'SabreReservationUpdateError', reason: 'SEGMENT_NOT_FOUND', actualSegments: ['99'] });
     expect(commands(fake)).toEqual(['getReservation']);
     expect(ids(fake.airSegments('AAAAAA'))).toEqual(['8/1:UN', '10/2:TK', '9/3:HK']);
@@ -371,7 +393,10 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
   const both = () => ({ locator: 'AAAAAA', segments: [segment('8', 'UN'), segment('10', 'HX'), segment('9', 'HK')] });
 
   it('{ error, removed }: PARTIALLY_APPLIED sin IgnoreTransaction, y solo las bajas de removed quedan guardadas', async () => {
-    const { fake, error } = await removeRejection({ reservationUpdate: { reservations: [both()], outcomes: [{ error: { code: '700432' }, removed: ['8'] }] } }, { segmentIds: ['8', '10'] });
+    const { fake, error } = await removeRejection(
+      { reservationUpdate: { reservations: [both()], outcomes: [{ error: { code: '700432' }, removed: ['8'] }] } },
+      { segmentIds: ['8', '10'] },
+    );
     expect(error).toBeInstanceOf(SabreUncertainOutcomeError);
     expect(error).toMatchObject({ reason: 'PARTIALLY_APPLIED', operation: 'reservation.removeAirSegments', confirmationId: 'AAAAAA' });
     expect(commands(fake)).toEqual(['getReservation', 'updateReservation']);
@@ -393,7 +418,10 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
   });
 
   it('{ error } sin removed con varias bajas: sin evidencia, SABRE_ERROR con IgnoreTransaction', async () => {
-    const { fake, error } = await removeRejection({ reservationUpdate: { reservations: [both()], outcomes: [{ error: { code: '700432' } }] } }, { segmentIds: ['8', '10'] });
+    const { fake, error } = await removeRejection(
+      { reservationUpdate: { reservations: [both()], outcomes: [{ error: { code: '700432' } }] } },
+      { segmentIds: ['8', '10'] },
+    );
     expect(error).toMatchObject({ name: 'SabreReservationUpdateError', reason: 'SABRE_ERROR', code: '700432' });
     expect(commands(fake)).toEqual(['getReservation', 'updateReservation', 'ignoreTransaction']);
     expect(ids(fake.airSegments('AAAAAA'))).toEqual(['8/1:UN', '10/2:HX', '9/3:HK']);
@@ -413,14 +441,18 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
   });
 
   it('{ error, removed } con un id que no es una baja de ese Update: no está simulado y no escribe', async () => {
-    const { fake, error, responses } = await removeRejection({ reservationUpdate: { reservations: [both()], outcomes: [{ error: { code: '700432' }, removed: ['9'] }] } });
+    const { fake, error, responses } = await removeRejection({
+      reservationUpdate: { reservations: [both()], outcomes: [{ error: { code: '700432' }, removed: ['9'] }] },
+    });
     expect(error).toBeInstanceOf(SabreUncertainOutcomeError);
     expect(responses.join('')).toContain('removed con un id que no es una baja de ese Update');
     expect(ids(fake.airSegments('AAAAAA'))).toEqual(['8/1:UN', '10/2:HX', '9/3:HK']);
   });
 
   it('{ sideEffects } en una confirmación: un segmento no pedido cambia de status', async () => {
-    const { fake, legacy } = client({ reservationUpdate: { reservations: [pnr([segment('8', 'TK'), segment('9', 'HK')])], outcomes: [{ sideEffects: { '9': 'UC' } }] } });
+    const { fake, legacy } = client({
+      reservationUpdate: { reservations: [pnr([segment('8', 'TK'), segment('9', 'HK')])], outcomes: [{ sideEffects: { '9': 'UC' } }] },
+    });
     const session = await legacy.openSession();
     const result = await session.reservation.confirmAirSegments({ ...REQUEST, expectedSegmentIds: ['8'] });
     await session.close();
@@ -439,7 +471,9 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
   });
 
   it('{ sideEffects } de un id que no está en el PNR: no está simulado', async () => {
-    const { error, responses } = await removeRejection({ reservationUpdate: { reservations: [scheduleChange()], outcomes: [{ sideEffects: { '77': null } }] } });
+    const { error, responses } = await removeRejection({
+      reservationUpdate: { reservations: [scheduleChange()], outcomes: [{ sideEffects: { '77': null } }] },
+    });
     expect(error).toBeInstanceOf(SabreUncertainOutcomeError);
     expect(responses.join('')).toContain("sideEffects de un segmento que no está en el PNR ('77')");
   });
@@ -464,7 +498,9 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
   });
 
   it.each([undefined, 'FAILED'])('{ notApplied: { status: %s } }: Success sin cambios y NOT_APPLIED', async (status) => {
-    const { fake, result } = await remove({ reservationUpdate: { reservations: [scheduleChange()], outcomes: [{ notApplied: status === undefined ? {} : { status } }] } });
+    const { fake, result } = await remove({
+      reservationUpdate: { reservations: [scheduleChange()], outcomes: [{ notApplied: status === undefined ? {} : { status } }] },
+    });
     expect(result.warnings).toEqual([expect.objectContaining({ code: 'NOT_APPLIED', segmentIds: ['8'] })]);
     const message = result.warnings[0]?.message ?? '';
     expect(message).toContain('sigue en el PNR en UN');
@@ -517,7 +553,11 @@ describe('fake: reservation.confirmAirSegments, siembra', () => {
 
   it('productId: por defecto igual al id; uno distinto o null se conserva en airSegments', () => {
     const fake = createQueueFake({
-      reservationUpdate: { reservations: [{ locator: 'AAAAAA', segments: [segment('8', 'UN'), segment('10', 'TK', { productId: '18' }), segment('9', 'HK', { productId: null })] }] },
+      reservationUpdate: {
+        reservations: [
+          { locator: 'AAAAAA', segments: [segment('8', 'UN'), segment('10', 'TK', { productId: '18' }), segment('9', 'HK', { productId: null })] },
+        ],
+      },
     });
     expect(fake.airSegments('AAAAAA')?.map((item) => item.productId)).toEqual([undefined, '18', null]);
   });

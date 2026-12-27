@@ -76,7 +76,10 @@ export function fictionalizeDates(text, { today }) {
 
   const older = [...dates].filter((date) => date < yesterday).sort();
   const future = [...dates].filter((date) => date > today).sort();
-  const mapped = new Map([[today, FICTIONAL_TODAY], [yesterday, addDays(FICTIONAL_TODAY, -1)]]);
+  const mapped = new Map([
+    [today, FICTIONAL_TODAY],
+    [yesterday, addDays(FICTIONAL_TODAY, -1)],
+  ]);
   older.forEach((date, index) => mapped.set(date, addDays(FICTIONAL_TODAY, -(3 + 9 * (older.length - 1 - index)))));
   let previous = today;
   let previousFictional = FICTIONAL_TODAY;
@@ -130,7 +133,10 @@ const NAME_CONTEXTS = [/(?<!\/)OperatingAirlineShortName>([^<]+)</g, /\\?"(?:air
 export function detectAirlines(text) {
   const inOrder = (contexts, accept = () => true) => {
     const hits = contexts.flatMap((context) => [...text.matchAll(context)].map((match) => ({ value: match[1], index: match.index })));
-    const values = hits.filter(({ value }) => accept(value)).sort((a, b) => a.index - b.index).map(({ value }) => value);
+    const values = hits
+      .filter(({ value }) => accept(value))
+      .sort((a, b) => a.index - b.index)
+      .map(({ value }) => value);
     return [...new Set(values)];
   };
   return { codes: inOrder(CODE_CONTEXTS, (code) => !NOT_AIRLINES.has(code)), names: inOrder(NAME_CONTEXTS) };
@@ -152,9 +158,11 @@ export function fictionalizeAirlines(text, { codes, names } = detectAirlines(tex
       .replace(new RegExp(`DC${code}(?![A-Za-z0-9])`, 'g'), `DC${marker}`);
   });
   // El más largo primero, por si un nombre contiene a otro.
-  [...names].sort((a, b) => b.length - a.length).forEach((name) => {
-    const index = names.indexOf(name);
-    result = result.replaceAll(name, `AEROLINEA ${MARKERS[index] ?? `Z${index}`}`);
-  });
+  [...names]
+    .sort((a, b) => b.length - a.length)
+    .forEach((name) => {
+      const index = names.indexOf(name);
+      result = result.replaceAll(name, `AEROLINEA ${MARKERS[index] ?? `Z${index}`}`);
+    });
   return result;
 }

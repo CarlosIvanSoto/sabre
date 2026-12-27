@@ -2,13 +2,7 @@
 // vitest solo se ejecutan los `expectTypeOf`, nunca los constructores de las funciones `_`.
 import { describe, expectTypeOf, it } from 'vitest';
 import { Sabre, SabreLegacy, buildCredentials } from '../src/index.js';
-import type {
-  BuildCredentialsOptions,
-  BuiltCredentialsV2,
-  BuiltCredentialsV3,
-  SabreConfig,
-  SabreCredentialsV2,
-} from '../src/index.js';
+import type { BuildCredentialsOptions, BuiltCredentialsV2, BuiltCredentialsV3, SabreConfig, SabreCredentialsV2 } from '../src/index.js';
 
 const parts = { user: '7971', pcc: 'H8GI', password: 'epr-pass' };
 const app = { clientId: 'app-client-id', clientSecret: 'app-client-secret' };

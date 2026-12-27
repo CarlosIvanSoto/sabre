@@ -87,7 +87,11 @@ try {
 
   wide = await step(`últimas ${hours} h, anyBranch true`, () => session.reservation.searchByUpdateDate(base, options), summary);
   narrow = await step(`últimas ${hours} h, anyBranch false`, () => session.reservation.searchByUpdateDate({ ...base, anyBranch: false }, options), summary);
-  future = await step('1 h en el futuro', () => session.reservation.searchByUpdateDate({ ...base, from: new Date(now.getTime() + 3600_000), to: new Date(now.getTime() + 7200_000) }, options), summary);
+  future = await step(
+    '1 h en el futuro',
+    () => session.reservation.searchByUpdateDate({ ...base, from: new Date(now.getTime() + 3600_000), to: new Date(now.getTime() + 7200_000) }, options),
+    summary,
+  );
   capped = await step('maxItems 1', () => session.reservation.searchByUpdateDate({ ...base, maxItems: 1 }, options), summary);
   if (withInactive) both = await step('searchType BOTH', () => session.reservation.searchByUpdateDate({ ...base, searchType: 'BOTH' }, options), summary);
 } finally {
@@ -104,12 +108,23 @@ const findings = {
       : { true: wide.reservations.length, false: narrow.reservations.length, falseIsSubsetOfTrue: [...locators(narrow)].every((l) => wideSet.has(l)) },
   sabreLocalOffsetMinutes: wide?.sabreLocalOffsetMinutes ?? null,
   timezoneMismatch: [wide, narrow, future, capped, both].some((r) => r?.warnings.some((w) => w.code === 'TIMEZONE_MISMATCH')),
-  futureWindow: future === undefined ? results.find((r) => r.step === '1 h en el futuro')?.error ?? 'error' : { status: future.status, reservations: future.reservations.length, warnings: future.warnings },
+  futureWindow:
+    future === undefined
+      ? (results.find((r) => r.step === '1 h en el futuro')?.error ?? 'error')
+      : { status: future.status, reservations: future.reservations.length, warnings: future.warnings },
   maxItems1:
     capped === undefined
-      ? results.find((r) => r.step === 'maxItems 1')?.error ?? 'error'
-      : { status: capped.status, numberResults: capped.numberResults, totalResults: capped.totalResults, warnings: capped.warnings, expectedTruncated: wideSet.size >= 2 },
-  ...(withInactive && { both: both === undefined ? 'error' : { reservations: both.reservations.length, pastDate: both.reservations.filter((x) => x.pastDate).length } }),
+      ? (results.find((r) => r.step === 'maxItems 1')?.error ?? 'error')
+      : {
+          status: capped.status,
+          numberResults: capped.numberResults,
+          totalResults: capped.totalResults,
+          warnings: capped.warnings,
+          expectedTruncated: wideSet.size >= 2,
+        },
+  ...(withInactive && {
+    both: both === undefined ? 'error' : { reservations: both.reservations.length, pastDate: both.reservations.filter((x) => x.pastDate).length },
+  }),
 };
 
 writeFixture(`trip-search.${environment}-validate`, { environment, timeZone, hours, searchType: withInactive ? ['ACTIVE', 'BOTH'] : ['ACTIVE'] }, findings);

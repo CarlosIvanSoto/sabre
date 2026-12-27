@@ -1,13 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { classifyCancelBooking } from '../src/booking/cancel-booking.js';
-import {
-  type CancelBookingRequest,
-  Sabre,
-  SabreBusinessError,
-  SabreError,
-  SabreGatewayError,
-  SabreWarning,
-} from '../src/index.js';
+import { type CancelBookingRequest, Sabre, SabreBusinessError, SabreError, SabreGatewayError, SabreWarning } from '../src/index.js';
 import { config, json } from './helpers.js';
 
 const token = () => json(200, { access_token: 'T1', expires_in: 604800, token_type: 'bearer' });
@@ -106,9 +99,7 @@ describe('sabre.booking.cancel', () => {
       type: 'END_TRANSACTION_PROBLEM',
       description: 'The cancellation was sent to the vendor. Confirmation is pending. Redisplay the booking to verify the status.',
     };
-    const result = await new Sabre(config({ fetch: router([json(200, { ...echoOnly, errors: [pending] })]) })).booking.cancel(
-      cancelAll,
-    );
+    const result = await new Sabre(config({ fetch: router([json(200, { ...echoOnly, errors: [pending] })]) })).booking.cancel(cancelAll);
 
     expect(result).not.toHaveProperty('errors');
     expect(result.warnings).toHaveLength(1);
@@ -140,9 +131,7 @@ describe('sabre.booking.cancel', () => {
 
     expect(error).toBeInstanceOf(SabreBusinessError);
     expect(error).toMatchObject({ service: 'cancelBooking', code: 'NO_ITEMS_CANCELLED', retryable: false });
-    expect((error as Error).message).toBe(
-      'cancelBooking: WARNING NO_ITEMS_CANCELLED: Nothing was cancelled - cancellation was interrupted due to errors',
-    );
+    expect((error as Error).message).toBe('cancelBooking: WARNING NO_ITEMS_CANCELLED: Nothing was cancelled - cancellation was interrupted due to errors');
     const { errors, warnings } = error as SabreBusinessError;
     expect(warnings).toEqual([]);
     expect(errors).toHaveLength(1);

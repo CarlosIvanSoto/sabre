@@ -12,7 +12,13 @@ import {
   validateIds,
   withPreviousStatus,
 } from './air-segment-update.js';
-import { CONFIRM_ALL_ITEM, type ReservationAirSegment, type ReservationUpdateWarning, SabreReservationUpdateError, UPDATE_RESERVATION_SERVICE } from './stl-reservation.js';
+import {
+  CONFIRM_ALL_ITEM,
+  type ReservationAirSegment,
+  type ReservationUpdateWarning,
+  SabreReservationUpdateError,
+  UPDATE_RESERVATION_SERVICE,
+} from './stl-reservation.js';
 
 export const CONFIRM_AIR_SEGMENTS_OPERATION = 'reservation.confirmAirSegments';
 

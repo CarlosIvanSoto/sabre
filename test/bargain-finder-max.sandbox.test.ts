@@ -57,9 +57,7 @@ describe('Bargain Finder Max contra la fixture de sandbox', () => {
       od.DestinationLocation.LocationCode,
     ]);
     const first = result.itineraryGroups[0]!.itineraries[0]!;
-    expect(first.legs.map((leg) => [leg.schedules[0]!.departure.airport, leg.schedules.at(-1)!.arrival.airport])).toEqual(
-      searched,
-    );
+    expect(first.legs.map((leg) => [leg.schedules[0]!.departure.airport, leg.schedules.at(-1)!.arrival.airport])).toEqual(searched);
   });
 
   it('sin vuelos para los qualifiers: SabreBusinessError con el código del catálogo', async () => {

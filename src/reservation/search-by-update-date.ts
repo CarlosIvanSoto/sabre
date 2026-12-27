@@ -89,13 +89,7 @@ export interface SearchByUpdateDateResult {
 }
 
 /** Por qué falló una búsqueda (ADR-033). */
-export type TripSearchErrorReason =
-  | 'NO_PRIMARY_CRITERIA'
-  | 'CRITERIA_TOO_WEAK'
-  | 'TOO_MANY_RESULTS'
-  | 'SEARCH_TIMEOUT'
-  | 'PCC_NOT_ACCESSIBLE'
-  | 'UNKNOWN';
+export type TripSearchErrorReason = 'NO_PRIMARY_CRITERIA' | 'CRITERIA_TOO_WEAK' | 'TOO_MANY_RESULTS' | 'SEARCH_TIMEOUT' | 'PCC_NOT_ACCESSIBLE' | 'UNKNOWN';
 
 export interface SabreTripSearchErrorOptions extends Omit<SabreBusinessErrorOptions, 'service'> {
   reason: TripSearchErrorReason;
@@ -334,7 +328,12 @@ export function parseSearchByUpdateDateResponse(response: SoapResponse, resolved
   const notices = messages.filter((message) => isMaxExceeded(message) || isTruncation(message));
   const errors = messages.filter((message) => !notices.includes(message));
   const [first, ...rest] = errors;
-  if (first !== undefined) throw tripSearchError(first, response, rest.map((error) => tripSearchError(error, response)));
+  if (first !== undefined)
+    throw tripSearchError(
+      first,
+      response,
+      rest.map((error) => tripSearchError(error, response)),
+    );
 
   const list = node(payload.ReservationsList);
   if (list === undefined) throw malformed('Trip_SearchRS sin ReservationsList ni Errors', response);

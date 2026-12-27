@@ -42,12 +42,7 @@ export interface QueueFakeReservation {
 
 /** Las `reason` de `SabreUncertainOutcomeError` que el fake sabe producir en `UpdateReservationRQ`. */
 export type QueueFakeReservationUpdateUncertainReason =
-  | 'TRANSPORT'
-  | 'GATEWAY_5XX'
-  | 'UNPARSEABLE'
-  | 'ABORTED'
-  | 'END_TRANSACTION_PROBLEM'
-  | 'PREVIOUS_ENTRY_ACTIVE';
+  'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED' | 'END_TRANSACTION_PROBLEM' | 'PREVIOUS_ENTRY_ACTIVE';
 
 /**
  * El desenlace de un `UpdateReservationRQ`. Sin forzar, `'applied'`.
@@ -102,12 +97,7 @@ export type ReservationUpdateFakeCommand = 'getReservation' | 'updateReservation
  * La respuesta del manejador: el payload de un 200 SOAP, un SOAP fault (`status` 500), un 200 que
  * no es SOAP, o un fallo de `fetch` (`'transport'`, `'abort'`).
  */
-export type ReservationUpdateReply =
-  | { payload: string; action: string }
-  | { fault: { code: string; text: string } }
-  | { html: string }
-  | 'transport'
-  | 'abort';
+export type ReservationUpdateReply = { payload: string; action: string } | { fault: { code: string; text: string } } | { html: string } | 'transport' | 'abort';
 
 type XmlNode = Record<string, unknown>;
 
@@ -127,7 +117,8 @@ const UNCERTAIN_REASONS: ReadonlySet<string> = new Set<QueueFakeReservationUpdat
 /** Los textos de las fuentes (fixtures sintéticas de #267) para los códigos conocidos. */
 const KNOWN_ERRORS: Readonly<Record<string, string>> = {
   '700226': 'PNR not found, caused by [PNR not found, code: 100123, severity: MODERATE]',
-  '700432': 'Reservation Orchestration Error Caused by: [Unable to cancel segment : Host return not valid response: UNABLE TO CANCEL - AIRLINE DENIES CANCELLATION]',
+  '700432':
+    'Reservation Orchestration Error Caused by: [Unable to cancel segment : Host return not valid response: UNABLE TO CANCEL - AIRLINE DENIES CANCELLATION]',
   '700411': 'The PNR in the AAA has been modified',
   '700408': 'No PNR in AAA',
   '500810': 'UNABLE TO MODIFY - PLEASE IGNORE OR COMMIT CURRENT TRANSACTION',
@@ -225,14 +216,16 @@ function toOutcome(value: unknown, label: string): QueueFakeReservationUpdateOut
     if ('notApplied' in value) {
       const notApplied = node((value as { notApplied: unknown }).notApplied);
       if (notApplied === undefined) fail(`${label}.notApplied debe ser un objeto`);
-      if (notApplied.status !== undefined && (typeof notApplied.status !== 'string' || notApplied.status === '')) fail(`${label}.notApplied.status debe ser un texto no vacío`);
+      if (notApplied.status !== undefined && (typeof notApplied.status !== 'string' || notApplied.status === ''))
+        fail(`${label}.notApplied.status debe ser un texto no vacío`);
       return value as QueueFakeReservationUpdateOutcome;
     }
     if ('sideEffects' in value) {
       const effects = node((value as { sideEffects: unknown }).sideEffects);
       if (effects === undefined || Object.keys(effects).length === 0) fail(`${label}.sideEffects debe ser un objeto con al menos un id`);
       for (const [id, status] of Object.entries(effects)) {
-        if (status !== null && (typeof status !== 'string' || !STATUS.test(status))) fail(`${label}.sideEffects['${id}'] debe ser null o un ActionCode de dos letras mayúsculas`);
+        if (status !== null && (typeof status !== 'string' || !STATUS.test(status)))
+          fail(`${label}.sideEffects['${id}'] debe ser null o un ActionCode de dos letras mayúsculas`);
       }
       return value as QueueFakeReservationUpdateOutcome;
     }
@@ -282,7 +275,9 @@ const errorXml = (code: string, message: string, severity: string) =>
 const root = (name: 'GetReservationRS' | 'UpdateReservationRS', inner: string) =>
   `<stl19:${name} xmlns:stl19="${NAMESPACE}" Version="1.19.0">${inner}</stl19:${name}>`;
 
-const notSimulated = (detail: string): ReservationUpdateReply => ({ fault: { code: 'soap-env:Client.InvalidAction', text: `sabre-client/testing: ${detail} no está simulado` } });
+const notSimulated = (detail: string): ReservationUpdateReply => ({
+  fault: { code: 'soap-env:Client.InvalidAction', text: `sabre-client/testing: ${detail} no está simulado` },
+});
 
 /**
  * El manejador de las escrituras de ADR-034: valida la siembra al crearse. `session` es la clave
@@ -361,11 +356,17 @@ export function createReservationUpdateHandler(
       pnr.segments = renumbered ? renumber(segments) : segments;
       pnr.sequence += 1;
     };
-    const apply = () => save(steps.reduce<Segment[]>((current, step) => step(current), [...pnr.segments]), deletes.length > 0);
+    const apply = () =>
+      save(
+        steps.reduce<Segment[]>((current, step) => step(current), [...pnr.segments]),
+        deletes.length > 0,
+      );
     const resultsXml = (statusOf: (remove: (typeof deletes)[number]) => string | undefined = () => 'SUCCESS') => {
       const results = deletes.flatMap((item) => {
         const status = statusOf(item);
-        return status === undefined ? [] : [`<stl19:UpdateResult UpdateId="${escape(item.updateId)}" Status="${escape(status)}"><stl19:Item op="D"/></stl19:UpdateResult>`];
+        return status === undefined
+          ? []
+          : [`<stl19:UpdateResult UpdateId="${escape(item.updateId)}" Status="${escape(status)}"><stl19:Item op="D"/></stl19:UpdateResult>`];
       });
       return results.length === 0 ? '<stl19:Results/>' : `<stl19:Results>${results.join('')}</stl19:Results>`;
     };
@@ -381,7 +382,10 @@ export function createReservationUpdateHandler(
     if (outcome === 'notApplied') return success();
     if ('notApplied' in outcome) {
       const status = outcome.notApplied.status ?? 'SUCCESS';
-      return success('', resultsXml(() => status));
+      return success(
+        '',
+        resultsXml(() => status),
+      );
     }
     if ('sideEffects' in outcome) {
       const effects = Object.entries(outcome.sideEffects);
@@ -405,7 +409,10 @@ export function createReservationUpdateHandler(
       const removed = new Set(outcome.removed);
       const outside = [...removed].find((id) => !deletes.some((item) => item.id === id));
       if (outside !== undefined) return notSimulated(`removed con un id que no es una baja de ese Update ('${outside}')`);
-      save(pnr.segments.filter((segment) => !removed.has(segment.id)), true);
+      save(
+        pnr.segments.filter((segment) => !removed.has(segment.id)),
+        true,
+      );
       return {
         action: 'UpdateReservationRS',
         payload: root('UpdateReservationRS', `${errors}${reservationXml(pnr)}${resultsXml((item) => (removed.has(item.id) ? 'SUCCESS' : undefined))}`),

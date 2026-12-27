@@ -215,11 +215,7 @@ export class SoapTransport {
       next: (error, attempt) => {
         const reason = retryReason(error, request.idempotent);
         let delayMs: number;
-        if (
-          reason === 'previous-entry-active' &&
-          request.retryPreviousEntryActive !== false &&
-          previousEntryActive < PREVIOUS_ENTRY_ACTIVE_RETRIES
-        ) {
+        if (reason === 'previous-entry-active' && request.retryPreviousEntryActive !== false && previousEntryActive < PREVIOUS_ENTRY_ACTIVE_RETRIES) {
           previousEntryActive++;
           delayMs = PREVIOUS_ENTRY_ACTIVE_DELAY_MS;
         } else if ((reason === 'busy' || reason === 'transient') && generic < retry.maxRetries) {
@@ -386,7 +382,9 @@ export class SoapTransport {
   }
 
   #envelope(request: SoapRequest): string {
-    const timestamp = this.#now().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const timestamp = this.#now()
+      .toISOString()
+      .replace(/\.\d{3}Z$/, 'Z');
     return [
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<soap-env:Envelope xmlns:soap-env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:eb="http://www.ebxml.org/namespaces/messageHeader">',
@@ -461,12 +459,7 @@ export function respondedAtField(raw: unknown): { respondedAt?: string } {
 }
 
 export function xmlEscape(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 
 function securityHeader(security: SoapSecurity): string {
@@ -650,4 +643,3 @@ function isAbort(error: unknown, signal: AbortSignal | undefined): boolean {
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
-

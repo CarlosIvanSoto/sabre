@@ -1,11 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  Sabre,
-  SabreBusinessError,
-  SabreGatewayError,
-  type SabreLogger,
-  type SabreRawResponse,
-} from '../src/index.js';
+import { Sabre, SabreBusinessError, SabreGatewayError, type SabreLogger, type SabreRawResponse } from '../src/index.js';
 import { config, json } from './helpers.js';
 
 const token = () => json(200, { access_token: 'T1', expires_in: 604800, token_type: 'bearer' });
@@ -74,9 +68,7 @@ describe('onRawResponse', () => {
     const raws: SabreRawResponse[] = [];
     const sabre = new Sabre(config({ fetch: router([text(200, notFound)]) }));
 
-    const error = await catchError(
-      sabre.booking.get({ confirmationId: 'GLEBNY' }, { onRawResponse: (raw) => raws.push(raw) }),
-    );
+    const error = await catchError(sabre.booking.get({ confirmationId: 'GLEBNY' }, { onRawResponse: (raw) => raws.push(raw) }));
 
     expect(error).toBeInstanceOf(SabreBusinessError);
     expect(raws).toHaveLength(1);
@@ -88,9 +80,7 @@ describe('onRawResponse', () => {
     const body = '<html>Bad Request</html>';
     const sabre = new Sabre(config({ fetch: router([text(400, body)]) }));
 
-    const error = await catchError(
-      sabre.air.bargainFinderMax({ OTA_AirLowFareSearchRQ: {} as never }, { onRawResponse: (raw) => raws.push(raw) }),
-    );
+    const error = await catchError(sabre.air.bargainFinderMax({ OTA_AirLowFareSearchRQ: {} as never }, { onRawResponse: (raw) => raws.push(raw) }));
 
     expect(error).toBeInstanceOf(SabreGatewayError);
     expect(raws).toEqual([expect.objectContaining({ operation: 'air.bargainFinderMax', status: 400, body, attempts: 1 })]);
@@ -109,10 +99,7 @@ describe('onRawResponse', () => {
     const raws: SabreRawResponse[] = [];
     const fetch = router([text(401, '{"error":"invalid_token"}'), text(200, getBody)]);
 
-    await new Sabre(config({ fetch })).booking.get(
-      { confirmationId: 'GLEBNY' },
-      { onRawResponse: (raw) => raws.push(raw) },
-    );
+    await new Sabre(config({ fetch })).booking.get({ confirmationId: 'GLEBNY' }, { onRawResponse: (raw) => raws.push(raw) });
 
     expect(tokenCalls(fetch)).toBe(2);
     expect(raws).toEqual([expect.objectContaining({ status: 200, body: getBody, attempts: 2 })]);
@@ -123,9 +110,7 @@ describe('onRawResponse', () => {
     const onRawResponse = vi.fn();
     const sabre = new Sabre(config({ retry: { maxRetries: 0 }, fetch: router([new TypeError('fetch failed')]) }));
 
-    await expect(sabre.booking.get({ confirmationId: 'GLEBNY' }, { onRawResponse })).rejects.toThrow(
-      SabreGatewayError,
-    );
+    await expect(sabre.booking.get({ confirmationId: 'GLEBNY' }, { onRawResponse })).rejects.toThrow(SabreGatewayError);
     expect(onRawResponse).not.toHaveBeenCalled();
   });
 
@@ -135,9 +120,7 @@ describe('onRawResponse', () => {
       config({ retry: { maxRetries: 1, baseDelayMs: 0 }, fetch: router([text(503, '{"error":"busy"}'), new TypeError('fetch failed')]) }),
     );
 
-    await expect(
-      sabre.booking.get({ confirmationId: 'GLEBNY' }, { onRawResponse: (raw) => raws.push(raw) }),
-    ).rejects.toThrow(SabreGatewayError);
+    await expect(sabre.booking.get({ confirmationId: 'GLEBNY' }, { onRawResponse: (raw) => raws.push(raw) })).rejects.toThrow(SabreGatewayError);
     expect(raws).toEqual([expect.objectContaining({ status: 503, body: '{"error":"busy"}', attempts: 2 })]);
   });
 
@@ -169,11 +152,7 @@ describe('onRawResponse', () => {
   it.each([
     ['air.bargainFinderMax', (s: Sabre, o: object) => s.air.bargainFinderMax({ OTA_AirLowFareSearchRQ: {} as never }, o)],
     ['air.revalidateItinerary', (s: Sabre, o: object) => s.air.revalidateItinerary({ OTA_AirLowFareSearchRQ: {} as never }, o)],
-    [
-      'air.getSeatsByPayload',
-      (s: Sabre, o: object) =>
-        s.air.getSeats({ returnSeatMapsOnlyForSegmentRefs: [], segments: [], passengers: [] }, o),
-    ],
+    ['air.getSeatsByPayload', (s: Sabre, o: object) => s.air.getSeats({ returnSeatMapsOnlyForSegmentRefs: [], segments: [], passengers: [] }, o)],
     ['air.getSeatsByPnrLocator', (s: Sabre, o: object) => s.air.getSeats({ pnrLocator: 'GLEBNY' }, o)],
     ['booking.create', (s: Sabre, o: object) => s.booking.create({}, o)],
     ['booking.get', (s: Sabre, o: object) => s.booking.get({ confirmationId: 'GLEBNY' }, o)],
@@ -182,9 +161,7 @@ describe('onRawResponse', () => {
     const raws: SabreRawResponse[] = [];
     const sabre = new Sabre(config({ retry: { maxRetries: 0 }, fetch: router([text(500, '{"error":"x"}')]) }));
 
-    await expect(call(sabre, { onRawResponse: (raw: SabreRawResponse) => raws.push(raw) })).rejects.toThrow(
-      SabreGatewayError,
-    );
+    await expect(call(sabre, { onRawResponse: (raw: SabreRawResponse) => raws.push(raw) })).rejects.toThrow(SabreGatewayError);
     expect(raws).toEqual([expect.objectContaining({ operation, protocol: 'rest', status: 500, body: '{"error":"x"}' })]);
   });
 });

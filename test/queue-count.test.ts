@@ -146,7 +146,7 @@ describe('queue.count: respuesta', () => {
 
   it('sin QueueInfo ni Totals devuelve listas vacías y totales en undefined', async () => {
     const { session } = await openWith(counted(countRS(`<stl:ApplicationResults status="Complete">${success}</stl:ApplicationResults>`)));
-    expect(await session.queue.count()).toEqual({ queues: [], totals: {}, warnings: [] , respondedAt: '2026-10-31T12:00:00Z' });
+    expect(await session.queue.count()).toEqual({ queues: [], totals: {}, warnings: [], respondedAt: '2026-10-31T12:00:00Z' });
   });
 
   it('los stl:Warning no lanzan: van en warnings', async () => {
@@ -236,9 +236,7 @@ describe('QueueRef', () => {
   });
 
   it.each([[{ name: '' }], [{ name: '  ' }], [{ name: 5 }], [{}]])('el nombre de %j lanza TypeError', (queue) => {
-    expect(() => validateQueueRef(queue, 'to[0].queue')).toThrow(
-      new TypeError('sabre-client: to[0].queue.name debe ser un string no vacío'),
-    );
+    expect(() => validateQueueRef(queue, 'to[0].queue')).toThrow(new TypeError('sabre-client: to[0].queue.name debe ser un string no vacío'));
   });
 
   it.each([['s'], ['ABC'], ['S1'], [''], [' ']])('el string %j lanza TypeError: no es una cola alfabética', (queue) => {
@@ -248,9 +246,7 @@ describe('QueueRef', () => {
   });
 
   it('un string numérico lanza TypeError: cada cola tiene una sola forma', () => {
-    expect(() => validateQueueRef('12', 'queue')).toThrow(
-      new TypeError('sabre-client: queue: una cola numérica va como número (12), no como string'),
-    );
+    expect(() => validateQueueRef('12', 'queue')).toThrow(new TypeError('sabre-client: queue: una cola numérica va como número (12), no como string'));
   });
 
   it.each([['S'], ['AB']])('{ name: %j } lanza TypeError y pide la cola alfabética (sub-decisión ii)', (name) => {
@@ -278,7 +274,9 @@ describe('queue.count: cola, rango y selection (#212)', () => {
   it('con queue manda Number (o Name) y nada más', async () => {
     const { fetch, session } = await openWith(counted(), counted());
     await session.queue.count({ queue: 20 });
-    expect(body(fetch)).toContain('<QueueCountRQ Version="2.2.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier Number="20" PseudoCityCode="H8GI"/></QueueInfo></QueueCountRQ>');
+    expect(body(fetch)).toContain(
+      '<QueueCountRQ Version="2.2.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier Number="20" PseudoCityCode="H8GI"/></QueueInfo></QueueCountRQ>',
+    );
     await session.queue.count({ queue: { name: 'HOTELS' } });
     expect(sentBody(fetch, 2)).toContain('<QueueIdentifier Name="HOTELS" PseudoCityCode="H8GI"/>');
   });
@@ -311,7 +309,11 @@ describe('queue.count: cola, rango y selection (#212)', () => {
 
   it.each<[string, unknown, string]>([
     ['queue y range juntos', { queue: 20, range: { start: 1, end: 25 } }, 'queue.count recibe queue o range, no los dos: Sabre no los combina'],
-    ['selection sin queue', { selection: [{ function: 'QD', criteria: '08NOV' }] }, 'selection en count necesita queue: sin cola, Sabre responde QUEUE SELECTED NOT VALID OR CLOSED'],
+    [
+      'selection sin queue',
+      { selection: [{ function: 'QD', criteria: '08NOV' }] },
+      'selection en count necesita queue: sin cola, Sabre responde QUEUE SELECTED NOT VALID OR CLOSED',
+    ],
     [
       'selection con range',
       { range: { start: 1, end: 25 }, selection: [{ function: 'QD', criteria: '08NOV' }] },
@@ -322,7 +324,11 @@ describe('queue.count: cola, rango y selection (#212)', () => {
     ['un range con end no entero', { range: { start: 1, end: 2.5 } }, 'range.end debe ser un número de cola entero de 0 a 511'],
     ['un range con start ≥ end', { range: { start: 25, end: 25 } }, 'range.start debe ser menor que range.end (para una sola cola, usa queue)'],
     ['una queue inválida', { queue: '20' }, 'queue: una cola numérica va como número (20), no como string'],
-    ['más de 8 filtros', { queue: 20, selection: Array.from({ length: 9 }, () => ({ function: 'QD', criteria: '08NOV' })) }, 'selection admite hasta 8 filtros'],
+    [
+      'más de 8 filtros',
+      { queue: 20, selection: Array.from({ length: 9 }, () => ({ function: 'QD', criteria: '08NOV' })) },
+      'selection admite hasta 8 filtros',
+    ],
     ['un filtro vacío', { queue: 20, selection: [{ function: 'QD', criteria: ' ' }] }, 'selection[0].criteria debe ser un string no vacío'],
     ['un request que no es objeto', null, 'queue.count recibe { pcc?, queue?, range?, selection? }'],
   ])('%s lanza TypeError sin red', async (_name, request, message) => {
@@ -338,7 +344,9 @@ describe('queue.count: respuestas con cola, rango y selection (#213)', () => {
   const ok = `<stl:ApplicationResults status="Complete">${success}</stl:ApplicationResults>`;
 
   it('con queue: solo esa cola y sin Totals (producción)', async () => {
-    const { session } = await openWith(counted(countRS(`${ok}<QueueInfo DateTime="11-10T00:43" PseudoCityCode="XXXX"><QueueIdentifier Count="80" Number="20"/></QueueInfo>`)));
+    const { session } = await openWith(
+      counted(countRS(`${ok}<QueueInfo DateTime="11-10T00:43" PseudoCityCode="XXXX"><QueueIdentifier Count="80" Number="20"/></QueueInfo>`)),
+    );
     expect(await session.queue.count({ queue: 20 })).toMatchObject({ queues: [{ queue: 20, count: 80 }], totals: {}, countedAt: '11-10T00:43' });
   });
 
@@ -357,7 +365,9 @@ describe('queue.count: respuestas con cola, rango y selection (#213)', () => {
   });
 
   it('con selection: el Totals sin Type es cuántos tiene la cola sin filtrar (producción)', async () => {
-    const payload = countRS(`${ok}<QueueInfo DateTime="11-10T00:43" PseudoCityCode="XXXX"><QueueIdentifier Count="1" Number="20"/></QueueInfo><Totals Count="80"/>`);
+    const payload = countRS(
+      `${ok}<QueueInfo DateTime="11-10T00:43" PseudoCityCode="XXXX"><QueueIdentifier Count="1" Number="20"/></QueueInfo><Totals Count="80"/>`,
+    );
     const { session } = await openWith(counted(payload));
     const result = await session.queue.count({ queue: 20, selection: [{ function: 'QD', criteria: '08NOV' }] });
     expect(result.queues).toEqual([{ queue: 20, count: 1 }]);
@@ -365,7 +375,9 @@ describe('queue.count: respuestas con cola, rango y selection (#213)', () => {
   });
 
   it('un criterio que no vale es un SabreBusinessError (INVALID PLACING AGENT, producción)', async () => {
-    const payload = countRS(`<stl:ApplicationResults status="NotProcessed">${entry('Error', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'INVALID PLACING AGENT')}</stl:ApplicationResults>`);
+    const payload = countRS(
+      `<stl:ApplicationResults status="NotProcessed">${entry('Error', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'INVALID PLACING AGENT')}</stl:ApplicationResults>`,
+    );
     const { session } = await openWith(counted(payload));
     const error = await rejection(session.queue.count({ queue: 20, selection: [{ function: 'AK', criteria: 'XXXXSABRE' }] }));
     expect(error).toBeInstanceOf(SabreBusinessError);

@@ -1,7 +1,7 @@
 // Fake de colas para los tests de los consumidores: un `fetch` que responde como Sabre a la sesión
 // SOAP, a Queue Management, a las ventas del día (ADR-030) y a los cambios de itinerario (ADR-034;
-// ver reservation-update-fake.ts), y en REST a la reserva y la emisión (F3.1, ADR-031; ver
-// booking-fake.ts), sin red. Ver sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md
+// ver reservation-update-fake.ts), y en REST a la búsqueda, la revalidación y los asientos (#326; ver
+// shopping-fake.ts) y a la reserva y la emisión (F3.1, ADR-031; ver booking-fake.ts), sin red. Ver sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md
 // (punto 7 y su decisión). Se publica en `sabre-client/testing`, fuera del bundle principal.
 //
 // Las respuestas imitan lo observado en producción (#95, #96 y #97): la cola vacía como
@@ -201,8 +201,8 @@ export interface QueueFakeCall {
   /** La cola de `access` y `list`. */
   queue?: QueueRef;
   /**
-   * El localizador de `history`, de las llamadas REST de reserva y emisión, de `getReservation`
-   * y de `updateReservation` (el PNR que leyó la sesión).
+   * El localizador de `history`, de las llamadas REST de reserva y emisión, de `getSeats` por
+   * `pnrLocator`, de `getReservation` y de `updateReservation` (el PNR que leyó la sesión).
    */
   locator?: string;
   /** El `ReceivedFrom` de `updateReservation`, tal cual llegó. */

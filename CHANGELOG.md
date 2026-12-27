@@ -7,6 +7,21 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The `sabre-client/testing` fake answers Bargain Finder Max, Revalidate Itinerary and Get Seats (by
+  reservation payload and by `pnrLocator`), so the whole flow runs without the network, from the
+  search to the void. The flights and prices are made up and always the same. `fake.calls` records
+  `bargainFinderMax`, `revalidateItinerary` and `getSeats`. (#326)
+- `fake.ticketing.next({ fulfill, void })` chooses the next ticketing outcome on a fake that is
+  already running. It goes before the outcomes still pending. (#326)
+
+### Changed
+
+- In the `sabre-client/testing` fake, `booking.get` returns the flights and seats sent to
+  `booking.create`, with `startDate` on the first departure, instead of `XX100`, `XX101`… Bookings
+  seeded in `bookings` stay the same. (#326)
+
 ## [0.10.0] - 2026-12-18
 
 Voiding tickets without cancelling the booking (`sabre.tickets.void`), and a stricter reading of

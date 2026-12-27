@@ -42,6 +42,7 @@ export interface QueueFake {
     locators(queue: QueueRef): string[];
     messages(): string[][];
     readonly openSessions: number;
+    readonly ticketing: QueueFakeTicketingControl;
 }
 
 // @public
@@ -145,6 +146,12 @@ export type QueueFakeHistoryTransaction = Omit<ReservationHistoryTransaction, 'f
 // @public
 export type QueueFakeItem = QueueFakePnr | readonly string[];
 
+// @public
+export interface QueueFakeNextOutcomes {
+    fulfill?: QueueFakeFulfillOutcome | readonly QueueFakeFulfillOutcome[];
+    void?: QueueFakeVoidOutcome | readonly QueueFakeVoidOutcome[];
+}
+
 // @public (undocumented)
 export interface QueueFakeOptions {
     activity?: Readonly<Record<string, QueueFakeActivity>>;
@@ -224,6 +231,11 @@ export interface QueueFakeTicketing {
     fulfill?: readonly QueueFakeFulfillOutcome[];
     // (undocumented)
     void?: readonly QueueFakeVoidOutcome[];
+}
+
+// @public
+export interface QueueFakeTicketingControl {
+    next(outcomes: QueueFakeNextOutcomes): void;
 }
 
 // @public (undocumented)

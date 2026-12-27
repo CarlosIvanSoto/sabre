@@ -1,5 +1,6 @@
 // La parte REST del fake de `sabre-client/testing` (F3.1, #242): token, Create, Get y Cancel
-// Booking, Fulfill y Void Flight Tickets, con los desenlaces de ADR-031. Lo usa `createQueueFake`: el
+// Booking, Fulfill y Void Flight Tickets, con los desenlaces de ADR-031. La búsqueda, la
+// revalidación y los asientos están en shopping-fake.ts. Lo usa `createQueueFake`: el
 // mismo `fetch` atiende SOAP y REST, y comparte el reloj y el registro de llamadas.
 import type { FlightToBook } from '../booking/create-booking-request.js';
 import type { SabreUncertainOutcomeReason } from '../errors/index.js';
@@ -16,7 +17,7 @@ export interface QueueFakeTicket {
 
 /** Una reserva sembrada para Get, Cancel y Fulfill sin pasar por Create. */
 export interface QueueFakeBooking {
-  /** Cuántos vuelos tiene; 1 por defecto. */
+  /** Cuántos vuelos tiene, sin ruta ni fecha; 1 por defecto. Los de `booking.create` son los del request. */
   flights?: number;
   tickets?: readonly QueueFakeTicket[];
 }

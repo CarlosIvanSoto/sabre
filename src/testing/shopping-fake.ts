@@ -64,9 +64,12 @@ const scheduleOf = (number: number) => SCHEDULE[Math.floor(number / 100) * 100 +
 /** El precio por pasajero de un vuelo, con impuestos: sale solo del número, igual en todos los pasos. */
 const flightFare = (number: number): number => 90 + 10 * (number % 10);
 
-/** El total por pasajero de unos vuelos del fake, o `undefined` si alguno no es suyo. */
+/**
+ * El total por pasajero de unos vuelos de la búsqueda del fake, o `undefined` si alguno no lo es: su
+ * número y su hora de salida tienen que estar en `SCHEDULE`.
+ */
 export function fakeFare(flights: readonly FakeFlight[]): string | undefined {
-  const own = flights.every((flight) => flight.airlineCode === FAKE_AIRLINE && flight.fromAirportCode !== undefined);
+  const own = flights.every((flight) => flight.fromAirportCode !== undefined && fakeArrival(flight) !== undefined);
   if (flights.length === 0 || !own) return undefined;
   return flights.reduce((sum, flight) => sum + flightFare(flight.flightNumber ?? 0), 0).toFixed(2);
 }

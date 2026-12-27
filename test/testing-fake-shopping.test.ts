@@ -162,6 +162,22 @@ describe('W4 de punta a punta contra el fake', () => {
   });
 });
 
+describe('El precio del boleto en el fake', () => {
+  it.each([
+    ['de la búsqueda', { flightNumber: 102, departureTime: '14:00' }, '110.00'],
+    ['de la búsqueda, en el segundo tramo', { flightNumber: 112, departureTime: '14:00' }, '110.00'],
+    ['con un número que la búsqueda no da', { flightNumber: 100, departureTime: '08:00' }, '100.00'],
+    ['con otra hora de salida', { flightNumber: 102, departureTime: '15:00' }, '100.00'],
+    ['de otra aerolínea', { flightNumber: 102, departureTime: '14:00', airlineCode: 'YY' }, '100.00'],
+  ])('un vuelo %s', async (_name, changes, total) => {
+    const { sabre } = client();
+    const flight = { airlineCode: 'XX', fromAirportCode: 'AAA', toAirportCode: 'BBB', departureDate: '2026-05-10', bookingClass: 'Y', ...changes };
+    const { confirmationId } = await sabre.booking.create({ flightDetails: { flights: [flight] } } as never);
+    const issued = await sabre.tickets.fulfill(fulfillRequest(confirmationId));
+    expect(issued.tickets[0]!.payment?.total).toBe(total);
+  });
+});
+
 describe('Bargain Finder Max y Revalidate en el fake', () => {
   it('con MaxStopsQuantity 0 solo hay directos, en orden de precio', async () => {
     const { sabre } = client();

@@ -13,7 +13,7 @@ import type {
 } from '../air/grouped-itinerary.js';
 
 /** Lo que la parte de shopping registra en `calls`. */
-export type ShoppingFakeCommand = 'bargainFinderMax';
+export type ShoppingFakeCommand = 'bargainFinderMax' | 'revalidateItinerary';
 
 /** Un vuelo ya fijado, con fechas y horas locales sin offset (`YYYY-MM-DDTHH:MM:SS`). */
 interface Flight {
@@ -221,6 +221,38 @@ function bargainFinderMax(rq: Node): Response {
   return groupedItinerary(itineraries, passengersOf(rq), false);
 }
 
+function revalidateItinerary(rq: Node): Response {
+  const legs: Flight[][] = [];
+  for (const [index, leg] of objects(rq.OriginDestinationInformation).entries()) {
+    const flights: Flight[] = [];
+    for (const item of objects(object(leg.TPA_Extensions).Flight)) {
+      const airline = string(object(item.Airline).Marketing);
+      const from = location(item.OriginLocation);
+      const to = location(item.DestinationLocation);
+      const departure = dateTime(item.DepartureDateTime);
+      const arrival = dateTime(item.ArrivalDateTime);
+      const bookingClass = string(item.ClassOfService);
+      if (
+        airline === undefined ||
+        from === undefined ||
+        to === undefined ||
+        departure === undefined ||
+        arrival === undefined ||
+        bookingClass === undefined ||
+        typeof item.Number !== 'number'
+      ) {
+        return notSimulated(`Revalidate Itinerary needs every field of OriginDestinationInformation[${index}].TPA_Extensions.Flight[]`);
+      }
+      const operating = string(object(item.Airline).Operating) ?? airline;
+      flights.push({ airline, operating, number: item.Number, from, to, departure, arrival, bookingClass });
+    }
+    if (flights.length === 0) return notSimulated(`Revalidate Itinerary needs OriginDestinationInformation[${index}].TPA_Extensions.Flight[]`);
+    legs.push(flights);
+  }
+  if (legs.length === 0) return notSimulated('Revalidate Itinerary needs OriginDestinationInformation');
+  return groupedItinerary([legs], passengersOf(rq), true);
+}
+
 /** Atiende las rutas de shopping. Devuelve `undefined` si la ruta no es una de ellas. */
 export function createShoppingHandler(
   record: (command: ShoppingFakeCommand) => void,
@@ -230,6 +262,9 @@ export function createShoppingHandler(
       case '/v5/offers/shop':
         record('bargainFinderMax');
         return bargainFinderMax(object(request.OTA_AirLowFareSearchRQ));
+      case '/v5/shop/flights/revalidate':
+        record('revalidateItinerary');
+        return revalidateItinerary(object(request.OTA_AirLowFareSearchRQ));
       default:
         return undefined;
     }

@@ -75,10 +75,14 @@ const legacy = legacyClient(environment, credentials, logger);
 const sameQueue = (a, b) => (typeof a !== 'object' ? a === b : typeof b === 'object' && a.name === b.name);
 const countOf = (response, queue) => response?.queues.find((q) => sameQueue(q.queue, queue))?.count ?? 0;
 const countStep = (name) =>
-  step(name, () => session.queue.count(pccRequest, options), (r) => ({
-    [testQueueText]: countOf(r, testQueue),
-    [testQueue2Text]: countOf(r, testQueue2),
-  }));
+  step(
+    name,
+    () => session.queue.count(pccRequest, options),
+    (r) => ({
+      [testQueueText]: countOf(r, testQueue),
+      [testQueue2Text]: countOf(r, testQueue2),
+    }),
+  );
 
 console.log(
   `entorno ${environment} · colas de prueba ${testQueueText} y ${testQueue2Text} · PCC de las colas: ${queuePccLabel} · PIC ${instructionCode} · ${designated.length} PNR designados (${designated.map(aliasOf).join(', ')})`,
@@ -106,7 +110,7 @@ async function removeDesignated(current, label) {
     current = await step(`${label}: remove`, () => session.queue.remove({}, options), stepSummary);
   }
   await leave(`${label}: exit`);
-  return current !== undefined && current.done ? 'end' : 'stopped';
+  return current?.done ? 'end' : 'stopped';
 }
 
 /** Vacía las dos colas de prueba, sacando solo PNR designados. */
@@ -186,7 +190,10 @@ const findings = {
             ? 'next'
             : 'foreign',
   // ¿place dentro de la cola sacó el PNR actual de la cola de origen?
-  afterPlaceInside: afterPlaceInside === undefined ? undefined : { [testQueueText]: countOf(afterPlaceInside, testQueue), [testQueue2Text]: countOf(afterPlaceInside, testQueue2) },
+  afterPlaceInside:
+    afterPlaceInside === undefined
+      ? undefined
+      : { [testQueueText]: countOf(afterPlaceInside, testQueue), [testQueue2Text]: countOf(afterPlaceInside, testQueue2) },
   finalCounts: finalCount === undefined ? undefined : { [testQueueText]: countOf(finalCount, testQueue), [testQueue2Text]: countOf(finalCount, testQueue2) },
   emptyAtEnd: finalCount !== undefined && countOf(finalCount, testQueue) === 0 && countOf(finalCount, testQueue2) === 0,
   foreignPnrSeen: foreign,

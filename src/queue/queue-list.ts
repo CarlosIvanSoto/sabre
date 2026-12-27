@@ -70,12 +70,7 @@ export interface QueueListResponse {
 }
 
 /** `Q/<PCC><cola>/L`. Los `Selection` van después de `QueueIdentifier`, como en `access`. */
-export function queueListPayload(
-  queue: QueueRef,
-  pcc: string,
-  primaryPassenger: boolean,
-  selection: readonly QueueSelection[] = [],
-): string {
+export function queueListPayload(queue: QueueRef, pcc: string, primaryPassenger: boolean, selection: readonly QueueSelection[] = []): string {
   const list = primaryPassenger ? '<List Ind="true" PrimaryPassenger="true"/>' : '<List Ind="true"/>';
   return `<QueueAccessRQ Version="2.1.1" xmlns="${NAMESPACE}"><QueueIdentifier ${queueRefAttribute(queue)} PseudoCityCode="${xmlEscape(pcc)}">${list}</QueueIdentifier>${selectionXml(selection)}</QueueAccessRQ>`;
 }

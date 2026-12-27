@@ -65,6 +65,5 @@ process.exitCode = saveRun(findings, {
   results,
   rawBodies,
   anonymize,
-  writeFixture: (recorded) =>
-    writeFixture('queue.sandbox-process', { environment: 'sandbox', scenario: 'process', queue }, recorded),
+  writeFixture: (recorded) => writeFixture('queue.sandbox-process', { environment: 'sandbox', scenario: 'process', queue }, recorded),
 });

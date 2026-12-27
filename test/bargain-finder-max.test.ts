@@ -2,14 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { bargainFinderMax, classifyBargainFinderMax } from '../src/air/bargain-finder-max.js';
 import { resolveConfig } from '../src/config.js';
 import { RestTransport } from '../src/http/rest-transport.js';
-import {
-  type BargainFinderMaxRequest,
-  Sabre,
-  SabreBusinessError,
-  SabreError,
-  SabreGatewayError,
-  type SabreLogger,
-} from '../src/index.js';
+import { type BargainFinderMaxRequest, Sabre, SabreBusinessError, SabreError, SabreGatewayError, type SabreLogger } from '../src/index.js';
 import bfmExample from './fixtures/bargain-finder-max.wiki-example.json';
 import { config, json } from './helpers.js';
 
@@ -123,9 +116,7 @@ describe('sabre.air.bargainFinderMax', () => {
   });
 
   it('una respuesta 200 sin groupedItineraryResponse es malformada', async () => {
-    const error = await catchError(
-      new Sabre(config({ fetch: router([json(200, { foo: 1 })]) })).air.bargainFinderMax(request),
-    );
+    const error = await catchError(new Sabre(config({ fetch: router([json(200, { foo: 1 })]) })).air.bargainFinderMax(request));
     expect(error).toBeInstanceOf(SabreError);
     expect(error).toMatchObject({ retryable: false });
     expect((error as Error).message).toBe('bargainFinderMax: respuesta malformada, falta groupedItineraryResponse');

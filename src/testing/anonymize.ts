@@ -132,16 +132,9 @@ export function createAnonymizer(options: AnonymizerOptions = {}): Anonymizer {
       (_, a: string, locator: string, b: string) => `${a}${aliasOf(locator)}${b}`,
     );
     for (const [locator, alias] of locatorAliases) text = text.split(locator).join(alias);
-    text = text.replace(
-      /(<(?:\w+:)?PassengerName>)([^<]*)(<\/)/g,
-      (_, a: string, name: string, b: string) => `${a}${fakeName(decode(name))}${b}`,
-    );
-    text = text.replace(/(<(?:\w+:)?Group>)([^<]*)(<\/)/g, (_, a: string, value: string, b: string) =>
-      value === '' ? `${a}${b}` : `${a}GRUPO${b}`,
-    );
-    text = text.replace(/(\bAgentSine=")([^"]*)(")/g, (_, a: string, sine: string, b: string) =>
-      `${a}${sine === 'SABRE' ? sine : 'AAA'}${b}`,
-    );
+    text = text.replace(/(<(?:\w+:)?PassengerName>)([^<]*)(<\/)/g, (_, a: string, name: string, b: string) => `${a}${fakeName(decode(name))}${b}`);
+    text = text.replace(/(<(?:\w+:)?Group>)([^<]*)(<\/)/g, (_, a: string, value: string, b: string) => (value === '' ? `${a}${b}` : `${a}GRUPO${b}`));
+    text = text.replace(/(\bAgentSine=")([^"]*)(")/g, (_, a: string, sine: string, b: string) => `${a}${sine === 'SABRE' ? sine : 'AAA'}${b}`);
     text = text.replace(/(\bPseudoCityCode=")([^"]*)(")/g, '$1XXXX$3');
     // La dirección de la terminal (`stl:HostCommand@LNIATA`, en `session.command()`).
     text = text.replace(/(\bLNIATA=")([^"]*)(")/g, '$1XXXXXX$3');
@@ -158,9 +151,7 @@ export function createAnonymizer(options: AnonymizerOptions = {}): Anonymizer {
     const found: AnonymizerLeak[] = [
       ...secrets.filter((secret) => text.includes(secret)).map((): AnonymizerLeak => 'secreto'),
       ...[...locatorAliases.keys()].filter((locator) => text.includes(locator)).map((): AnonymizerLeak => 'localizador'),
-      ...[...realNames.keys()]
-        .filter((realName) => realName.length >= 3 && text.includes(realName))
-        .map((): AnonymizerLeak => 'nombre'),
+      ...[...realNames.keys()].filter((realName) => realName.length >= 3 && text.includes(realName)).map((): AnonymizerLeak => 'nombre'),
       ...[...maskedLines].filter((line) => text.includes(line)).map((): AnonymizerLeak => 'línea del PNR'),
       ...(/IceSess|Shared\/IDL/.test(text) ? (['token'] as const) : []),
     ];

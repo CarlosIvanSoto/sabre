@@ -48,15 +48,6 @@ export function envCredentials({ authVersion = optional('SABRE_AUTH_VERSION') ??
     process.exit(2);
   }
 
-  const secrets = [
-    credentials.username,
-    `${user}-${pcc}-${domain}`,
-    `V1:${user}:${pcc}:${domain}`,
-    user,
-    pcc,
-    password,
-    clientId,
-    clientSecret,
-  ];
+  const secrets = [credentials.username, `${user}-${pcc}-${domain}`, `V1:${user}:${pcc}:${domain}`, user, pcc, password, clientId, clientSecret];
   return { authVersion, credentials, user, pcc, domain, secrets };
 }

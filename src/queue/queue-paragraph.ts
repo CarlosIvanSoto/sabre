@@ -119,11 +119,9 @@ const MESSAGE = /^\s*(\d{3})\s{2,}(\S.*?)\s*$/;
 const PASSENGER_LINE = /^\s*\d+\.\d+[A-Z]/;
 const PASSENGER_SPLIT = /\s+(?=\d+\.\d+[A-Z])/;
 const PASSENGER = /^(\d+\.\d+)([^/*]+?)\s*(?:\/([^*]*?))?\s*(?:\*(.*?))?\s*$/;
-const AIR_SEGMENT =
-  /^\s*(\d{1,2})\s+([A-Z0-9]{2})\s*(\d{1,4})([A-Z])\s+(\d{2}[A-Z]{3})\s+[A-Z0-9]\s+([A-Z]{3})([A-Z]{3})\s+([A-Z]{2})(\d{1,3})(?=\s|$)(.*)$/;
+const AIR_SEGMENT = /^\s*(\d{1,2})\s+([A-Z0-9]{2})\s*(\d{1,4})([A-Z])\s+(\d{2}[A-Z]{3})\s+[A-Z0-9]\s+([A-Z]{3})([A-Z]{3})\s+([A-Z]{2})(\d{1,3})(?=\s|$)(.*)$/;
 const SEGMENT_TIMES = /^\s+(\d{3,4}[APNM]?)\s+(\d{3,4}[APNM]?)(?=\s|$)/;
-const OTHER_SEGMENT =
-  /^\s*(\d{1,2})\s+([A-Z]{3})\s+([A-Z0-9]{2})\s+(\d{2}[A-Z]{3})\s+[A-Z0-9]\s+([A-Z]{2})(\d{1,3})(?=\s|$)/;
+const OTHER_SEGMENT = /^\s*(\d{1,2})\s+([A-Z]{3})\s+([A-Z0-9]{2})\s+(\d{2}[A-Z]{3})\s+[A-Z0-9]\s+([A-Z]{2})(\d{1,3})(?=\s|$)/;
 const NO_ITINERARY = /^\s*NO ITIN\s*$/;
 const TICKETING_HEADER = /^\s*TKT\/TIME LIMIT\s*$/;
 const TICKETING_ENTRY = /^\s*(\d+)\.(.*?)\s*$/;
@@ -297,11 +295,7 @@ function parseSegment(line: string, referenceDate: Date | string): QueueParagrap
   };
 }
 
-function parseTicketingEntry(
-  number: number,
-  text: string,
-  referenceDate: Date | string,
-): QueueParagraphTicketingEntry | undefined {
+function parseTicketingEntry(number: number, text: string, referenceDate: Date | string): QueueParagraphTicketingEntry | undefined {
   const ticketed = TICKETED.exec(text);
   if (ticketed !== null) {
     const [, date, pseudoCityCode, agentSine] = ticketed;

@@ -1,12 +1,7 @@
 // Flujo de Air Booking: Bargain Finder Max → Revalidate Itinerary → (Get Seats) → Create Booking.
 // Solo usa la API pública del SDK y Web Standard APIs. Lo corre run-air-booking-flow.mjs y lo
 // cubren los tests con `fetch` mockeado. Ver sabre-wiki/wiki/sdk/alcance-inicial-air-booking.md.
-import {
-  buildBookingFlightDetails,
-  buildRevalidateItineraryRequest,
-  buildSeatAvailabilityRequest,
-  SabreBusinessError,
-} from 'sabre-client';
+import { buildBookingFlightDetails, buildRevalidateItineraryRequest, buildSeatAvailabilityRequest, SabreBusinessError } from 'sabre-client';
 
 /** Pasajero sintético: el ejemplo nunca usa datos reales. */
 export const SYNTHETIC_TRAVELER = {
@@ -66,15 +61,10 @@ export function oneWaySearch({ pcc, origin, destination, departureDateTime, maxS
  *   onStep?: (step: string, detail: Record<string, unknown>) => void,
  * }} options
  */
-export async function airBookingFlow(
-  sabre,
-  { search, book = false, preview = false, seats = false, priceComparison, onStep = () => {} },
-) {
+export async function airBookingFlow(sabre, { search, book = false, preview = false, seats = false, priceComparison, onStep = () => {} }) {
   if (book && preview) throw new TypeError('book y preview son excluyentes');
   const found = await sabre.air.bargainFinderMax(search);
-  const candidates = found.itineraryGroups.flatMap((group) =>
-    group.itineraries.map((itinerary) => ({ group, itinerary })),
-  );
+  const candidates = found.itineraryGroups.flatMap((group) => group.itineraries.map((itinerary) => ({ group, itinerary })));
   onStep('bargainFinderMax', { itineraries: candidates.length });
   if (candidates.length === 0) throw new Error('Bargain Finder Max no devolvió itinerarios');
 
@@ -181,9 +171,7 @@ export function seatMapSummary(request, { response }) {
     const seatsOf = rows.flatMap((row) => row.seats.map((seat) => ({ number: `${row.row}${seat.column}`, seat })));
     const free = seatsOf.filter(({ seat }) => seat.occupationStatusCode === 'F' && seat.isOperative !== false);
     const paid = free.filter(({ seat }) => (seat.offerItemRefIds ?? []).some((id) => priceOf(id) > 0));
-    const firstFree = free.find(
-      ({ seat }) => !paid.some((p) => p.seat === seat) && (seat.displayOnlyItemRefIds ?? []).length === 0,
-    );
+    const firstFree = free.find(({ seat }) => !paid.some((p) => p.seat === seat) && (seat.displayOnlyItemRefIds ?? []).length === 0);
     return {
       segment: ref,
       flight: `${segment.bookingAirlineCode}${segment.bookingFlightNumber} ${segment.departureAirportCode}→${segment.arrivalAirportCode}`,

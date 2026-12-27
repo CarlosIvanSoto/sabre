@@ -12,11 +12,7 @@ import {
 } from './grouped-itinerary.js';
 import { type ItineraryFlight, itineraryFlights } from './itinerary-flights.js';
 import { classifyItineraryMessages, type ItineraryMessageCatalogEntry } from './itinerary-messages.js';
-import type {
-  LowFareSearchFlight,
-  LowFareSearchOriginDestination,
-  OtaAirLowFareSearchRq,
-} from './low-fare-search-request.js';
+import type { LowFareSearchFlight, LowFareSearchOriginDestination, OtaAirLowFareSearchRq } from './low-fare-search-request.js';
 import { rawHooks } from '../http/raw-request.js';
 
 export const REVALIDATE_ITINERARY_SERVICE = 'revalidateItinerary';

@@ -1,12 +1,7 @@
 // Módulo de dominio `sabre.booking` (Booking Management API).
 // Ver sabre-wiki/wiki/sdk/convenciones-de-nombres-y-versionado.md.
 import type { RestTransport } from '../http/rest-transport.js';
-import {
-  cancelBooking,
-  type CancelBookingOptions,
-  type CancelBookingRequest,
-  type CancelBookingResponse,
-} from './cancel-booking.js';
+import { cancelBooking, type CancelBookingOptions, type CancelBookingRequest, type CancelBookingResponse } from './cancel-booking.js';
 import type { CreateBookingRequest } from './create-booking-request.js';
 import { createBooking, type CreateBookingOptions, type CreateBookingResponse } from './create-booking.js';
 import { getBooking, type GetBookingOptions, type GetBookingRequest, type GetBookingResponse } from './get-booking.js';

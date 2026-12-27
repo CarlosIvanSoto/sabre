@@ -70,7 +70,11 @@ describe('queueFixtures: alias propios y firmas con su forma', () => {
     );
     for (const [name, mine] of aliases) {
       for (const [other, theirs] of aliases) {
-        if (other !== name) expect([...mine].filter((alias) => theirs.has(alias)), `${name} y ${other}`).toEqual([]);
+        if (other !== name)
+          expect(
+            [...mine].filter((alias) => theirs.has(alias)),
+            `${name} y ${other}`,
+          ).toEqual([]);
       }
     }
   });

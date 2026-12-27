@@ -62,7 +62,9 @@ describe('booking.cancel con VOID: incierto (ADR-031)', () => {
   });
 
   it('END_TRANSACTION_PROBLEM con VOID lanza incierto, con los boletos anulados que vinieron', async () => {
-    const thrown = (await rejection(cancel(router([json(200, { voidedTickets: ['0060000000001'], errors: [pending] })]), voidAll))) as SabreUncertainOutcomeError;
+    const thrown = (await rejection(
+      cancel(router([json(200, { voidedTickets: ['0060000000001'], errors: [pending] })]), voidAll),
+    )) as SabreUncertainOutcomeError;
 
     expect(thrown).toBeInstanceOf(SabreUncertainOutcomeError);
     expect(thrown).toMatchObject({ reason: 'END_TRANSACTION_PROBLEM', operation: 'booking.cancel', confirmationId: 'ABCDEF', retryable: false });
@@ -187,7 +189,11 @@ describe('booking.cancel con VOID: incierto (ADR-031)', () => {
   });
 
   const error = (category: string, type: string, description = 'oops') => ({ category, type, description });
-  const slowDown = error('APPLICATION_ERROR', 'SYSTEM_SLOW_DOWN', 'Operation aborted due to system slow down. VOID operation can be potentially partially completed. Please verify ticket(s) status.');
+  const slowDown = error(
+    'APPLICATION_ERROR',
+    'SYSTEM_SLOW_DOWN',
+    'Operation aborted due to system slow down. VOID operation can be potentially partially completed. Please verify ticket(s) status.',
+  );
 
   it.each([
     ['NO_ITEMS_CANCELLED', [nothingCancelled], 'NO_ITEMS_CANCELLED'],
@@ -211,13 +217,33 @@ describe('booking.cancel con VOID: incierto (ADR-031)', () => {
     ['uno de validación con otro que no lo es', [error('BAD_REQUEST', 'CANCEL_DATA_MISSING'), unableToVoid], 'UNPARSEABLE', 'CANCEL_DATA_MISSING'],
     ['una categoría que la regla no nombra', [error('INVALID_DATA', 'SEGMENT_NOT_FOUND')], 'UNPARSEABLE', 'SEGMENT_NOT_FOUND'],
     ['SYSTEM_SLOW_DOWN', [slowDown], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
-    ['SYSTEM_SLOW_DOWN sin «partially completed»', [{ ...slowDown, description: 'Operation aborted due to system slow down.' }], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
+    [
+      'SYSTEM_SLOW_DOWN sin «partially completed»',
+      [{ ...slowDown, description: 'Operation aborted due to system slow down.' }],
+      'UNPARSEABLE',
+      'SYSTEM_SLOW_DOWN',
+    ],
     ['SYSTEM_SLOW_DOWN como aviso', [{ ...slowDown, category: 'WARNING' }], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
     ['SYSTEM_SLOW_DOWN con NO_ITEMS_CANCELLED', [nothingCancelled, slowDown], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
     ['SYSTEM_SLOW_DOWN con uno de validación', [error('BAD_REQUEST', 'CANCEL_DATA_MISSING'), slowDown], 'UNPARSEABLE', 'SYSTEM_SLOW_DOWN'],
-    ['BAD_REQUEST con un aviso DOWNLINE_SERVICE_ERROR', [error('BAD_REQUEST', 'CANCEL_DATA_MISSING'), error('WARNING', 'DOWNLINE_SERVICE_ERROR')], 'DOWNLINE_SERVICE_ERROR', 'CANCEL_DATA_MISSING'],
-    ['TICKET_NOT_FOUND con un aviso UNABLE_TO_CANCEL', [error('RESOURCE_NOT_FOUND', 'TICKET_NOT_FOUND'), error('WARNING', 'UNABLE_TO_CANCEL')], 'UNPARSEABLE', 'TICKET_NOT_FOUND'],
-    ['TICKET_NOT_FOUND con un aviso INTERNAL_PROCESSING_TIMEOUT', [error('RESOURCE_NOT_FOUND', 'TICKET_NOT_FOUND'), error('WARNING', 'INTERNAL_PROCESSING_TIMEOUT')], 'UNPARSEABLE', 'TICKET_NOT_FOUND'],
+    [
+      'BAD_REQUEST con un aviso DOWNLINE_SERVICE_ERROR',
+      [error('BAD_REQUEST', 'CANCEL_DATA_MISSING'), error('WARNING', 'DOWNLINE_SERVICE_ERROR')],
+      'DOWNLINE_SERVICE_ERROR',
+      'CANCEL_DATA_MISSING',
+    ],
+    [
+      'TICKET_NOT_FOUND con un aviso UNABLE_TO_CANCEL',
+      [error('RESOURCE_NOT_FOUND', 'TICKET_NOT_FOUND'), error('WARNING', 'UNABLE_TO_CANCEL')],
+      'UNPARSEABLE',
+      'TICKET_NOT_FOUND',
+    ],
+    [
+      'TICKET_NOT_FOUND con un aviso INTERNAL_PROCESSING_TIMEOUT',
+      [error('RESOURCE_NOT_FOUND', 'TICKET_NOT_FOUND'), error('WARNING', 'INTERNAL_PROCESSING_TIMEOUT')],
+      'UNPARSEABLE',
+      'TICKET_NOT_FOUND',
+    ],
     ['uno de validación con un elemento que no es un objeto', [error('BAD_REQUEST', 'CANCEL_DATA_MISSING'), 'texto'], 'UNPARSEABLE', 'CANCEL_DATA_MISSING'],
     ['NO_ITEMS_CANCELLED con un elemento que no es un objeto', [nothingCancelled, null], 'UNPARSEABLE', 'NO_ITEMS_CANCELLED'],
     ['NO_ITEMS_CANCELLED con un elemento sin type ni category', [nothingCancelled, {}], 'UNPARSEABLE', 'NO_ITEMS_CANCELLED'],

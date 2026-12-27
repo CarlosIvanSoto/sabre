@@ -148,7 +148,9 @@ if ((plan.step === 'confirm' || plan.step === 'remove') && !plan.write) {
   const method = plan.step === 'confirm' ? 'confirmAirSegments' : `removeAirSegments (allowedStatuses: ${REMOVABLE_STATUSES.join(', ')})`;
   const receivedFrom = plan.receivedFrom ?? RECEIVED_FROM_EXAMPLE;
   console.log(`EN SECO: no se llama a Sabre. Entorno ${plan.environment}, ${method} sobre ${plan.locator}`);
-  console.log(`${plan.step === 'confirm' ? 'expectedSegmentIds' : 'segmentIds'}: ${plan.segmentIds.join(', ')} · receivedFrom: "${receivedFrom}" (${receivedFrom.length} caracteres)${plan.receivedFrom === undefined ? ' · EJEMPLO: falta SABRE_UPDATE_RECEIVED_FROM' : ''}\n`);
+  console.log(
+    `${plan.step === 'confirm' ? 'expectedSegmentIds' : 'segmentIds'}: ${plan.segmentIds.join(', ')} · receivedFrom: "${receivedFrom}" (${receivedFrom.length} caracteres)${plan.receivedFrom === undefined ? ' · EJEMPLO: falta SABRE_UPDATE_RECEIVED_FROM' : ''}\n`,
+  );
   if (plan.sessionPcc !== undefined) {
     const change =
       plan.sessionContext === 'aaa'
@@ -201,7 +203,10 @@ const hooks = {
 };
 const events = [];
 const logger = Object.fromEntries(
-  ['debug', 'info', 'warn', 'error'].map((level) => [level, (message, context) => events.push({ level, message, context: JSON.parse(JSON.stringify(context ?? {})) })]),
+  ['debug', 'info', 'warn', 'error'].map((level) => [
+    level,
+    (message, context) => events.push({ level, message, context: JSON.parse(JSON.stringify(context ?? {})) }),
+  ]),
 );
 const results = [];
 /** Los tokens nuevos de ContextChangeLLSRQ: ni se imprimen ni pueden estar en la fixture. */
@@ -252,11 +257,15 @@ const rawSend = ({ session, send }, request) => {
 };
 
 const bookingGet = (name, locator) =>
-  step(name, () => sabre.booking.get({ confirmationId: locator, ...targetPcc }, hooks), (r) => ({
-    flights: r.flights?.length ?? 0,
-    warnings: r.warnings.length,
-    errors: r.errors.map(describeError),
-  }));
+  step(
+    name,
+    () => sabre.booking.get({ confirmationId: locator, ...targetPcc }, hooks),
+    (r) => ({
+      flights: r.flights?.length ?? 0,
+      warnings: r.warnings.length,
+      errors: r.errors.map(describeError),
+    }),
+  );
 
 /** Lo que se graba de cada segmento STL: vuelos e ids, nada de personas. */
 const segmentRow = (s) => ({
@@ -286,7 +295,17 @@ function printSegments(title, segments, comparison) {
   console.table(
     segments.map((s) => {
       const pair = comparison?.pairs.find((p) => p.airId === s.airId);
-      return { 'Air@id': s.airId, 'Segment@id': s.segmentId, 'Product@id': s.productId, seq: s.sequence, status: s.status, vuelo: `${s.carrier}${s.flightNumber}`, ruta: `${s.from}-${s.to}`, salida: s.departure, itemId: pair?.itemId ?? '—' };
+      return {
+        'Air@id': s.airId,
+        'Segment@id': s.segmentId,
+        'Product@id': s.productId,
+        seq: s.sequence,
+        status: s.status,
+        vuelo: `${s.carrier}${s.flightNumber}`,
+        ruta: `${s.from}-${s.to}`,
+        salida: s.departure,
+        itemId: pair?.itemId ?? '—',
+      };
     }),
   );
 }
@@ -322,7 +341,8 @@ function writeFixture(name, meta, findings) {
   console.log(`fixture: ${file.pathname}`);
 }
 
-const parsedResponses = (operation) => responses.filter((r) => r.operation === operation && isXml(r.body)).map((r) => ({ raw: r.body, ...readStlReservation(r.body) }));
+const parsedResponses = (operation) =>
+  responses.filter((r) => r.operation === operation && isXml(r.body)).map((r) => ({ raw: r.body, ...readStlReservation(r.body) }));
 const restFlights = () => {
   const last = responses.filter((r) => r.operation === 'booking.get').at(-1);
   try {
@@ -348,7 +368,11 @@ async function scanQueues(conn) {
   const queuesOf = new Map();
   let discarded = 0;
   for (const queue of plan.queues) {
-    const listed = await step(`list cola ${queue}`, () => conn.session.queue.list({ queue, ...pccRequest }), (r) => ({ locators: r.locators.length }));
+    const listed = await step(
+      `list cola ${queue}`,
+      () => conn.session.queue.list({ queue, ...pccRequest }),
+      (r) => ({ locators: r.locators.length }),
+    );
     for (const locator of listed.value?.locators ?? []) {
       if (!isLocator(locator)) {
         discarded += 1;
@@ -368,13 +392,21 @@ async function scanQueues(conn) {
     label: (locator) => scrub.alias(locator),
   });
   if (stopped !== undefined) console.error(`\n✘ ${stopped}`);
-  return { listed: queuesOf.size, reads, readable: reads.filter((r) => r.ok && r.pnr.hasReservation && r.pnr.errors.length === 0).length, attempted: candidates.map((c) => c.locator), stopped };
+  return {
+    listed: queuesOf.size,
+    reads,
+    readable: reads.filter((r) => r.ok && r.pnr.hasReservation && r.pnr.errors.length === 0).length,
+    attempted: candidates.map((c) => c.locator),
+    stopped,
+  };
 }
 
 // ---------- 0. Escaneo ----------
 
 async function scanStep() {
-  console.log(`entorno ${environment} · SOLO LECTURA, sin fixture · colas ${plan.queues.join(', ')}, hasta ${plan.scan} PNR · GetReservationRQ ${plan.scanRequestType}${plan.scanRequestType === 'Stateful' ? ' (IgnoreTransaction después de cada PNR, sin ET)' : ''} · PCC de las colas: ${queuePccLabel}`);
+  console.log(
+    `entorno ${environment} · SOLO LECTURA, sin fixture · colas ${plan.queues.join(', ')}, hasta ${plan.scan} PNR · GetReservationRQ ${plan.scanRequestType}${plan.scanRequestType === 'Stateful' ? ' (IgnoreTransaction después de cada PNR, sin ET)' : ''} · PCC de las colas: ${queuePccLabel}`,
+  );
   const conn = await openSession();
   const { entered, value: found } = await runInContext(conn, () => scanQueues(conn));
   if (!entered) return;
@@ -392,7 +424,9 @@ async function scanStep() {
         : `\n⚠️ ${viewership} lecturas ${plan.scanRequestType} dieron 700102 (Viewership is restricted): la sesión sigue en el PCC de las credenciales. Con SABRE_SESSION_PCC=target se cambia el contexto antes de leer (Q-143).`,
     );
   }
-  console.log(`\n${found.listed} PNR en las colas, ${found.reads.length} lecturas ${plan.scanRequestType}, ${found.readable} con reserva y sin Errors (la consola muestra los localizadores reales; los errores, con alias):`);
+  console.log(
+    `\n${found.listed} PNR en las colas, ${found.reads.length} lecturas ${plan.scanRequestType}, ${found.readable} con reserva y sin Errors (la consola muestra los localizadores reales; los errores, con alias):`,
+  );
   if (found.reads.length > 0) console.table(found.reads.map(({ locator, queues, pnr }) => scanRow(queues, locator, pnr, show)));
   console.log(`\npara leer uno y grabar su fixture: SABRE_ENVIRONMENT=${environment} SABRE_UPDATE_STEP=read SABRE_UPDATE_LOCATOR=<localizador>`);
   if (plan.restCheck) await restCheck(found.attempted[0]);
@@ -408,19 +442,27 @@ async function restCheck(locator) {
     console.log('\nREST (booking.get): no hay PNR en las colas para verificar');
     return;
   }
-  const checked = await step('booking.get (verificación REST)', () => sabre.booking.get({ confirmationId: locator, ...targetPcc }), (r) => ({ flights: r.flights?.length ?? 0 }));
+  const checked = await step(
+    'booking.get (verificación REST)',
+    () => sabre.booking.get({ confirmationId: locator, ...targetPcc }),
+    (r) => ({ flights: r.flights?.length ?? 0 }),
+  );
   if (checked.error === undefined) {
     console.log(`\nREST (booking.get, ${targetPcc.targetPcc === undefined ? 'sin targetPcc' : `targetPcc de ${queuePccLabel}`}) sobre el primer PNR: ok`);
   } else {
     const described = describeError(checked.error);
-    console.log(`\nREST (booking.get, ${targetPcc.targetPcc === undefined ? 'sin targetPcc' : `targetPcc de ${queuePccLabel}`}) sobre el primer PNR: error ${described.code ?? described.name ?? 'sin código'}`);
+    console.log(
+      `\nREST (booking.get, ${targetPcc.targetPcc === undefined ? 'sin targetPcc' : `targetPcc de ${queuePccLabel}`}) sobre el primer PNR: error ${described.code ?? described.name ?? 'sin código'}`,
+    );
   }
 }
 
 // ---------- A. Lectura ----------
 
 async function readStep() {
-  console.log(`entorno ${environment} · SOLO LECTURA · ${plan.locator === undefined ? `colas ${plan.queues.join(', ')}, hasta ${plan.scan} PNR` : `PNR ${plan.locator}`} · PCC de las colas: ${queuePccLabel}`);
+  console.log(
+    `entorno ${environment} · SOLO LECTURA · ${plan.locator === undefined ? `colas ${plan.queues.join(', ')}, hasta ${plan.scan} PNR` : `PNR ${plan.locator}`} · PCC de las colas: ${queuePccLabel}`,
+  );
   const candidates = [];
   let chosen = plan.locator;
   let readResult;
@@ -428,16 +470,32 @@ async function readStep() {
   const { entered } = await runInContext(conn, async () => {
     if (chosen === undefined) {
       const { reads } = await scanQueues(conn);
-      for (const { locator, queues, pnr } of reads) candidates.push({ locator, queue: queues.join(','), statuses: statusCounts(pnr.segments), errors: pnr.errors.map((e) => ({ code: e.code, message: show(e.message ?? '') })) });
+      for (const { locator, queues, pnr } of reads)
+        candidates.push({
+          locator,
+          queue: queues.join(','),
+          statuses: statusCounts(pnr.segments),
+          errors: pnr.errors.map((e) => ({ code: e.code, message: show(e.message ?? '') })),
+        });
       chosen = candidates.find((c) => (c.statuses.TK ?? 0) > 0)?.locator;
     } else {
       scrub.alias(chosen);
     }
     if (chosen === undefined) return;
     // Stateful y después IgnoreTransaction, con o sin error, como el scan: nunca un ET.
-    const { read, ignored } = await readStateful({ locator: chosen, send: (request) => rawSend(conn, request), step, label: (locator) => scrub.alias(locator), hooks, name: 'GetReservationRQ Stateful' });
+    const { read, ignored } = await readStateful({
+      locator: chosen,
+      send: (request) => rawSend(conn, request),
+      step,
+      label: (locator) => scrub.alias(locator),
+      hooks,
+      name: 'GetReservationRQ Stateful',
+    });
     readResult = read;
-    if (ignored.error !== undefined) console.error(`\n⚠️ el IgnoreTransaction después de ${scrub.alias(chosen)} falló (${show(ignored.error?.message ?? ignored.error)}): el cierre de la sesión descarta el AAA.`);
+    if (ignored.error !== undefined)
+      console.error(
+        `\n⚠️ el IgnoreTransaction después de ${scrub.alias(chosen)} falló (${show(ignored.error?.message ?? ignored.error)}): el cierre de la sesión descarta el AAA.`,
+      );
   });
   if (!entered) {
     // M-2: sin AAA no hubo lecturas, pero la evidencia de Q-143 (la pantalla) se guarda, en su propia
@@ -450,7 +508,15 @@ async function readStep() {
 
   if (candidates.length > 0) {
     console.log('\ncandidatos (la consola muestra el localizador real; la fixture, el alias):');
-    console.table(candidates.map((c) => ({ localizador: c.locator, alias: scrub.alias(c.locator), cola: c.queue, estados: JSON.stringify(c.statuses), errores: formatStlErrors(c.errors, (t) => t) })));
+    console.table(
+      candidates.map((c) => ({
+        localizador: c.locator,
+        alias: scrub.alias(c.locator),
+        cola: c.queue,
+        estados: JSON.stringify(c.statuses),
+        errores: formatStlErrors(c.errors, (t) => t),
+      })),
+    );
   }
   const stateful = parsedResponses('reservation.get').at(-1);
   // Los `Errors/Error` del GetReservationRS Stateful, completos (de la respuesta o del error que lanzó).
@@ -460,7 +526,11 @@ async function readStep() {
   const q143 = aaa.sent ? evidence(readAfterAaa(stateful, readResult?.error)) : undefined;
   if (q143 !== undefined) console.log(`\nQ-143: ${JSON.stringify(q143)}`);
   if (chosen === undefined || stateful === undefined) {
-    console.log(chosen === undefined ? '\nningún PNR revisado tiene TK: no se graba fixture. Sube SABRE_UPDATE_SCAN o elige otra cola.' : '\nel GetReservationRQ Stateful falló: no se graba fixture.');
+    console.log(
+      chosen === undefined
+        ? '\nningún PNR revisado tiene TK: no se graba fixture. Sube SABRE_UPDATE_SCAN o elige otra cola.'
+        : '\nel GetReservationRQ Stateful falló: no se graba fixture.',
+    );
     return;
   }
 
@@ -471,7 +541,8 @@ async function readStep() {
   const tk = stateful.segments.filter((s) => s.status === 'TK').map((s) => s.airId);
   const removable = stateful.segments.filter((s) => REMOVABLE_STATUSES.includes(s.status)).map((s) => s.airId);
   const base = `SABRE_ENVIRONMENT=${environment} SABRE_UPDATE_LOCATOR=${chosen} SABRE_UPDATE_RECEIVED_FROM=${RECEIVED_FROM_EXAMPLE}`;
-  if (tk.length > 0) console.log(`\npaso B, en seco (sin --write; el seco imprime el candado): ${base} SABRE_UPDATE_STEP=confirm SABRE_UPDATE_EXPECTED_IDS=${tk.join(',')}`);
+  if (tk.length > 0)
+    console.log(`\npaso B, en seco (sin --write; el seco imprime el candado): ${base} SABRE_UPDATE_STEP=confirm SABRE_UPDATE_EXPECTED_IDS=${tk.join(',')}`);
   if (removable.length > 0) console.log(`paso C, en seco (sin --write): ${base} SABRE_UPDATE_STEP=remove SABRE_UPDATE_SEGMENT_IDS=<de ${removable.join(',')}>`);
   const airIdMissing = stateful.segments.filter((s) => s.airIdFromSegment).map((s) => s.segmentId);
   if (airIdMissing.length > 0) console.log(`⚠️ sin Air@id (se usa Segment@id, como el SDK): ${airIdMissing.join(', ')}`);
@@ -484,7 +555,11 @@ async function readStep() {
       candidates: candidates.map((c) => ({ locator: c.locator, queue: c.queue, statuses: c.statuses, errors: c.errors })),
       segments: stateful.segments.map(segmentRow),
       restFlights: flights.map(restFlightRow),
-      stl: { payloadName: stateful.payloadName, errors: stateful.errors.map((e) => ({ ...e, message: e.message === undefined ? undefined : show(e.message) })), applicationResults: stateful.applicationResults ?? null },
+      stl: {
+        payloadName: stateful.payloadName,
+        errors: stateful.errors.map((e) => ({ ...e, message: e.message === undefined ? undefined : show(e.message) })),
+        applicationResults: stateful.applicationResults ?? null,
+      },
       // Qué trae TicketingInfo (los nombres de sus hijos, p. ej. FutureTicketing): para saber cómo
       // viene un boleto emitido en STL 1.19 (duda de diseño 1). `null` si no viene TicketingInfo.
       ticketing: stateful.ticketing ?? null,
@@ -498,7 +573,11 @@ async function readStep() {
       },
       // Q-140: Air@id, Segment@id y Product@id contra flights[].itemId, y si Get Booking lista los UN/HX.
       // `airIdMissing`: los Segment@id de los segmentos sin Air@id, cuyo id salió de Segment@id (M-4).
-      q140: { ...comparison, airIdMissing, restListsRemovable: removable.length === 0 ? undefined : removable.every((id) => comparison.pairs.find((p) => p.airId === id)?.matched) },
+      q140: {
+        ...comparison,
+        airIdMissing,
+        restListsRemovable: removable.length === 0 ? undefined : removable.every((id) => comparison.pairs.find((p) => p.airId === id)?.matched),
+      },
       // Q-141: cómo guarda el PNR el ReceivedFrom (elementos y largos, sin el valor).
       q141: { receivedFromInPnr: receivedFromShape(stateful.raw) ?? null },
       // Q-143: si se mandó el AAA, qué pantalla dio (anonimizada) y qué dio la lectura después. Sin
@@ -523,22 +602,30 @@ async function writeStep() {
   const conn = await openSession();
   let outcome;
   const { entered } = await runInContext(conn, async () => {
-    outcome = await step(method, () => conn.session.reservation[method](request, hooks), (r) => ({
-      status: r.status,
-      locator: r.locator,
-      changed: r.changed,
-      warnings: r.warnings,
-      respondedAt: r.respondedAt,
-      segments: r.segments,
-    }));
+    outcome = await step(
+      method,
+      () => conn.session.reservation[method](request, hooks),
+      (r) => ({
+        status: r.status,
+        locator: r.locator,
+        changed: r.changed,
+        warnings: r.warnings,
+        respondedAt: r.respondedAt,
+        segments: r.segments,
+      }),
+    );
   });
   if (!entered) return;
 
   if (outcome.error instanceof SabreUncertainOutcomeError) {
-    console.error(`\n⚠️ INCIERTO (${outcome.error.reason}): Sabre pudo haber aplicado el cambio. No repitas la escritura: el booking.get de abajo, o el paso read con SABRE_UPDATE_LOCATOR=${plan.locator}, dice cómo quedó.`);
+    console.error(
+      `\n⚠️ INCIERTO (${outcome.error.reason}): Sabre pudo haber aplicado el cambio. No repitas la escritura: el booking.get de abajo, o el paso read con SABRE_UPDATE_LOCATOR=${plan.locator}, dice cómo quedó.`,
+    );
     process.exitCode = 3;
   } else if (outcome.error instanceof SabreReservationUpdateError) {
-    console.error(`\nno se escribió (${outcome.error.reason}${outcome.error.code === outcome.error.reason ? '' : ` ${outcome.error.code}`}): ${show(outcome.error.message)}`);
+    console.error(
+      `\nno se escribió (${outcome.error.reason}${outcome.error.code === outcome.error.reason ? '' : ` ${outcome.error.code}`}): ${show(outcome.error.message)}`,
+    );
   } else if (outcome.error !== undefined) {
     console.error(`\nfalló: ${outcome.error.name}: ${show(outcome.error.message ?? outcome.error)}`);
   }
@@ -570,7 +657,13 @@ async function writeStep() {
       update:
         after === undefined
           ? null
-          : { success: after.success, errors: after.errors, updateResults: after.updateResults, applicationResults: after.applicationResults ?? null, sequences: after.segments.map((s) => `${s.airId}/${s.sequence}`) },
+          : {
+              success: after.success,
+              errors: after.errors,
+              updateResults: after.updateResults,
+              applicationResults: after.applicationResults ?? null,
+              sequences: after.segments.map((s) => `${s.airId}/${s.sequence}`),
+            },
       // Q-139 (confirm): qué pasó con lo que no era TK (KK/KL/TL) y si Results viene vacío.
       q139:
         plan.step === 'confirm'

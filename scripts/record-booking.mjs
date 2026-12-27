@@ -28,25 +28,10 @@
 // devuelva Sabre (ver "Datos de pasajero en fixtures grabadas" en
 // sabre-wiki/wiki/sdk/estrategia-de-testing.md).
 import { rmSync, writeFileSync } from 'node:fs';
-import {
-  buildBookingFlightDetails,
-  buildRevalidateItineraryRequest,
-  Sabre,
-  SabreBusinessError,
-  SabreError,
-} from '../dist/index.js';
+import { buildBookingFlightDetails, buildRevalidateItineraryRequest, Sabre, SabreBusinessError, SabreError } from '../dist/index.js';
 import { futureTicketing } from '../examples/booking-lifecycle.mjs';
 import { fileTokenStore } from './file-token-store.mjs';
 import { envCredentials } from './lib/env-credentials.mjs';
-
-const env = (name, fallback) => {
-  const value = process.env[name] ?? fallback;
-  if (value === undefined || value === '') {
-    console.error(`falta la variable de entorno ${name}`);
-    process.exit(2);
-  }
-  return value;
-};
 
 const { credentials, user, pcc } = envCredentials();
 const { username } = credentials;
@@ -219,9 +204,7 @@ const PERSONAL = new Map([
   // Firma opaca de la reserva (la usa Modify Booking): no aporta al test y puede llevar datos.
   ['bookingsignature', 'XXXX'],
 ]);
-const secrets = [username, user, pcc, bookingPcc, agencyCustomerNumber].filter(
-  (value) => value !== undefined && value.length >= 3,
-);
+const secrets = [username, user, pcc, bookingPcc, agencyCustomerNumber].filter((value) => value !== undefined && value.length >= 3);
 
 function redact(value, key = '', inPhones = false) {
   const lower = key.toLowerCase();

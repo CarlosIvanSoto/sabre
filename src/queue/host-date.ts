@@ -52,11 +52,7 @@ interface HostDate {
  * (`2026-02-29`, `31APR`) o si no hay un año que cumpla la regla (un `29FEB` sin un año bisiesto a
  * menos de 6 meses, con `'nearest'`). Lanza `TypeError` si `referenceDate` no es válida.
  */
-export function resolveHostDate(
-  text: string,
-  referenceDate: Date | string,
-  options: ResolveHostDateOptions = {},
-): string | undefined {
+export function resolveHostDate(text: string, referenceDate: Date | string, options: ResolveHostDateOptions = {}): string | undefined {
   const reference = referenceDay(referenceDate);
   const direction = options.direction ?? 'past';
   if (direction !== 'past' && direction !== 'nearest') {

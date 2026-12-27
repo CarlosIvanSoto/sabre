@@ -117,7 +117,9 @@ describe('queue.activity: formas raras', () => {
   });
 
   it('una cola con Name sale como { name }, y Count con relleno de puntos se lee', async () => {
-    const payload = analysisRS(`${complete}<QueueInfo><QueueIdentifier Name="HOTELS">${zeros().replace('NumMessages Count="0"', 'NumMessages Count="....3"')}</QueueIdentifier></QueueInfo>`);
+    const payload = analysisRS(
+      `${complete}<QueueInfo><QueueIdentifier Name="HOTELS">${zeros().replace('NumMessages Count="0"', 'NumMessages Count="....3"')}</QueueIdentifier></QueueInfo>`,
+    );
     const { session } = await openWith(xml(200, soap(payload)));
     expect((await session.queue.activity()).queues).toEqual([{ queue: { name: 'HOTELS' }, ...ZERO, numMessages: 3 }]);
   });
@@ -133,7 +135,9 @@ describe('queue.activity: formas raras', () => {
   });
 
   it('un stl:Error es un SabreBusinessError de queueAnalysis', async () => {
-    const payload = analysisRS(`<stl:ApplicationResults status="NotProcessed">${entry('Error', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'INVALID PSEUDO CITY')}</stl:ApplicationResults>`);
+    const payload = analysisRS(
+      `<stl:ApplicationResults status="NotProcessed">${entry('Error', 'ERR.SWS.HOST.ERROR_IN_RESPONSE', 'INVALID PSEUDO CITY')}</stl:ApplicationResults>`,
+    );
     const { session } = await openWith(xml(200, soap(payload)));
     const error = await rejection(session.queue.activity());
     expect(error).toBeInstanceOf(SabreBusinessError);

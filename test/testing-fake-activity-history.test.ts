@@ -26,7 +26,10 @@ const zero = { ended: 0, ignored: 0, moved: 0, removed: 0, transferred: 0, leftM
 describe('queue.activity contra el fake', () => {
   it('con queue: solo esa cola, también en cero, y sin totals', async () => {
     const { legacy } = client({ queues: { '9': [pnr('AAAAAA')] }, activity: { '9': { ignored: 3 }, '300': { ended: 1 } } });
-    const [nine, empty] = await legacy.withSession(async (session) => [await session.queue.activity({ queue: 9 }), await session.queue.activity({ queue: 40 })]);
+    const [nine, empty] = await legacy.withSession(async (session) => [
+      await session.queue.activity({ queue: 9 }),
+      await session.queue.activity({ queue: 40 }),
+    ]);
     expect(nine.queues).toEqual([{ queue: 9, ...zero, numMessages: 1, ignored: 3 }]);
     expect(nine).not.toHaveProperty('totals');
     expect(empty.queues).toEqual([{ queue: 40, ...zero, numMessages: 0 }]);
@@ -124,7 +127,18 @@ const SEEDED: QueueFakeHistoryTransaction[] = [
       },
     ],
     seats: [
-      { action: 'X4G*', status: 'KKUN', number: '1.1', type: 'W', marketingAirline: 'AM', flightNumber: '0400', bookingClass: 'Y', origin: 'MEX', destination: 'CUN', departureDate: '12-19' },
+      {
+        action: 'X4G*',
+        status: 'KKUN',
+        number: '1.1',
+        type: 'W',
+        marketingAirline: 'AM',
+        flightNumber: '0400',
+        bookingClass: 'Y',
+        origin: 'MEX',
+        destination: 'CUN',
+        departureDate: '12-19',
+      },
       { action: 'A4G' },
     ],
     generalInfo: [
@@ -142,10 +156,7 @@ describe('reservation.history contra el fake', () => {
     const { fake, legacy } = client({ pnrs: [pnr('AAAAAA')], histories: { AAAAAA: SEEDED } });
     const result = await legacy.withSession((session) => session.reservation.history('AAAAAA'));
     expect(result).toEqual({
-      transactions: [
-        { ...SEEDED[0] },
-        { ...SEEDED[1], flightSegments: [], seats: [], generalInfo: [], remarks: [], accounting: [] },
-      ],
+      transactions: [{ ...SEEDED[0] }, { ...SEEDED[1], flightSegments: [], seats: [], generalInfo: [], remarks: [], accounting: [] }],
       warnings: [],
     });
     expect(fake.calls).toContainEqual({ command: 'history', locator: 'AAAAAA' });
@@ -233,8 +244,7 @@ describe('el fake y CERT dentro de una cola (fixture activity.sandbox-in-queue-o
       const activityInside = await session.queue.activity();
       const history = await session.reservation.history(locator);
       await session.queue.exit();
-      const on401 = (queues: ReadonlyArray<{ queue: unknown; numMessages?: number; count?: number }>) =>
-        queues.find((q) => q.queue === 401);
+      const on401 = (queues: ReadonlyArray<{ queue: unknown; numMessages?: number; count?: number }>) => queues.find((q) => q.queue === 401);
       return {
         count: [on401(countOutside.queues)?.count ?? 0, on401(countInside.queues)?.count ?? 0],
         numMessages: [on401(activityOutside.queues)?.numMessages ?? 0, on401(activityInside.queues)?.numMessages ?? 0],
@@ -246,7 +256,17 @@ describe('el fake y CERT dentro de una cola (fixture activity.sandbox-in-queue-o
   it('las respuestas grabadas: QA no cuenta el PNR en pantalla y el historial de ese PNR se acepta', async () => {
     const [open, countOut, countIn] = [recorded('openSession')[0]!, ...recorded('queue.count')];
     const [activityOut, activityIn] = recorded('queue.activity');
-    const fetch = mockFetch(open, countOut!, activityOut!, recorded('queue.access')[0]!, countIn!, activityIn!, recorded('reservation.history')[0]!, recorded('queue.exit')[0]!, recorded('close')[0]!);
+    const fetch = mockFetch(
+      open,
+      countOut!,
+      activityOut!,
+      recorded('queue.access')[0]!,
+      countIn!,
+      activityIn!,
+      recorded('reservation.history')[0]!,
+      recorded('queue.exit')[0]!,
+      recorded('close')[0]!,
+    );
     const legacy = new SabreLegacy({ environment: 'production', authVersion: 'v2', credentials: { username: 'V1:7971:ABCD:AA', password: 'x' }, fetch });
     expect(await walk(legacy)).toEqual({ count: [1, 0], numMessages: [1, 0], historyAccepted: true });
   });

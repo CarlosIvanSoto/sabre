@@ -33,15 +33,6 @@ if (environment !== 'sandbox' && environment !== 'production') {
   process.exit(2);
 }
 
-const env = (name, fallback) => {
-  const value = process.env[name] ?? fallback;
-  if (value === undefined || value === '') {
-    console.error(`falta la variable de entorno ${name}`);
-    process.exit(2);
-  }
-  return value;
-};
-
 const { credentials, user, pcc } = envCredentials();
 const { username } = credentials;
 
@@ -96,7 +87,10 @@ const preferred = mode === 'connection' ? candidates.filter(({ itinerary }) => i
 let revalidateRequest, revalidated;
 const attempts = Number(process.env.SABRE_REVALIDATE_ATTEMPTS ?? 3);
 const flightsOf = ({ itinerary }) =>
-  itinerary.legs.flatMap((leg) => leg.schedules).map((s) => `${s.carrier.marketing}${s.carrier.marketingFlightNumber} ${s.departure.airport}→${s.arrival.airport}`).join(' / ');
+  itinerary.legs
+    .flatMap((leg) => leg.schedules)
+    .map((s) => `${s.carrier.marketing}${s.carrier.marketingFlightNumber} ${s.departure.airport}→${s.arrival.airport}`)
+    .join(' / ');
 for (const candidate of (preferred.length > 0 ? preferred : candidates).slice(0, attempts)) {
   revalidateRequest = buildRevalidateItineraryRequest({ search, ...candidate });
   try {
@@ -123,9 +117,7 @@ console.log(
 let outcome;
 try {
   const seats = await sabre.air.getSeats(request);
-  const maps = request.returnSeatMapsOnlyForSegmentRefs.map(
-    (ref) => `${ref}:${seats.response.seatMaps.filter((m) => m.segmentRef === ref).length}`,
-  );
+  const maps = request.returnSeatMapsOnlyForSegmentRefs.map((ref) => `${ref}:${seats.response.seatMaps.filter((m) => m.segmentRef === ref).length}`);
   outcome =
     `ok: mapas por segmento ${maps.join(' ')}; offerItems ${seats.response.offerItems.length}` +
     `; warnings ${seats.warnings.map((w) => w.code).join(',') || '-'}; errors ${seats.errors.map((e) => e.code).join(',') || '-'}`;

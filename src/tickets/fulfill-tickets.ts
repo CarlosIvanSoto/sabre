@@ -448,11 +448,14 @@ function uncertain(
   detail: string,
   context: { confirmationId: string; tickets?: SabreUncertainTicket[]; warnings?: SabreWarning[]; raw: unknown },
 ): SabreUncertainOutcomeError {
-  return new SabreUncertainOutcomeError(`${FULFILL_TICKETS_SERVICE}: no se sabe si emitió (${reason}: ${detail}). Verifica con tickets.verify antes de reintentar.`, {
-    operation: FULFILL_TICKETS_OPERATION,
-    ...context,
-    reason,
-  });
+  return new SabreUncertainOutcomeError(
+    `${FULFILL_TICKETS_SERVICE}: no se sabe si emitió (${reason}: ${detail}). Verifica con tickets.verify antes de reintentar.`,
+    {
+      operation: FULFILL_TICKETS_OPERATION,
+      ...context,
+      reason,
+    },
+  );
 }
 
 /** Sin `fieldValue`, que puede traer datos del pasajero. */

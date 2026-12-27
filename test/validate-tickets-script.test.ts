@@ -49,13 +49,16 @@ interface State {
 }
 
 /** Cambia las respuestas de Get Booking; `edit` modifica el cuerpo. */
-const editGet = (edit: (body: any) => void) => (inner: typeof fetch): typeof fetch => async (input, init) => {
-  const response = await inner(input, init);
-  if (!String(input).endsWith('getBooking')) return response;
-  const body = await response.json();
-  edit(body);
-  return Response.json(body);
-};
+const editGet =
+  (edit: (body: any) => void) =>
+  (inner: typeof fetch): typeof fetch =>
+  async (input, init) => {
+    const response = await inner(input, init);
+    if (!String(input).endsWith('getBooking')) return response;
+    const body = await response.json();
+    edit(body);
+    return Response.json(body);
+  };
 
 function setup(variant: string, options: QueueFakeOptions = {}, wrap: (inner: typeof fetch) => typeof fetch = (inner) => inner) {
   const fake = createQueueFake(options);
@@ -210,7 +213,7 @@ describe('archivo pendiente', () => {
     }));
 
   it('si no puede guardar, lanza y entrega el contenido completo para guardarlo a mano', () =>
-    inTemp((path, dir) => {
+    inTemp((_path, dir) => {
       let reported = '';
       writeFileSync(`${dir}/no-es-carpeta`, '');
       const file = createPendingFile(`${dir}/no-es-carpeta/pnr.json`, (message: string) => {
@@ -268,7 +271,11 @@ describe('recorrido', () => {
 
   it('emisión incierta sin boleto visible: ni la corrida ni la limpieza cancelan; cerrarla es aparte', async () => {
     // Sabre sí emitió, pero el boleto no aparece en la reserva.
-    const t = setup('tickets', { ticketing: { fulfill: [{ uncertain: 'TRANSPORT' }] } }, editGet((body) => delete body.flightTickets));
+    const t = setup(
+      'tickets',
+      { ticketing: { fulfill: [{ uncertain: 'TRANSPORT' }] } },
+      editGet((body) => delete body.flightTickets),
+    );
     await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
     expect(t.file()).toMatchObject({ confirmationId: 'FAKEAA', targetPcc: 'ZZ9Z', passengers: 1, stage: 'emision-incierta', tickets: [] });
 
@@ -286,7 +293,11 @@ describe('recorrido', () => {
 
   it('emisión incierta con el boleto que aparece tarde: la limpieza lo anula y cancela', async () => {
     let hidden = true;
-    const t = setup('tickets', { ticketing: { fulfill: [{ uncertain: 'TRANSPORT' }] } }, editGet((body) => hidden && delete body.flightTickets));
+    const t = setup(
+      'tickets',
+      { ticketing: { fulfill: [{ uncertain: 'TRANSPORT' }] } },
+      editGet((body) => hidden && delete body.flightTickets),
+    );
     await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
     hidden = false;
     await expect(t.cleanup(t.file()!)).resolves.toEqual({ ok: true, clean: true });
@@ -294,12 +305,15 @@ describe('recorrido', () => {
     expect(t.archived()).toBeUndefined();
   });
 
-  it.each(['INVALID_TICKET_STOCK', 'COMMISSION_REQUIRED', 'HARDCOPY_PRINTER', 'SECURE_FLIGHT'] as const)('%s: DOWNLINE_SERVICE_ERROR es incierto sin mirar el texto (ADR-031)', async (downline) => {
-    const t = setup('cancel', { ticketing: { fulfill: [{ downline }] } });
-    await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
-    expect(t.operations()).toEqual(['createBooking', 'fulfill']);
-    expect(t.file()).toMatchObject({ stage: 'emision-incierta' });
-  });
+  it.each(['INVALID_TICKET_STOCK', 'COMMISSION_REQUIRED', 'HARDCOPY_PRINTER', 'SECURE_FLIGHT'] as const)(
+    '%s: DOWNLINE_SERVICE_ERROR es incierto sin mirar el texto (ADR-031)',
+    async (downline) => {
+      const t = setup('cancel', { ticketing: { fulfill: [{ downline }] } });
+      await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
+      expect(t.operations()).toEqual(['createBooking', 'fulfill']);
+      expect(t.file()).toMatchObject({ stage: 'emision-incierta' });
+    },
+  );
 
   it('BOOKING_FULFILLED es incierto: la reserva ya tiene boletos', async () => {
     const t = setup('tickets', { ticketing: { fulfill: [{ error: 'BOOKING_FULFILLED' }] } });
@@ -321,8 +335,11 @@ describe('recorrido', () => {
   });
 
   it('un 403 del gateway en Fulfill es rechazo: cancela', async () => {
-    const t = setup('tickets', {}, (inner) => async (input, init) =>
-      String(input).endsWith('fulfillFlightTickets') ? new Response('', { status: 403 }) : inner(input, init));
+    const t = setup(
+      'tickets',
+      {},
+      (inner) => async (input, init) => (String(input).endsWith('fulfillFlightTickets') ? new Response('', { status: 403 }) : inner(input, init)),
+    );
     await expect(t.run()).resolves.toEqual({ ok: false, clean: true });
     expect(t.operations()).toEqual(['createBooking', 'cancelBooking']);
   });
@@ -400,37 +417,55 @@ describe('recorrido', () => {
     ['errors', { category: 'APPLICATION_ERROR', type: 'DOWNLINE_SERVICE_FAILURE', description: 'x' }],
     ['un aviso', { category: 'WARNING', type: 'DOWNLINE_SERVICE_FAILURE', description: 'x' }],
   ])('un Get parcial, sin flights y con %s, no vale como reserva cancelada', async (_, item) => {
-    const t = setup('tickets', {}, editGet((body) => {
-      delete body.flights;
-      body.errors = [item];
-    }));
+    const t = setup(
+      'tickets',
+      {},
+      editGet((body) => {
+        delete body.flights;
+        body.errors = [item];
+      }),
+    );
     await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
     expect(t.file()).toMatchObject({ confirmationId: 'FAKEAA' });
     expect(JSON.stringify(t.steps.find(({ name }) => name.startsWith('get-void'))?.value)).toContain('DOWNLINE_SERVICE_FAILURE');
   });
 
   it('cancela aunque el Get no traiga flights, y RESOURCE_UNAVAILABLE no estorba', async () => {
-    const t = setup('tickets', {}, editGet((body) => {
-      delete body.flights;
-      body.errors = [{ category: 'WARNING', type: 'RESOURCE_UNAVAILABLE', description: 'fare rules' }];
-    }));
+    const t = setup(
+      'tickets',
+      {},
+      editGet((body) => {
+        delete body.flights;
+        body.errors = [{ category: 'WARNING', type: 'RESOURCE_UNAVAILABLE', description: 'fare rules' }];
+      }),
+    );
     await expect(t.run()).resolves.toEqual({ ok: true, clean: true });
     expect(t.operations()).toEqual(['createBooking', 'fulfill', 'voidTickets', 'cancelBooking']);
   });
 
-  const createFails = (type: string, category = 'APPLICATION_ERROR') => (inner: typeof fetch): typeof fetch => async (input, init) =>
-    String(input).endsWith('createBooking') ? Response.json({ errors: [{ category, type, description: 'x' }] }) : inner(input, init);
+  const createFails =
+    (type: string, category = 'APPLICATION_ERROR') =>
+    (inner: typeof fetch): typeof fetch =>
+    async (input, init) =>
+      String(input).endsWith('createBooking') ? Response.json({ errors: [{ category, type, description: 'x' }] }) : inner(input, init);
 
-  it.each(['INTERNAL_SERVER_TIMEOUT', 'DOWNLINE_SERVICE_ERROR', 'DOWNLINE_SERVICE_FAILURE', 'UNABLE_TO_END_TRANSACTION'])('Create con %s avisa que pudo quedar una reserva', async (type) => {
-    const t = setup('tickets', {}, createFails(type));
-    await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
-    expect(t.steps.at(-1)).toMatchObject({ name: 'aviso' });
-  });
+  it.each(['INTERNAL_SERVER_TIMEOUT', 'DOWNLINE_SERVICE_ERROR', 'DOWNLINE_SERVICE_FAILURE', 'UNABLE_TO_END_TRANSACTION'])(
+    'Create con %s avisa que pudo quedar una reserva',
+    async (type) => {
+      const t = setup('tickets', {}, createFails(type));
+      await expect(t.run()).resolves.toEqual({ ok: false, clean: false });
+      expect(t.steps.at(-1)).toMatchObject({ name: 'aviso' });
+    },
+  );
 
   it('Create con un rechazo de validación, o un 400, no deja nada', async () => {
     const t = setup('tickets', {}, createFails('INVALID_VALUE', 'BAD_REQUEST'));
     await expect(t.run()).resolves.toEqual({ ok: false, clean: true });
-    const other = setup('tickets', {}, (inner) => async (input, init) => (String(input).endsWith('createBooking') ? new Response('{}', { status: 400 }) : inner(input, init)));
+    const other = setup(
+      'tickets',
+      {},
+      (inner) => async (input, init) => (String(input).endsWith('createBooking') ? new Response('{}', { status: 400 }) : inner(input, init)),
+    );
     await expect(other.run()).resolves.toEqual({ ok: false, clean: true });
   });
 
@@ -448,13 +483,14 @@ describe('recorrido', () => {
     /** Create rechaza con SCHEDULE las primeras `times` veces; luego va al fake. */
     const scheduleFails = (times: number, type = SCHEDULE) => {
       let failed = 0;
-      return (inner: typeof fetch): typeof fetch => async (input, init) => {
-        if (String(input).endsWith('createBooking') && failed < times) {
-          failed += 1;
-          return Response.json({ errors: [{ category: 'BAD_REQUEST', type, description: 'The flight does not operate on the given departure date' }] });
-        }
-        return inner(input, init);
-      };
+      return (inner: typeof fetch): typeof fetch =>
+        async (input, init) => {
+          if (String(input).endsWith('createBooking') && failed < times) {
+            failed += 1;
+            return Response.json({ errors: [{ category: 'BAD_REQUEST', type, description: 'The flight does not operate on the given departure date' }] });
+          }
+          return inner(input, init);
+        };
     };
     const retries = () => {
       const asked: number[] = [];
@@ -530,7 +566,9 @@ describe('recorrido', () => {
 describe('opciones de BFM', () => {
   const schedule = (marketing: string) => ({ carrier: { marketing, marketingFlightNumber: 1 } });
   const itinerary = (id: number, ...carriers: string[]) => ({ id, legs: [{ schedules: carriers.map(schedule) }] });
-  const found = { itineraryGroups: [{ itineraries: [itinerary(1, 'AA'), itinerary(2, 'DL')] }, { itineraries: [itinerary(3, 'DL', 'AA'), itinerary(4, 'DL', 'DL')] }] };
+  const found = {
+    itineraryGroups: [{ itineraries: [itinerary(1, 'AA'), itinerary(2, 'DL')] }, { itineraries: [itinerary(3, 'DL', 'AA'), itinerary(4, 'DL', 'DL')] }],
+  };
   const ids = (options: Array<{ itinerary: { id: number } }>) => options.map((option) => option.itinerary.id);
 
   it('sin aerolínea, todas en el orden de BFM, con su grupo', () => {
@@ -560,7 +598,10 @@ describe('partial (Q-158)', () => {
           return Response.json({ voidedTickets: tickets });
         }
         if (voidsFirst) voided.add(one!);
-        return Response.json({ ...(voidsFirst ? { voidedTickets: [one] } : {}), errors: [{ category: 'CANCELLATION_ERROR', type: 'UNABLE_TO_VOID_TICKET', description: 'Unable to void ticket.' }] });
+        return Response.json({
+          ...(voidsFirst ? { voidedTickets: [one] } : {}),
+          errors: [{ category: 'CANCELLATION_ERROR', type: 'UNABLE_TO_VOID_TICKET', description: 'Unable to void ticket.' }],
+        });
       }
       const response = await inner(input, init);
       if (!/(fulfillFlightTickets|getBooking)$/.test(url)) return response;

@@ -35,8 +35,28 @@ const NS =
 
 /** Los vuelos del ejemplo «Change Status» (MHTFNG), con su id STL. */
 const FLIGHTS = {
-  out: { id: 8, flight: '3309', from: 'JFK', to: 'FLL', dep: '2021-03-30T11:45:00', arr: '2021-03-30T13:00:00', dow: 2, equipment: '320', elapsed: ['01.15', 75] },
-  back: { id: 9, flight: '1908', from: 'FLL', to: 'JFK', dep: '2021-04-15T12:00:00', arr: '2021-04-15T14:50:00', dow: 4, equipment: '32Q', elapsed: ['02.50', 170] },
+  out: {
+    id: 8,
+    flight: '3309',
+    from: 'JFK',
+    to: 'FLL',
+    dep: '2021-03-30T11:45:00',
+    arr: '2021-03-30T13:00:00',
+    dow: 2,
+    equipment: '320',
+    elapsed: ['01.15', 75],
+  },
+  back: {
+    id: 9,
+    flight: '1908',
+    from: 'FLL',
+    to: 'JFK',
+    dep: '2021-04-15T12:00:00',
+    arr: '2021-04-15T14:50:00',
+    dow: 4,
+    equipment: '32Q',
+    elapsed: ['02.50', 170],
+  },
 };
 
 /** Un `stl19:Segment` con su `Air` y su `Product`, como en el ejemplo oficial. */
@@ -94,18 +114,43 @@ function segment({ id, sequence, flight, from, to, dep, arr, dow, equipment, ela
 const later = { dep: '2021-03-30T12:45:00', arr: '2021-03-30T14:00:00' };
 const latest = { dep: '2021-03-30T13:45:00', arr: '2021-03-30T15:00:00' };
 const PNRS = {
-  official: [['out', 8, 'TK'], ['back', 9, 'TK']],
-  'tk-un': [['out', 8, 'UN'], ['out', 10, 'TK', later], ['back', 9, 'HK']],
-  'tk-hx': [['out', 8, 'HX'], ['out', 10, 'TK', later], ['back', 9, 'HK']],
-  'tk-un-hx': [['out', 8, 'UN'], ['out', 10, 'HX', later], ['out', 12, 'TK', latest], ['back', 9, 'HK']],
-  'hk-only': [['out', 8, 'HK'], ['back', 9, 'HK']],
-  'tk-kk': [['out', 8, 'TK'], ['back', 9, 'KK']],
+  official: [
+    ['out', 8, 'TK'],
+    ['back', 9, 'TK'],
+  ],
+  'tk-un': [
+    ['out', 8, 'UN'],
+    ['out', 10, 'TK', later],
+    ['back', 9, 'HK'],
+  ],
+  'tk-hx': [
+    ['out', 8, 'HX'],
+    ['out', 10, 'TK', later],
+    ['back', 9, 'HK'],
+  ],
+  'tk-un-hx': [
+    ['out', 8, 'UN'],
+    ['out', 10, 'HX', later],
+    ['out', 12, 'TK', latest],
+    ['back', 9, 'HK'],
+  ],
+  'hk-only': [
+    ['out', 8, 'HK'],
+    ['back', 9, 'HK'],
+  ],
+  'tk-kk': [
+    ['out', 8, 'TK'],
+    ['back', 9, 'KK'],
+  ],
 };
 const segmentsOf = (rows) =>
   rows.map(([flight, id, status, change], index) => segment({ ...FLIGHTS[flight], ...change, id, sequence: index + 1, status })).join('');
 
 /** El `stl19:Reservation` del ejemplo, con los segmentos dados. */
-const reservation = (rows, { sequence = 2, updated = '2021-03-03T09:26:33', token = '43cc55510fc2e415315614135ebe16414be7c6466eacd575', receivedFrom = 'TEST' } = {}) =>
+const reservation = (
+  rows,
+  { sequence = 2, updated = '2021-03-03T09:26:33', token = '43cc55510fc2e415315614135ebe16414be7c6466eacd575', receivedFrom = 'TEST' } = {},
+) =>
   [
     '<stl19:Reservation numberInParty="1" numberOfInfants="0" NumberInSegment="1">',
     '<stl19:BookingDetails><stl19:RecordLocator>AAAAAA</stl19:RecordLocator>',
@@ -116,7 +161,9 @@ const reservation = (rows, { sequence = 2, updated = '2021-03-03T09:26:33', toke
     '<stl19:POS AirExtras="false" InhibitCode="U"><stl19:Source BookingSource="XXXX" AgentSine="AAA" PseudoCityCode="XXXX" ISOCountry="US" AgentDutyCode="*" AirlineVendorID="AA" HomePseudoCityCode="XXXX" PrimeHostID="1S"/></stl19:POS>',
     '<stl19:PassengerReservation><stl19:Passengers><stl19:Passenger id="3" nameType="S" passengerType="ADT" nameId="01.01" nameAssocId="1" elementId="pnr-3.1">',
     '<stl19:LastName>PASAJERO</stl19:LastName><stl19:FirstName>UNO</stl19:FirstName><stl19:Seats/></stl19:Passenger></stl19:Passengers>',
-    rows.length === 0 ? '<stl19:Segments/>' : `<stl19:Segments><stl19:Poc><stl19:Airport>JFK</stl19:Airport><stl19:Departure>2021-03-30T11:45:00</stl19:Departure></stl19:Poc>${segmentsOf(rows)}</stl19:Segments>`,
+    rows.length === 0
+      ? '<stl19:Segments/>'
+      : `<stl19:Segments><stl19:Poc><stl19:Airport>JFK</stl19:Airport><stl19:Departure>2021-03-30T11:45:00</stl19:Departure></stl19:Poc>${segmentsOf(rows)}</stl19:Segments>`,
     '<stl19:TicketingInfo><stl19:FutureTicketing id="5" index="1" elementId="pnr-5"><stl19:Code>TAW</stl19:Code></stl19:FutureTicketing></stl19:TicketingInfo><stl19:ItineraryPricing/>',
     '</stl19:PassengerReservation>',
     `<stl19:ReceivedFrom><stl19:Name>${receivedFrom}</stl19:Name></stl19:ReceivedFrom>`,
@@ -128,13 +175,21 @@ const reservation = (rows, { sequence = 2, updated = '2021-03-03T09:26:33', toke
 const getRS = (rows) => envelope('GetReservationRQ', `<stl19:GetReservationRS ${NS} Version="1.19.0">${reservation(rows)}</stl19:GetReservationRS>`);
 const AFTER = { sequence: 3, updated: '2021-03-03T09:28:49', token: 'db38e3509cf0cea43dfc0e179f7696163b198cbde1e965f', receivedFrom: 'SWS TEST' };
 const updateRS = (rows, results) =>
-  envelope('UpdateReservationRQ', `<stl19:UpdateReservationRS ${NS} Version="1.19.0"><stl19:Success>OK</stl19:Success>${reservation(rows, AFTER)}${results}</stl19:UpdateReservationRS>`);
-const deleted = (ids) => `<stl19:Results>${ids.map((_, index) => `<stl19:UpdateResult UpdateId="${index + 1}" Status="SUCCESS"><stl19:Item op="D"/></stl19:UpdateResult>`).join('')}</stl19:Results>`;
+  envelope(
+    'UpdateReservationRQ',
+    `<stl19:UpdateReservationRS ${NS} Version="1.19.0"><stl19:Success>OK</stl19:Success>${reservation(rows, AFTER)}${results}</stl19:UpdateReservationRS>`,
+  );
+const deleted = (ids) =>
+  `<stl19:Results>${ids.map((_, index) => `<stl19:UpdateResult UpdateId="${index + 1}" Status="SUCCESS"><stl19:Item op="D"/></stl19:UpdateResult>`).join('')}</stl19:Results>`;
 
 /** Un error STL: `Errors/Error` con `Code`, `Message` y `Severity` como elementos (Sample Error Responses). */
 const stlError = (root, code, message, severity = 'MODERATE') =>
-  envelope(root.replace(/RS$/, 'RQ'), `<stl19:${root} ${NS} Version="1.19.0"><stl19:Errors><stl19:Error><stl19:Code>${code}</stl19:Code><stl19:Message>${message}</stl19:Message><stl19:Severity>${severity}</stl19:Severity></stl19:Error></stl19:Errors></stl19:${root}>`);
-const ERRORS = 'Update Itinerary 1.19.22, Errors: la forma es la de Sample Error Responses (GetReservationRS, Code/Message/Severity como elementos, sin Success)';
+  envelope(
+    root.replace(/RS$/, 'RQ'),
+    `<stl19:${root} ${NS} Version="1.19.0"><stl19:Errors><stl19:Error><stl19:Code>${code}</stl19:Code><stl19:Message>${message}</stl19:Message><stl19:Severity>${severity}</stl19:Severity></stl19:Error></stl19:Errors></stl19:${root}>`,
+  );
+const ERRORS =
+  'Update Itinerary 1.19.22, Errors: la forma es la de Sample Error Responses (GetReservationRS, Code/Message/Severity como elementos, sin Success)';
 const SAME = 'No hay ejemplo oficial de UpdateReservationRS con error: se supone la misma forma, con el prefijo stl19 de los ejemplos de éxito.';
 
 const MODIFY = 'Update Itinerary 1.19.22, Modify an Air Segment, «Change Status» (MHTFNG)';
@@ -143,25 +198,130 @@ const PAIR = 'El vuelo viejo y el TK nuevo (una hora más tarde) son supuestos: 
 
 const get = [
   ['official-tk', PNRS.official, `${MODIFY}: el GetReservationRS tal cual, con dos segmentos en TK (ids 8 y 9).`],
-  ['tk-un', PNRS['tk-un'], `${MODIFY}, armado: cambio de horario con el vuelo viejo en UN (id 8), el nuevo en TK (id 10) y la vuelta en HK (id 9). ${PAIR} El id 10 sigue la numeración del ejemplo (supuesto).`],
+  [
+    'tk-un',
+    PNRS['tk-un'],
+    `${MODIFY}, armado: cambio de horario con el vuelo viejo en UN (id 8), el nuevo en TK (id 10) y la vuelta en HK (id 9). ${PAIR} El id 10 sigue la numeración del ejemplo (supuesto).`,
+  ],
   ['tk-hx', PNRS['tk-hx'], `${MODIFY}, armado: como tk-un, con el vuelo viejo en HX. ${PAIR}`],
-  ['tk-un-hx', PNRS['tk-un-hx'], `${MODIFY}, armado: dos cambios de horario seguidos, con el primer vuelo en UN (id 8), el segundo en HX (id 10), el vigente en TK (id 12) y la vuelta en HK (id 9). ${PAIR}`],
+  [
+    'tk-un-hx',
+    PNRS['tk-un-hx'],
+    `${MODIFY}, armado: dos cambios de horario seguidos, con el primer vuelo en UN (id 8), el segundo en HX (id 10), el vigente en TK (id 12) y la vuelta en HK (id 9). ${PAIR}`,
+  ],
   ['hk-only', PNRS['hk-only'], `${MODIFY}, armado: los dos segmentos en HK y ningún TK (para noop).`],
-  ['error-pnr-not-found', null, `${ERRORS}: «Invalid Locator in RQ message» tal cual (700226, MODERATE), con el prefijo stl19 de los ejemplos de éxito en vez de ns3.`],
+  [
+    'error-pnr-not-found',
+    null,
+    `${ERRORS}: «Invalid Locator in RQ message» tal cual (700226, MODERATE), con el prefijo stl19 de los ejemplos de éxito en vez de ns3.`,
+  ],
   ['tk-kk', PNRS['tk-kk'], `${MODIFY}, armado: un TK (id 8) y un KK (id 9). Qué hace CONFIRM-ALL con un KK no está documentado (Q-139).`],
 ];
 const update = [
-  ['confirm-all-official', updateRS([['out', 8, 'HK'], ['back', 9, 'HK']], '<stl19:Results/>'), `${MODIFY}: el UpdateReservationRS tal cual, los dos segmentos en HK. Results vacío aunque el request lleva IncludeUpdateDetails="true": CONFIRM-ALL no trae UpdateResult en el ejemplo.`],
-  ['confirm-all-tk-un', updateRS([['out', 8, 'UN'], ['out', 10, 'HK', later], ['back', 9, 'HK']], '<stl19:Results/>'), `${MODIFY}, armado sobre get tk-un: el TK (id 10) pasa a HK y el UN sigue. Supuesto: CONFIRM-ALL no toca el UN (Q-139). Results vacío como en el ejemplo.`],
-  ['confirm-all-not-applied', updateRS([['out', 8, 'UN'], ['out', 10, 'TK', later], ['back', 9, 'HK']], '<stl19:Results/>'), `${MODIFY}, armado sobre get tk-un: Success OK pero el id 10 sigue en TK, para NOT_APPLIED. Nunca se vio así en Sabre.`],
-  ['delete-un', updateRS([['out', 10, 'TK', later], ['back', 9, 'HK']], deleted([8])), `${CANCEL}, armado sobre get tk-un: ProductUpdate id="8" op="D" borra el UN y queda un UpdateResult SUCCESS con Item op="D", como en el ejemplo. Supuesto: op="D" borra un UN igual que el HK del ejemplo (Q-140).`],
-  ['delete-hx', updateRS([['out', 10, 'TK', later], ['back', 9, 'HK']], deleted([8])), `${CANCEL}, armado sobre get tk-hx: borra el HX (id 8), con un UpdateResult SUCCESS. Supuesto: op="D" borra un HX igual que un HK (Q-140).`],
-  ['delete-un-hx', updateRS([['out', 12, 'TK', latest], ['back', 9, 'HK']], deleted([8, 10])), `${CANCEL}, armado sobre get tk-un-hx: dos ProductUpdate op="D" (ids 8 y 10, UpdateId 1 y 2) en un solo request, con un UpdateResult SUCCESS por cada uno, como el borrado y el remark del ejemplo. Supuesto (Q-140).`],
-  ['error-orchestration-cancel', stlError('UpdateReservationRS', '700432', 'Reservation Orchestration Error Caused by: [Unable to cancel segment : Host return not valid response: UNABLE TO CANCEL - AIRLINE DENIES CANCELLATION]'), `${ERRORS}. Código y texto de Fault Errors (700432, el ejemplo oficial es una baja rechazada). Severity supuesta (MODERATE, como en los ejemplos). ${SAME}`],
-  ['error-aaa-modified', stlError('UpdateReservationRS', '700411', 'The PNR in the AAA has been modified'), `${ERRORS}. Código y texto de Fault Errors (700411). Severity supuesta. ${SAME}`],
-  ['error-no-pnr-in-aaa', stlError('UpdateReservationRS', '700408', 'No PNR in AAA'), `${ERRORS}. Código y texto de Fault Errors (700408: un Update Stateful sin Get previo). Severity supuesta. ${SAME}`],
-  ['error-ignore-or-commit', stlError('UpdateReservationRS', '500810', 'UNABLE TO MODIFY - PLEASE IGNORE OR COMMIT CURRENT TRANSACTION'), `${ERRORS}. Código y texto de Error Messages (500810, tabla de lodging; se supone que también sale con un segmento aéreo). Severity supuesta. ${SAME}`],
-  ['delete-not-applied', updateRS([['out', 8, 'UN'], ['out', 10, 'TK', later], ['back', 9, 'HK']], deleted([8])), `${CANCEL}, armado sobre get tk-un: Success y UpdateResult SUCCESS pero el id 8 sigue en el PNR, para NOT_APPLIED. Nunca se vio así en Sabre.`],
+  [
+    'confirm-all-official',
+    updateRS(
+      [
+        ['out', 8, 'HK'],
+        ['back', 9, 'HK'],
+      ],
+      '<stl19:Results/>',
+    ),
+    `${MODIFY}: el UpdateReservationRS tal cual, los dos segmentos en HK. Results vacío aunque el request lleva IncludeUpdateDetails="true": CONFIRM-ALL no trae UpdateResult en el ejemplo.`,
+  ],
+  [
+    'confirm-all-tk-un',
+    updateRS(
+      [
+        ['out', 8, 'UN'],
+        ['out', 10, 'HK', later],
+        ['back', 9, 'HK'],
+      ],
+      '<stl19:Results/>',
+    ),
+    `${MODIFY}, armado sobre get tk-un: el TK (id 10) pasa a HK y el UN sigue. Supuesto: CONFIRM-ALL no toca el UN (Q-139). Results vacío como en el ejemplo.`,
+  ],
+  [
+    'confirm-all-not-applied',
+    updateRS(
+      [
+        ['out', 8, 'UN'],
+        ['out', 10, 'TK', later],
+        ['back', 9, 'HK'],
+      ],
+      '<stl19:Results/>',
+    ),
+    `${MODIFY}, armado sobre get tk-un: Success OK pero el id 10 sigue en TK, para NOT_APPLIED. Nunca se vio así en Sabre.`,
+  ],
+  [
+    'delete-un',
+    updateRS(
+      [
+        ['out', 10, 'TK', later],
+        ['back', 9, 'HK'],
+      ],
+      deleted([8]),
+    ),
+    `${CANCEL}, armado sobre get tk-un: ProductUpdate id="8" op="D" borra el UN y queda un UpdateResult SUCCESS con Item op="D", como en el ejemplo. Supuesto: op="D" borra un UN igual que el HK del ejemplo (Q-140).`,
+  ],
+  [
+    'delete-hx',
+    updateRS(
+      [
+        ['out', 10, 'TK', later],
+        ['back', 9, 'HK'],
+      ],
+      deleted([8]),
+    ),
+    `${CANCEL}, armado sobre get tk-hx: borra el HX (id 8), con un UpdateResult SUCCESS. Supuesto: op="D" borra un HX igual que un HK (Q-140).`,
+  ],
+  [
+    'delete-un-hx',
+    updateRS(
+      [
+        ['out', 12, 'TK', latest],
+        ['back', 9, 'HK'],
+      ],
+      deleted([8, 10]),
+    ),
+    `${CANCEL}, armado sobre get tk-un-hx: dos ProductUpdate op="D" (ids 8 y 10, UpdateId 1 y 2) en un solo request, con un UpdateResult SUCCESS por cada uno, como el borrado y el remark del ejemplo. Supuesto (Q-140).`,
+  ],
+  [
+    'error-orchestration-cancel',
+    stlError(
+      'UpdateReservationRS',
+      '700432',
+      'Reservation Orchestration Error Caused by: [Unable to cancel segment : Host return not valid response: UNABLE TO CANCEL - AIRLINE DENIES CANCELLATION]',
+    ),
+    `${ERRORS}. Código y texto de Fault Errors (700432, el ejemplo oficial es una baja rechazada). Severity supuesta (MODERATE, como en los ejemplos). ${SAME}`,
+  ],
+  [
+    'error-aaa-modified',
+    stlError('UpdateReservationRS', '700411', 'The PNR in the AAA has been modified'),
+    `${ERRORS}. Código y texto de Fault Errors (700411). Severity supuesta. ${SAME}`,
+  ],
+  [
+    'error-no-pnr-in-aaa',
+    stlError('UpdateReservationRS', '700408', 'No PNR in AAA'),
+    `${ERRORS}. Código y texto de Fault Errors (700408: un Update Stateful sin Get previo). Severity supuesta. ${SAME}`,
+  ],
+  [
+    'error-ignore-or-commit',
+    stlError('UpdateReservationRS', '500810', 'UNABLE TO MODIFY - PLEASE IGNORE OR COMMIT CURRENT TRANSACTION'),
+    `${ERRORS}. Código y texto de Error Messages (500810, tabla de lodging; se supone que también sale con un segmento aéreo). Severity supuesta. ${SAME}`,
+  ],
+  [
+    'delete-not-applied',
+    updateRS(
+      [
+        ['out', 8, 'UN'],
+        ['out', 10, 'TK', later],
+        ['back', 9, 'HK'],
+      ],
+      deleted([8]),
+    ),
+    `${CANCEL}, armado sobre get tk-un: Success y UpdateResult SUCCESS pero el id 8 sigue en el PNR, para NOT_APPLIED. Nunca se vio así en Sabre.`,
+  ],
 ];
 
 const write = (name, operation, cases, source) => {
@@ -175,7 +335,14 @@ const write = (name, operation, cases, source) => {
   writeFileSync(`${root}${name}.synthetic-guide.json`, `${JSON.stringify(fixture, null, 2)}\n`);
   console.log(`${name}: ${cases.length} sobres`);
 };
-const BASE = 'Sobres armados para ADR-034 (#267) a partir de los ejemplos oficiales de Update Itinerary 1.19.22, en el sobre SOAP de trip-search.sandbox-validate.json. Ninguno se vio en Sabre (ver source de cada uno).';
-const getBody = (label, rows) => (rows === null ? stlError('GetReservationRS', '700226', 'PNR not found, caused by [PNR not found, code: 100123, severity: MODERATE]') : getRS(rows));
-write('get-reservation', 'reservation.getReservation', get.map(([label, rows, from]) => [label, getBody(label, rows), from]), BASE);
+const BASE =
+  'Sobres armados para ADR-034 (#267) a partir de los ejemplos oficiales de Update Itinerary 1.19.22, en el sobre SOAP de trip-search.sandbox-validate.json. Ninguno se vio en Sabre (ver source de cada uno).';
+const getBody = (_label, rows) =>
+  rows === null ? stlError('GetReservationRS', '700226', 'PNR not found, caused by [PNR not found, code: 100123, severity: MODERATE]') : getRS(rows);
+write(
+  'get-reservation',
+  'reservation.getReservation',
+  get.map(([label, rows, from]) => [label, getBody(label, rows), from]),
+  BASE,
+);
 write('update-reservation', 'reservation.updateReservation', update, BASE);

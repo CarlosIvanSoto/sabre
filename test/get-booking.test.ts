@@ -2,14 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { classifyGetBooking, getBooking } from '../src/booking/get-booking.js';
 import { resolveConfig } from '../src/config.js';
 import { RestTransport } from '../src/http/rest-transport.js';
-import {
-  type GetBookingRequest,
-  Sabre,
-  SabreBusinessError,
-  SabreError,
-  SabreGatewayError,
-  SabreWarning,
-} from '../src/index.js';
+import { type GetBookingRequest, Sabre, SabreBusinessError, SabreError, SabreGatewayError, SabreWarning } from '../src/index.js';
 import ndcExample from './fixtures/get-booking.wiki-example.json';
 import { config, json } from './helpers.js';
 
@@ -45,11 +38,7 @@ async function catchError(promise: Promise<unknown>): Promise<unknown> {
 
 const issue = (category: string, type: string, description = 'detalle') => ({ category, type, description });
 const notFound = { errors: [issue('RESOURCE_NOT_FOUND', 'BOOKING_NOT_FOUND', 'Booking cannot be found')] };
-const fareRulesWarning = issue(
-  'WARNING',
-  'RESOURCE_UNAVAILABLE',
-  'FareRules cannot be populated because no Price Quote or Ticket is present in the booking',
-);
+const fareRulesWarning = issue('WARNING', 'RESOURCE_UNAVAILABLE', 'FareRules cannot be populated because no Price Quote or Ticket is present in the booking');
 
 describe('sabre.booking.get', () => {
   it('hace POST /v1/trip/orders/getBooking con el body tal cual y Bearer', async () => {
@@ -130,10 +119,7 @@ describe('sabre.booking.get', () => {
   });
 
   it('reintenta un 503 de gateway: es una lectura idempotente', async () => {
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(json(503, {}))
-      .mockResolvedValueOnce(json(200, ndcExample));
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(json(503, {})).mockResolvedValueOnce(json(200, ndcExample));
     const result = await getBooking(transport(fetch), request);
 
     expect(fetch).toHaveBeenCalledTimes(2);
@@ -153,18 +139,14 @@ describe('sabre.booking.get', () => {
     const sabre = new Sabre(config({ fetch }));
 
     await expect(sabre.booking.get({} as GetBookingRequest)).rejects.toThrow(TypeError);
-    await expect(sabre.booking.get(null as unknown as GetBookingRequest)).rejects.toThrow(
-      'sabre-client: booking.get espera { confirmationId: string, ... }',
-    );
+    await expect(sabre.booking.get(null as unknown as GetBookingRequest)).rejects.toThrow('sabre-client: booking.get espera { confirmationId: string, ... }');
     expect(fetch).not.toHaveBeenCalled();
   });
 
   it('fieldValue y los datos del pasajero no llegan al logger ni a los mensajes de error', async () => {
     const logger = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
     const unauthorized = {
-      errors: [
-        { category: 'UNAUTHORIZED', type: 'UNAUTHORIZED_ACCESS', fieldName: 'surname', fieldValue: 'PASAJERAREAL' },
-      ],
+      errors: [{ category: 'UNAUTHORIZED', type: 'UNAUTHORIZED_ACCESS', fieldName: 'surname', fieldValue: 'PASAJERAREAL' }],
     };
     const fetch = router([json(200, ndcExample), json(200, unauthorized)]);
     const sabre = new Sabre(config({ fetch, logger }));
@@ -239,8 +221,7 @@ describe('classifyGetBooking', () => {
 });
 
 describe('respondedAt en booking.get (#273)', () => {
-  const read = (body: Record<string, unknown>) =>
-    getBooking(transport(router([json(200, { bookingId: 'GLEBNY', ...body })])), request);
+  const read = (body: Record<string, unknown>) => getBooking(transport(router([json(200, { bookingId: 'GLEBNY', ...body })])), request);
 
   it('agrega Z al timestamp sin zona y deja timestamp tal cual', async () => {
     const result = await read({ timestamp: '2026-11-02T21:56:06' });

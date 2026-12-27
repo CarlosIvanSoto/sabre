@@ -1,17 +1,8 @@
 // Módulo de dominio `sabre.air`. Ver sabre-wiki/wiki/sdk/convenciones-de-nombres-y-versionado.md.
 import type { RestTransport } from '../http/rest-transport.js';
-import {
-  bargainFinderMax,
-  type BargainFinderMaxRequest,
-  type BargainFinderMaxResponse,
-  type RequestOptions,
-} from './bargain-finder-max.js';
+import { bargainFinderMax, type BargainFinderMaxRequest, type BargainFinderMaxResponse, type RequestOptions } from './bargain-finder-max.js';
 import { getSeats, type GetSeatsRequest, type GetSeatsResponse } from './get-seats.js';
-import {
-  revalidateItinerary,
-  type RevalidateItineraryRequest,
-  type RevalidateItineraryResponse,
-} from './revalidate-itinerary.js';
+import { revalidateItinerary, type RevalidateItineraryRequest, type RevalidateItineraryResponse } from './revalidate-itinerary.js';
 
 export class Air {
   readonly #transport: RestTransport;
@@ -33,10 +24,7 @@ export class Air {
    * Revalidate Itinerary v5: revalida disponibilidad y precio de un itinerario ya elegido,
    * sin sostener inventario. El request se arma con `buildRevalidateItineraryRequest`.
    */
-  revalidateItinerary(
-    request: RevalidateItineraryRequest,
-    options?: RequestOptions,
-  ): Promise<RevalidateItineraryResponse> {
+  revalidateItinerary(request: RevalidateItineraryRequest, options?: RequestOptions): Promise<RevalidateItineraryResponse> {
     return revalidateItinerary(this.#transport, request, options);
   }
 

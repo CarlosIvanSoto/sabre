@@ -1,7 +1,14 @@
 // session.reservation.searchByUpdateDate (#250, ADR-033) contra las fixtures de #249: los sobres
 // reales de CERT (cert1) y los armados desde la guía y el design.
 import { describe, expect, it } from 'vitest';
-import { SabreBusinessError, SabreError, SabreGatewayError, type SabreRawResponse, SabreTripSearchError, type SearchByUpdateDateRequest } from '../src/index.js';
+import {
+  SabreBusinessError,
+  SabreError,
+  SabreGatewayError,
+  type SabreRawResponse,
+  SabreTripSearchError,
+  type SearchByUpdateDateRequest,
+} from '../src/index.js';
 import cert from './fixtures/trip-search.sandbox-cert1.json';
 import synthetic from './fixtures/trip-search.synthetic-guide.json';
 import validate from './fixtures/trip-search.sandbox-validate.json';
@@ -219,7 +226,10 @@ describe('reservation.searchByUpdateDate: sobres armados desde la guía', () => 
     const result = await session.reservation.searchByUpdateDate(MEXICO);
     expect(result.sabreLocalOffsetMinutes).toBe(-300);
     expect(result.warnings).toEqual([
-      { code: 'TIMEZONE_MISMATCH', message: 'Sabre respondió en UTC-05:00 y America/Mexico_City es UTC-06:00 en ese instante: la ventana puede estar corrida 60 min' },
+      {
+        code: 'TIMEZONE_MISMATCH',
+        message: 'Sabre respondió en UTC-05:00 y America/Mexico_City es UTC-06:00 en ese instante: la ventana puede estar corrida 60 min',
+      },
     ]);
     expect(result.status).toBe('complete');
   });
@@ -250,7 +260,9 @@ describe('reservation.searchByUpdateDate: errores', () => {
   });
 
   it('más resultados que maxItems (sobre real de CERT): 200206 con Severity WARNING lanza TOO_MANY_RESULTS', async () => {
-    const response = validate.responses.filter((candidate) => candidate.operation === 'reservation.searchByUpdateDate').find((candidate) => candidate.body.includes('200206'));
+    const response = validate.responses
+      .filter((candidate) => candidate.operation === 'reservation.searchByUpdateDate')
+      .find((candidate) => candidate.body.includes('200206'));
     if (response === undefined) throw new Error('la fixture no tiene el 200206');
     const { fetch, session } = await openWith(xml(response.status, response.body));
     const error = (await rejection(session.reservation.searchByUpdateDate({ ...MEXICO, maxItems: 1 }))) as SabreTripSearchError;
@@ -264,7 +276,12 @@ describe('reservation.searchByUpdateDate: errores', () => {
   });
 
   const errorRS = (error: string) =>
-    xml(200, soap(`<Trip_SearchRS xmlns="http://webservices.sabre.com/triprecord" TimeStamp="2026-10-31T06:00:00" Version="4.5.0"><Errors>${error}</Errors></Trip_SearchRS>`));
+    xml(
+      200,
+      soap(
+        `<Trip_SearchRS xmlns="http://webservices.sabre.com/triprecord" TimeStamp="2026-10-31T06:00:00" Version="4.5.0"><Errors>${error}</Errors></Trip_SearchRS>`,
+      ),
+    );
 
   it('sin código, clasifica por el texto', async () => {
     const { session } = await openWith(errorRS('<Error Severity="MODERATE" ErrorMessage="Primary criteria too weak – add more specific primary criterion"/>'));
@@ -275,7 +292,9 @@ describe('reservation.searchByUpdateDate: errores', () => {
 
   it('200205 (sin POS) también es NO_PRIMARY_CRITERIA, y los demás errores van en errors', async () => {
     const { session } = await openWith(
-      errorRS('<Error ErrorCode="200205" Severity="MINOR" ErrorMessage="There is no POS criteria specified"/><Error ErrorCode="200204" Severity="MINOR" ErrorMessage="There is no primary criteria specified"/>'),
+      errorRS(
+        '<Error ErrorCode="200205" Severity="MINOR" ErrorMessage="There is no POS criteria specified"/><Error ErrorCode="200204" Severity="MINOR" ErrorMessage="There is no primary criteria specified"/>',
+      ),
     );
     const error = (await rejection(session.reservation.searchByUpdateDate(MEXICO))) as SabreTripSearchError;
     expect(error.reason).toBe('NO_PRIMARY_CRITERIA');
@@ -286,14 +305,18 @@ describe('reservation.searchByUpdateDate: errores', () => {
 
   it('un error junto a una advertencia de tope lanza igual', async () => {
     const { session } = await openWith(
-      errorRS('<Error ErrorCode="200006" Severity="MINOR" ErrorMessage="Number of results exceeded view limit or requested PNRs limit"/><Error ErrorCode="200203" Severity="MODERATE" ErrorMessage="DB search timeout"/>'),
+      errorRS(
+        '<Error ErrorCode="200006" Severity="MINOR" ErrorMessage="Number of results exceeded view limit or requested PNRs limit"/><Error ErrorCode="200203" Severity="MODERATE" ErrorMessage="DB search timeout"/>',
+      ),
     );
     const error = (await rejection(session.reservation.searchByUpdateDate(MEXICO))) as SabreTripSearchError;
     expect(error.reason).toBe('SEARCH_TIMEOUT');
   });
 
   it('sin ReservationsList ni Errors: SabreGatewayError', async () => {
-    const { session } = await openWith(xml(200, soap('<Trip_SearchRS xmlns="http://webservices.sabre.com/triprecord" Version="4.5.0"><Success>Success</Success></Trip_SearchRS>')));
+    const { session } = await openWith(
+      xml(200, soap('<Trip_SearchRS xmlns="http://webservices.sabre.com/triprecord" Version="4.5.0"><Success>Success</Success></Trip_SearchRS>')),
+    );
     const error = await rejection(session.reservation.searchByUpdateDate(MEXICO));
     expect(error).toBeInstanceOf(SabreGatewayError);
     expect((error as Error).message).toContain('sin ReservationsList');
@@ -301,7 +324,16 @@ describe('reservation.searchByUpdateDate: errores', () => {
 
   it('un fallo de autorización del gateway sale como los demás de la sesión, no como SabreTripSearchError', async () => {
     const { session } = await openWith(
-      xml(500, soap(fault('soap-env:Client.AuthorizationFailed', 'Authorization failed', '<StackTrace>com.sabre.universalservices.base.exception.AuthorizationException: errors.authorization.USG_AUTHORIZATION_FAILED</StackTrace>'))),
+      xml(
+        500,
+        soap(
+          fault(
+            'soap-env:Client.AuthorizationFailed',
+            'Authorization failed',
+            '<StackTrace>com.sabre.universalservices.base.exception.AuthorizationException: errors.authorization.USG_AUTHORIZATION_FAILED</StackTrace>',
+          ),
+        ),
+      ),
     );
     const error = await rejection(session.reservation.searchByUpdateDate(MEXICO));
     expect(error).toBeInstanceOf(SabreError);

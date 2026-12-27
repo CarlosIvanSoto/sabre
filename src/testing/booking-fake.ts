@@ -52,7 +52,10 @@ export type QueueFakeVoidOutcome =
    * responde HTML: un 200 `{}`, uno solo con avisos o un error como `SYSTEM_SLOW_DOWN` no se pueden
    * forzar, pero dan la misma clase y la misma `reason`.
    */
-  | { uncertain: 'END_TRANSACTION_PROBLEM' | 'INTERNAL_SERVER_TIMEOUT' | 'DOWNLINE_SERVICE_ERROR' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED'; voided?: boolean }
+  | {
+      uncertain: 'END_TRANSACTION_PROBLEM' | 'INTERNAL_SERVER_TIMEOUT' | 'DOWNLINE_SERVICE_ERROR' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED';
+      voided?: boolean;
+    }
   /**
    * Anula el primer boleto vigente (en `tickets.void` por `tickets`, el primero del request), no
    * cancela la reserva y responde un error junto con `voidedTickets`. Necesita dos o más boletos
@@ -97,8 +100,25 @@ const FULFILL_REASONS = new Set<string>([
   'UNPARSEABLE',
   'ABORTED',
 ]);
-const ISSUES_BY_DEFAULT = new Set(['UNABLE_TO_RETRIEVE_TICKETS', 'INTERNAL_SERVER_TIMEOUT', 'NOT_COMMITTED', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED']);
-const VOID_REASONS = new Set<string>(['END_TRANSACTION_PROBLEM', 'INTERNAL_SERVER_TIMEOUT', 'DOWNLINE_SERVICE_ERROR', 'TRANSPORT', 'GATEWAY_5XX', 'UNPARSEABLE', 'ABORTED', 'PARTIALLY_APPLIED']);
+const ISSUES_BY_DEFAULT = new Set([
+  'UNABLE_TO_RETRIEVE_TICKETS',
+  'INTERNAL_SERVER_TIMEOUT',
+  'NOT_COMMITTED',
+  'TRANSPORT',
+  'GATEWAY_5XX',
+  'UNPARSEABLE',
+  'ABORTED',
+]);
+const VOID_REASONS = new Set<string>([
+  'END_TRANSACTION_PROBLEM',
+  'INTERNAL_SERVER_TIMEOUT',
+  'DOWNLINE_SERVICE_ERROR',
+  'TRANSPORT',
+  'GATEWAY_5XX',
+  'UNPARSEABLE',
+  'ABORTED',
+  'PARTIALLY_APPLIED',
+]);
 const DOWNLINE_TEXT: Readonly<Record<QueueFakeDownlineCause, string>> = {
   INVALID_TICKET_STOCK: 'The AirTicketRQ service returned an error: (DesignatePrinterLLSRQ: INVALID TICKET STOCK-0096).',
   COMMISSION_REQUIRED:
@@ -109,11 +129,20 @@ const DOWNLINE_TEXT: Readonly<Record<QueueFakeDownlineCause, string>> = {
     'The AirTicketRQ service returned an error: (AirTicketLLS failed for /Ticketing[1] with Cause: AirTicketLLSRQ: PASSENGER SECURITY DATA REQUIRED PLEASE UPDATE AND RETRY-1829, TicketingDocumentServicesRQ: No new tickets have been issued).',
 };
 const UNCERTAIN_TEXT: Readonly<Record<string, [category: string, description: string]>> = {
-  UNABLE_TO_RETRIEVE_TICKETS: ['APPLICATION_ERROR', 'Tickets might have been issued successfully but application could not retrieve them. Verify booking details and/or audit trail reports (DQB).'],
+  UNABLE_TO_RETRIEVE_TICKETS: [
+    'APPLICATION_ERROR',
+    'Tickets might have been issued successfully but application could not retrieve them. Verify booking details and/or audit trail reports (DQB).',
+  ],
   FULFILLMENT_NOT_CONFIRMED: ['WARNING', 'The fulfillment operation cannot be confirmed. No new tickets were found in the booking.'],
-  INTERNAL_SERVER_TIMEOUT: ['APPLICATION_ERROR', 'The downline ticketing service exceeded its processing time and the request timed out. Please retry the fulfillment attempt.'],
+  INTERNAL_SERVER_TIMEOUT: [
+    'APPLICATION_ERROR',
+    'The downline ticketing service exceeded its processing time and the request timed out. Please retry the fulfillment attempt.',
+  ],
   DOWNLINE_SERVICE_ERROR: ['APPLICATION_ERROR', 'The AirTicketRQ service returned an error: (AirTicketLLSRQ: UNABLE TO PROCESS).'],
-  PAYMENT_CARD_ISSUE: ['APPLICATION_ERROR', 'At least one fulfillment operation was not processed correctly. The transaction was declined due to an invalid card number.'],
+  PAYMENT_CARD_ISSUE: [
+    'APPLICATION_ERROR',
+    'At least one fulfillment operation was not processed correctly. The transaction was declined due to an invalid card number.',
+  ],
 };
 
 function fail(message: string): never {
@@ -127,7 +156,8 @@ function toTicket(value: unknown, label: string, today: string): Ticket {
   if (typeof value !== 'object' || value === null) fail(`${label} debe ser un objeto`);
   const ticket = value as QueueFakeTicket;
   if (typeof ticket.number !== 'string' || !/^[0-9A-Z]{13}$/.test(ticket.number)) fail(`${label}.number debe ser un número de boleto de 13 caracteres`);
-  if (ticket.ticketStatusCode !== undefined && ticket.ticketStatusCode !== 'TE' && ticket.ticketStatusCode !== 'TV') fail(`${label}.ticketStatusCode debe ser TE o TV`);
+  if (ticket.ticketStatusCode !== undefined && ticket.ticketStatusCode !== 'TE' && ticket.ticketStatusCode !== 'TV')
+    fail(`${label}.ticketStatusCode debe ser TE o TV`);
   return { number: ticket.number, ticketStatusCode: ticket.ticketStatusCode ?? 'TE', date: ticket.date ?? today, committed: true };
 }
 
@@ -245,7 +275,10 @@ export function createBookingHandler(
     }
     if (outcome === 'issued' || outcome === 'partial') {
       if (booking.tickets.some((ticket) => ticket.ticketStatusCode === 'TE')) {
-        return json(200, { request: echo, errors: [appError('BOOKING_FULFILLED', 'The fulfillment operation cannot be processed. The booking is already fulfilled.')] });
+        return json(200, {
+          request: echo,
+          errors: [appError('BOOKING_FULFILLED', 'The fulfillment operation cannot be processed. The booking is already fulfilled.')],
+        });
       }
       const tickets = issue();
       return json(200, {
@@ -253,7 +286,15 @@ export function createBookingHandler(
         tickets: ticketsOut(tickets),
         request: echo,
         ...(outcome === 'partial'
-          ? { warnings: [appError('PARTIAL_FULFILLMENT', 'At least one fulfillment operation was not processed correctly. Ticket issuance was unsuccessful due to a missing form of identification (FOID).', 'WARNING')] }
+          ? {
+              warnings: [
+                appError(
+                  'PARTIAL_FULFILLMENT',
+                  'At least one fulfillment operation was not processed correctly. Ticket issuance was unsuccessful due to a missing form of identification (FOID).',
+                  'WARNING',
+                ),
+              ],
+            }
           : {}),
       });
     }
@@ -274,7 +315,11 @@ export function createBookingHandler(
       default: {
         const [category, description] = UNCERTAIN_TEXT[reason]!;
         const item = appError(reason, description, category);
-        return json(200, { request: echo, ...(tickets.length > 0 ? { tickets: ticketsOut(tickets) } : {}), ...(category === 'WARNING' ? { warnings: [item] } : { errors: [item] }) });
+        return json(200, {
+          request: echo,
+          ...(tickets.length > 0 ? { tickets: ticketsOut(tickets) } : {}),
+          ...(category === 'WARNING' ? { warnings: [item] } : { errors: [item] }),
+        });
       }
     }
   };
@@ -316,14 +361,24 @@ export function createBookingHandler(
         case 'PARTIALLY_APPLIED':
           return json(200, { request: echo, voidedTickets, errors: [appError('UNABLE_TO_VOID_TICKET', 'Unable to void ticket.', 'CANCELLATION_ERROR')] });
         case 'INTERNAL_SERVER_TIMEOUT':
-          return json(200, { request: echo, errors: [appError('INTERNAL_SERVER_TIMEOUT', 'The service exceeded its processing time and the request timed out.')] });
+          return json(200, {
+            request: echo,
+            errors: [appError('INTERNAL_SERVER_TIMEOUT', 'The service exceeded its processing time and the request timed out.')],
+          });
         case 'DOWNLINE_SERVICE_ERROR': {
           // Con `ALLOW_PARTIAL_CANCEL`, Sabre manda como aviso los fallos de los servicios downline.
           const category = partial ? 'WARNING' : 'APPLICATION_ERROR';
-          return json(200, { request: echo, errors: [appError('DOWNLINE_SERVICE_ERROR', 'sabre-client/testing: error del servicio downline forzado', category)] });
+          return json(200, {
+            request: echo,
+            errors: [appError('DOWNLINE_SERVICE_ERROR', 'sabre-client/testing: error del servicio downline forzado', category)],
+          });
         }
         case 'END_TRANSACTION_PROBLEM':
-          return json(200, { request: echo, voidedTickets, errors: [appError('END_TRANSACTION_PROBLEM', 'Confirmation is pending. Redisplay the booking', 'WARNING')] });
+          return json(200, {
+            request: echo,
+            voidedTickets,
+            errors: [appError('END_TRANSACTION_PROBLEM', 'Confirmation is pending. Redisplay the booking', 'WARNING')],
+          });
       }
     };
     return { done, voidedTickets, forced: forced() };
@@ -357,7 +412,11 @@ export function createBookingHandler(
       });
     }
     if (request.cancelAll === true) booking.flights = 0;
-    return json(200, { timestamp: now().toISOString().slice(0, 19), request: echo, ...(request.retrieveBooking === true ? { booking: bookingJson(locator, booking) } : {}) });
+    return json(200, {
+      timestamp: now().toISOString().slice(0, 19),
+      request: echo,
+      ...(request.retrieveBooking === true ? { booking: bookingJson(locator, booking) } : {}),
+    });
   };
 
   const voidTickets = (request: Record<string, unknown>): Response | 'transport' | 'abort' => {
@@ -370,7 +429,11 @@ export function createBookingHandler(
     record('voidTickets', locator);
     const echo = { errorHandlingPolicy: 'HALT_ON_ERROR', ...request, voidNonElectronicTickets: false };
     const nothingVoided = (...causes: Array<ReturnType<typeof appError>>) =>
-      json(200, { timestamp: now().toISOString().slice(0, 19), request: echo, errors: [appError('NO_TICKETS_VOIDED', 'No tickets voided', 'WARNING'), ...causes] });
+      json(200, {
+        timestamp: now().toISOString().slice(0, 19),
+        request: echo,
+        errors: [appError('NO_TICKETS_VOIDED', 'No tickets voided', 'WARNING'), ...causes],
+      });
     if (byNumber !== undefined && byLocator !== undefined) {
       return nothingVoided(appError('INVALID_FLAGS_COMBINATION', 'Properties confirmationId and tickets cannot be combined.', 'BAD_REQUEST'));
     }

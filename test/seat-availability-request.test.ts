@@ -84,9 +84,9 @@ describe.each([
     const rq = buildSeatAvailabilityRequest(source);
     const { flights } = buildBookingFlightDetails(source);
 
-    expect(rq.segments.map((s) => [s.bookingAirlineCode, s.bookingFlightNumber, s.departureAirportCode, s.departureDate, s.departureTime, s.bookingClassCode])).toEqual(
-      flights.map((f) => [f.airlineCode, f.flightNumber, f.fromAirportCode, f.departureDate, f.departureTime, f.bookingClass]),
-    );
+    expect(
+      rq.segments.map((s) => [s.bookingAirlineCode, s.bookingFlightNumber, s.departureAirportCode, s.departureDate, s.departureTime, s.bookingClassCode]),
+    ).toEqual(flights.map((f) => [f.airlineCode, f.flightNumber, f.fromAirportCode, f.departureDate, f.departureTime, f.bookingClass]));
     expect(rq.returnSeatMapsOnlyForSegmentRefs).toEqual(rq.segments.map((s) => s.id));
   });
 
@@ -103,9 +103,7 @@ describe('buildSeatAvailabilityRequest', () => {
   it('directo DFW–LAX: request completo', async () => {
     const rq = buildSeatAvailabilityRequest({ ...(await revalidated(direct as unknown as Fixture)), currencyCode: 'USD' });
     expect(rq.segments[0]).toMatchObject({ id: 'S1', departureAirportCode: 'DFW', arrivalAirportCode: 'LAX' });
-    expect(rq.passengers).toEqual([
-      { id: 'P1', passengerType: 'ADT', fareSegmentAssociation: expect.any(Array) },
-    ]);
+    expect(rq.passengers).toEqual([{ id: 'P1', passengerType: 'ADT', fareSegmentAssociation: expect.any(Array) }]);
     expect(rq.currencyCode).toBe('USD');
   });
 

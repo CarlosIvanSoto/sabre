@@ -67,8 +67,7 @@ function client({ shop = direct.search.response.body as unknown, revalidate = []
   return { fetch, sabre: new Sabre(config({ fetch, retry: { maxRetries: 0 } })) };
 }
 
-const calls = (fetch: ReturnType<typeof client>['fetch'], path: string) =>
-  fetch.mock.calls.filter(([input]) => String(input).includes(path));
+const calls = (fetch: ReturnType<typeof client>['fetch'], path: string) => fetch.mock.calls.filter(([input]) => String(input).includes(path));
 
 describe('examples/air-booking-flow', () => {
   it('sin book: busca y revalida con un solo token, y no reserva', async () => {
@@ -113,9 +112,7 @@ describe('examples/air-booking-flow', () => {
     expect(preview.travelers).toEqual([SYNTHETIC_TRAVELER]);
     // Los vuelos del preview son los del itinerario revalidado, en el mismo orden.
     const flights = preview.flightDetails!.flights;
-    expect(flights.map((f) => `${f.airlineCode}${f.flightNumber} ${f.fromAirportCode}→${f.toAirportCode}`).join(' / ')).toBe(
-      summary.flights,
-    );
+    expect(flights.map((f) => `${f.airlineCode}${f.flightNumber} ${f.fromAirportCode}→${f.toAirportCode}`).join(' / ')).toBe(summary.flights);
     for (const flight of flights) expect(flight.flightStatusCode).toBe('NN');
   });
 

@@ -66,8 +66,7 @@ async function inside(...responses: Array<Response | Error>) {
   return opened;
 }
 
-const body = (fetch: ReturnType<typeof mockFetch>, call: number) =>
-  /<soap-env:Body>(.*)<\/soap-env:Body>/.exec(sentBody(fetch, call))?.[1];
+const body = (fetch: ReturnType<typeof mockFetch>, call: number) => /<soap-env:Body>(.*)<\/soap-env:Body>/.exec(sentBody(fetch, call))?.[1];
 
 describe('queue.place: request', () => {
   it('manda QueuePlaceRQ 2.0.4 con la cola, el PIC y el PCC de la sesión', async () => {
@@ -91,7 +90,10 @@ describe('queue.place: request', () => {
   it('con locators, fuera de una cola, manda los UniqueID después de las colas', async () => {
     const { fetch, session } = await openWith(ok(DOC_SAMPLE));
     await session.queue.place({
-      to: [{ queue: 400, pcc: 'IPC1', instructionCode: 11 }, { queue: { name: 'HOTELS' }, instructionCode: 7 }],
+      to: [
+        { queue: 400, pcc: 'IPC1', instructionCode: 11 },
+        { queue: { name: 'HOTELS' }, instructionCode: 7 },
+      ],
       locators: ['ABC123', 'DEF456'],
     });
     expect(body(fetch, 1)).toContain(
@@ -120,14 +122,22 @@ describe('queue.place: request', () => {
     ['to vacío', { to: [] }, 'sabre-client: to debe ser una lista de 1 a 10 colas'],
     ['11 destinos', { to: Array.from({ length: 11 }, () => ({ queue: 1 })) }, 'sabre-client: to debe ser una lista de 1 a 10 colas'],
     ['un destino que no es objeto', { to: [5] }, 'sabre-client: to[0] debe ser { queue, pcc?, instructionCode }'],
-    ['una cola inválida', { to: [{ queue: 600 }] }, 'sabre-client: to[0].queue debe ser un número de cola entero de 0 a 511, una cola alfabética (\'S\') o { name }'],
+    [
+      'una cola inválida',
+      { to: [{ queue: 600 }] },
+      "sabre-client: to[0].queue debe ser un número de cola entero de 0 a 511, una cola alfabética ('S') o { name }",
+    ],
     ['un pcc inválido', { to: [{ queue: 1, pcc: 'A' }] }, 'sabre-client: to[0].pcc debe tener 3 o 4 caracteres alfanuméricos'],
     ['un PIC de 192', { to: [{ queue: 1, instructionCode: 192 }] }, 'sabre-client: to[0].instructionCode debe ser un entero de 0 a 191 o de 200 a 254'],
     ['un PIC de 255', { to: [{ queue: 1, instructionCode: 255 }] }, 'sabre-client: to[0].instructionCode debe ser un entero de 0 a 191 o de 200 a 254'],
     ['un PIC no entero', { to: [{ queue: 1, instructionCode: 11.5 }] }, 'sabre-client: to[0].instructionCode debe ser un entero de 0 a 191 o de 200 a 254'],
     ['un PIC como string', { to: [{ queue: 1, instructionCode: '11' }] }, 'sabre-client: to[0].instructionCode debe ser un entero de 0 a 191 o de 200 a 254'],
     ['locators vacío', { to: [{ queue: 1 }], locators: [] }, 'sabre-client: locators debe ser una lista de 1 a 6 localizadores'],
-    ['7 localizadores', { to: [{ queue: 1 }], locators: Array.from({ length: 7 }, () => 'ABC123') }, 'sabre-client: locators debe ser una lista de 1 a 6 localizadores'],
+    [
+      '7 localizadores',
+      { to: [{ queue: 1 }], locators: Array.from({ length: 7 }, () => 'ABC123') },
+      'sabre-client: locators debe ser una lista de 1 a 6 localizadores',
+    ],
     ['un localizador vacío', { to: [{ queue: 1 }], locators: [' '] }, 'sabre-client: locators[0] debe ser un string no vacío'],
   ])('%s lanza TypeError sin red', async (_name, request, message) => {
     const { fetch, session } = await openWith();

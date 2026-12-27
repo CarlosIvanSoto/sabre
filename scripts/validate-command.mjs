@@ -38,13 +38,8 @@ if (activate && environment === 'production') {
 }
 
 const { authVersion, credentials, secrets: credentialSecrets } = envCredentials();
-const secrets = credentialSecrets
-  .filter((value) => typeof value === 'string' && value.length >= 3)
-  .sort((a, b) => b.length - a.length);
-const redact = (text) =>
-  secrets
-    .reduce((value, secret) => value.split(secret).join('XXXX'), String(text))
-    .replace(/LNIATA="[^"]*"/g, 'LNIATA="XXXXXX"');
+const secrets = credentialSecrets.filter((value) => typeof value === 'string' && value.length >= 3).sort((a, b) => b.length - a.length);
+const redact = (text) => secrets.reduce((value, secret) => value.split(secret).join('XXXX'), String(text)).replace(/LNIATA="[^"]*"/g, 'LNIATA="XXXXXX"');
 
 const legacy = new SabreLegacy({ environment, credentials, retry: { maxRetries: 0 } });
 

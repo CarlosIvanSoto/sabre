@@ -53,8 +53,7 @@ const credentials = buildCredentials({
   clientId: process.env.SABRE_CLIENT_ID || undefined,
   clientSecret: process.env.SABRE_CLIENT_SECRET || undefined,
 });
-const tokenStore =
-  process.env.SABRE_TOKEN_STORE === 'file' ? (await import('../scripts/file-token-store.mjs')).fileTokenStore : undefined;
+const tokenStore = process.env.SABRE_TOKEN_STORE === 'file' ? (await import('../scripts/file-token-store.mjs')).fileTokenStore : undefined;
 
 const sabre = new Sabre({
   environment,

@@ -228,7 +228,10 @@ export function parseStlReservation(response: SoapResponse, expected: 'GetReserv
   return {
     success: 'Success' in payload,
     errors: asArray(node(payload.Errors)?.Error).map(stlError),
-    warnings: [...response.warnings.map((warning) => ({ code: warning.code, message: warning.message })), ...asArray(node(payload.Warnings)?.Warning).map(stlWarning)],
+    warnings: [
+      ...response.warnings.map((warning) => ({ code: warning.code, message: warning.message })),
+      ...asArray(node(payload.Warnings)?.Warning).map(stlWarning),
+    ],
     locator: reservation === undefined ? undefined : text(node(reservation.BookingDetails)?.RecordLocator),
     segments: reservation === undefined ? undefined : airSegments(reservation, response),
     updateResults: asArray(node(payload.Results)?.UpdateResult).map((result) => ({
@@ -293,7 +296,11 @@ export function unrecognized(detail: string, response: Pick<SoapResponse, 'statu
 }
 
 /** El `SabreReservationUpdateError` de un `Errors/Error` de Sabre; los demás van en `errors`. */
-export function sabreErrorOf(errors: readonly StlError[], response: Pick<SoapResponse, 'raw'>, warnings?: SabreBusinessErrorOptions['warnings']): SabreReservationUpdateError {
+export function sabreErrorOf(
+  errors: readonly StlError[],
+  response: Pick<SoapResponse, 'raw'>,
+  warnings?: SabreBusinessErrorOptions['warnings'],
+): SabreReservationUpdateError {
   const make = (error: StlError, rest: SabreReservationUpdateError[] = []) =>
     new SabreReservationUpdateError(`${UPDATE_RESERVATION_SERVICE}: ${error.code} ${error.message}`, {
       reason: 'SABRE_ERROR',
@@ -305,5 +312,8 @@ export function sabreErrorOf(errors: readonly StlError[], response: Pick<SoapRes
     });
   const [first, ...rest] = errors;
   if (first === undefined) throw new Error('sabre-client: sabreErrorOf sin errores');
-  return make(first, rest.map((error) => make(error)));
+  return make(
+    first,
+    rest.map((error) => make(error)),
+  );
 }

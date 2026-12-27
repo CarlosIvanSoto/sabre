@@ -3,7 +3,14 @@
 // clasificación de sus fallos (no escrito, incierto) y el `IgnoreTransaction`. Ver sabre-wiki/wiki/
 // proyectos/sabre-client/decisiones/confirmar-cambio-de-horario.md, «Precisiones de diseño».
 import type { RequestOptions } from '../air/bargain-finder-max.js';
-import { SabreBusinessError, SabreError, SabreGatewayError, SabreSessionError, SabreUncertainOutcomeError, type SabreUncertainOutcomeReason } from '../errors/index.js';
+import {
+  SabreBusinessError,
+  SabreError,
+  SabreGatewayError,
+  SabreSessionError,
+  SabreUncertainOutcomeError,
+  type SabreUncertainOutcomeReason,
+} from '../errors/index.js';
 import type { SabreRawRequest } from '../http/raw-request.js';
 import { BUSY_CODES, isPreviousEntryActive, type SoapResponse } from '../http/soap-transport.js';
 import type { EventLogger } from '../logging/logger.js';
@@ -118,7 +125,11 @@ export class AirSegmentUpdate {
    * `UpdateResult` `SUCCESS` en cualquiera de las dos operaciones, o un `deleted` que ya no está en
    * un `Reservation` con segmentos aéreos), es incierto con `PARTIALLY_APPLIED`, sin IG.
    */
-  async write(items: readonly string[], receivedFrom: string, deleted: readonly string[] = []): Promise<{ response: SoapResponse; after: StlReservationResponse & { segments: ReservationAirSegment[] } }> {
+  async write(
+    items: readonly string[],
+    receivedFrom: string,
+    deleted: readonly string[] = [],
+  ): Promise<{ response: SoapResponse; after: StlReservationResponse & { segments: ReservationAirSegment[] } }> {
     const { signal, onRawRequest } = this.#options;
     signal?.throwIfAborted();
     let sent = false;
@@ -168,10 +179,13 @@ export class AirSegmentUpdate {
   }
 
   #uncertain(reason: SabreUncertainOutcomeReason, detail: string, raw: unknown, cause?: unknown): SabreUncertainOutcomeError {
-    return new SabreUncertainOutcomeError(
-      `${UPDATE_RESERVATION_SERVICE}: no se sabe si se escribió (${detail}). Relee el PNR antes de reintentar.`,
-      { operation: this.#operation, confirmationId: this.#locator, reason, raw, ...(cause === undefined ? {} : { cause }) },
-    );
+    return new SabreUncertainOutcomeError(`${UPDATE_RESERVATION_SERVICE}: no se sabe si se escribió (${detail}). Relee el PNR antes de reintentar.`, {
+      operation: this.#operation,
+      confirmationId: this.#locator,
+      reason,
+      raw,
+      ...(cause === undefined ? {} : { cause }),
+    });
   }
 
   /**
@@ -247,7 +261,11 @@ function appliedEvidence(after: StlReservationResponse, deleted: readonly string
  * `UNEXPECTED_CHANGE` si `changed` trae ids que no están en `requested`: Sabre tocó (borró o
  * cambió de estado) un segmento que no se pidió. `undefined` si no.
  */
-export function unexpectedChange(changed: readonly string[], requested: readonly string[], statusOf: (id: string) => string | undefined): ReservationUpdateWarning | undefined {
+export function unexpectedChange(
+  changed: readonly string[],
+  requested: readonly string[],
+  statusOf: (id: string) => string | undefined,
+): ReservationUpdateWarning | undefined {
   const asked = new Set(requested);
   const extra = changed.filter((id) => !asked.has(id));
   if (extra.length === 0) return undefined;

@@ -20,7 +20,13 @@ const VOID_SECONDS = [0, 2, 5, 10, 20];
 const PENDING_MARK = { script: 'validate-tickets', environment: 'sandbox' };
 const STAGES = ['reserva-creada', 'emision-enviada', 'emision-incierta', 'emitido', 'sin-emitir', 'anulado'];
 /** Con estos códigos Create Booking pudo terminar a medias: no prueban que no haya reserva. */
-const CREATE_UNCERTAIN = new Set(['INTERNAL_SERVER_TIMEOUT', 'DOWNLINE_SERVICE_ERROR', 'DOWNLINE_SERVICE_FAILURE', 'UNABLE_TO_END_TRANSACTION', 'SYSTEM_SLOW_DOWN']);
+const CREATE_UNCERTAIN = new Set([
+  'INTERNAL_SERVER_TIMEOUT',
+  'DOWNLINE_SERVICE_ERROR',
+  'DOWNLINE_SERVICE_FAILURE',
+  'UNABLE_TO_END_TRANSACTION',
+  'SYSTEM_SLOW_DOWN',
+]);
 /**
  * En CERT, BFM ofrece vuelos que Create Booking no puede vender: que no operan en esa fecha
  * (CHECK_SCHEDULE) o que quedan en NN, sin confirmar (WRONG_STATUS_CODE). Son rechazos, no crean
@@ -48,15 +54,18 @@ const VARIANTS = {
 
 /** El plan de la corrida desde las variables de entorno, o `{ error }`. Sin red. */
 export function resolvePlan(env, execArgv = []) {
-  if (env.SABRE_ENVIRONMENT && env.SABRE_ENVIRONMENT !== 'sandbox') return { error: `SABRE_ENVIRONMENT=${env.SABRE_ENVIRONMENT}: este script solo corre en CERT (sandbox), nunca en producción` };
-  if (execArgv.some((arg) => /\.env\.prod/i.test(arg))) return { error: 'se cargó un archivo .env de producción: este script solo corre en CERT, con --env-file=.env' };
+  if (env.SABRE_ENVIRONMENT && env.SABRE_ENVIRONMENT !== 'sandbox')
+    return { error: `SABRE_ENVIRONMENT=${env.SABRE_ENVIRONMENT}: este script solo corre en CERT (sandbox), nunca en producción` };
+  if (execArgv.some((arg) => /\.env\.prod/i.test(arg)))
+    return { error: 'se cargó un archivo .env de producción: este script solo corre en CERT, con --env-file=.env' };
 
   const step = env.SABRE_TICKETS_STEP || 'run';
   if (step !== 'run' && step !== 'cleanup') return { error: 'SABRE_TICKETS_STEP debe ser run o cleanup' };
   const expected = step === 'run' ? [CONFIRM_RUN] : [CONFIRM_CLEANUP, CONFIRM_CLOSE];
   const confirmation = env.SABRE_TICKETS_CONFIRM || undefined;
   const confirmed = expected.includes(confirmation);
-  if (confirmation !== undefined && !confirmed) return { error: `SABRE_TICKETS_CONFIRM debe ser exactamente ${expected.join(' o ')} con SABRE_TICKETS_STEP=${step}` };
+  if (confirmation !== undefined && !confirmed)
+    return { error: `SABRE_TICKETS_CONFIRM debe ser exactamente ${expected.join(' o ')} con SABRE_TICKETS_STEP=${step}` };
   if (step === 'cleanup') return { step, confirmed, close: confirmation === CONFIRM_CLOSE };
 
   const variant = env.SABRE_TICKETS_VOID || 'tickets';
@@ -64,16 +73,20 @@ export function resolvePlan(env, execArgv = []) {
   const targetPcc = env.SABRE_TARGET_PCC;
   if (!/^[A-Z0-9]{3,4}$/.test(targetPcc ?? '')) return { error: 'falta SABRE_TARGET_PCC, el PCC IATA que emite: 3 o 4 letras mayúsculas o dígitos' };
   const agencyCustomerNumber = env.SABRE_AGENCY_CUSTOMER_NUMBER;
-  if (!/^[A-Z0-9]{6,10}$/.test(agencyCustomerNumber ?? '')) return { error: 'falta SABRE_AGENCY_CUSTOMER_NUMBER, el DK: de 6 a 10 letras mayúsculas o dígitos' };
+  if (!/^[A-Z0-9]{6,10}$/.test(agencyCustomerNumber ?? ''))
+    return { error: 'falta SABRE_AGENCY_CUSTOMER_NUMBER, el DK: de 6 a 10 letras mayúsculas o dígitos' };
   const printerProfile = Number(env.SABRE_TICKETS_PRINTER_PROFILE || 1);
-  if (!Number.isInteger(printerProfile) || printerProfile < 1 || printerProfile > 99) return { error: 'SABRE_TICKETS_PRINTER_PROFILE debe ser un entero de 1 a 99' };
+  if (!Number.isInteger(printerProfile) || printerProfile < 1 || printerProfile > 99)
+    return { error: 'SABRE_TICKETS_PRINTER_PROFILE debe ser un entero de 1 a 99' };
   const commissionPercentage = env.SABRE_TICKETS_COMMISSION_PERCENT || '0.00';
   if (!/^\d{1,2}\.\d{2}$/.test(commissionPercentage)) return { error: 'SABRE_TICKETS_COMMISSION_PERCENT debe tener la forma 0.00' };
   const origin = env.SABRE_BOOKING_ORIGIN || 'DFW';
   const destination = env.SABRE_BOOKING_DESTINATION || 'LAX';
-  if (![origin, destination].every((code) => /^[A-Z]{3}$/.test(code))) return { error: 'SABRE_BOOKING_ORIGIN y SABRE_BOOKING_DESTINATION deben ser códigos de 3 letras mayúsculas' };
+  if (![origin, destination].every((code) => /^[A-Z]{3}$/.test(code)))
+    return { error: 'SABRE_BOOKING_ORIGIN y SABRE_BOOKING_DESTINATION deben ser códigos de 3 letras mayúsculas' };
   const carrier = env.SABRE_BOOKING_CARRIER || undefined;
-  if (carrier !== undefined && !/^[A-Z0-9]{2}$/.test(carrier)) return { error: 'SABRE_BOOKING_CARRIER debe ser un código de aerolínea de 2 caracteres, en mayúsculas' };
+  if (carrier !== undefined && !/^[A-Z0-9]{2}$/.test(carrier))
+    return { error: 'SABRE_BOOKING_CARRIER debe ser un código de aerolínea de 2 caracteres, en mayúsculas' };
   const { passengers } = VARIANTS[variant];
   return { step, confirmed, variant, passengers, targetPcc, agencyCustomerNumber, printerProfile, commissionPercentage, origin, destination, carrier };
 }
@@ -112,10 +125,13 @@ export function parsePending(text) {
   const { script, environment, confirmationId, passengers, stage, tickets, voided = [] } = value ?? {};
   if (script !== PENDING_MARK.script) return { error: 'el PNR pendiente no es de este script (script: validate-tickets)' };
   if (environment !== PENDING_MARK.environment) return { error: 'el PNR pendiente no es de CERT (environment: sandbox)' };
-  if (confirmationId === undefined) return { error: 'no se conoce el localizador: Create Booking se cortó. Busca en CERT una reserva TEST/PASSENGER, cancélala y borra el archivo' };
+  if (confirmationId === undefined)
+    return { error: 'no se conoce el localizador: Create Booking se cortó. Busca en CERT una reserva TEST/PASSENGER, cancélala y borra el archivo' };
   if (!/^[A-Z0-9]{6}$/.test(confirmationId)) return { error: 'el PNR pendiente no tiene un localizador válido' };
-  if (!STAGES.includes(stage) || !Number.isInteger(passengers) || passengers < 1) return { error: 'el PNR pendiente no tiene una etapa y un número de pasajeros válidos' };
-  if (![tickets, voided].every((list) => Array.isArray(list) && list.every((number) => /^[0-9A-Z]{13}$/.test(number)))) return { error: 'los boletos del PNR pendiente no son números de 13 caracteres' };
+  if (!STAGES.includes(stage) || !Number.isInteger(passengers) || passengers < 1)
+    return { error: 'el PNR pendiente no tiene una etapa y un número de pasajeros válidos' };
+  if (![tickets, voided].every((list) => Array.isArray(list) && list.every((number) => /^[0-9A-Z]{13}$/.test(number))))
+    return { error: 'los boletos del PNR pendiente no son números de 13 caracteres' };
   return { ...value, voided };
 }
 
@@ -271,7 +287,9 @@ export async function runTickets({ sabre, plan, createRequest, nextCreateRequest
   const attempt = createAttempt(step);
   // Un rechazo no crea nada. Un corte o un timeout pudo crear la reserva, sin boleto y sin saber cuál es.
   const createRejected = ({ name, code, warnings, status }) =>
-    name === 'TypeError' || (name === 'SabreBusinessError' && ![code, ...codesOf(warnings)].some((item) => CREATE_UNCERTAIN.has(item))) || gatewayRejected({ name, status });
+    name === 'TypeError' ||
+    (name === 'SabreBusinessError' && ![code, ...codesOf(warnings)].some((item) => CREATE_UNCERTAIN.has(item))) ||
+    gatewayRejected({ name, status });
   // El archivo sigue en create-enviado entre intentos: cada uno es un Create más.
   const stopClean = () => {
     pending.clear();
@@ -280,12 +298,17 @@ export async function runTickets({ sabre, plan, createRequest, nextCreateRequest
   let request = createRequest;
   let created;
   for (let tries = 1; ; tries += 1) {
-    created = await attempt(tries === 1 ? 'create' : `create-${tries}`, () => sabre.booking.create(request, options()), (booking) => ({
-      warnings: codesOf(booking.warnings),
-      errors: codesOf(booking.errors),
-    }));
+    created = await attempt(
+      tries === 1 ? 'create' : `create-${tries}`,
+      () => sabre.booking.create(request, options()),
+      (booking) => ({
+        warnings: codesOf(booking.warnings),
+        errors: codesOf(booking.errors),
+      }),
+    );
     const { error } = created;
-    const retry = error !== undefined && SCHEDULE_REJECTED.has(error.code) && createRejected(error) && nextCreateRequest !== undefined && tries < MAX_CREATE_ATTEMPTS;
+    const retry =
+      error !== undefined && SCHEDULE_REJECTED.has(error.code) && createRejected(error) && nextCreateRequest !== undefined && tries < MAX_CREATE_ATTEMPTS;
     if (!retry) break;
     try {
       request = await nextCreateRequest();
@@ -303,7 +326,14 @@ export async function runTickets({ sabre, plan, createRequest, nextCreateRequest
     step('aviso', 'la reserva pudo quedar creada, sin boleto y sin localizador conocido');
     return { ok: false, clean: false };
   }
-  const state = { confirmationId: created.value.confirmationId, targetPcc: plan.targetPcc, passengers: plan.passengers, stage: 'reserva-creada', tickets: [], voided: [] };
+  const state = {
+    confirmationId: created.value.confirmationId,
+    targetPcc: plan.targetPcc,
+    passengers: plan.passengers,
+    stage: 'reserva-creada',
+    tickets: [],
+    voided: [],
+  };
   pending.save(state);
   const flow = createFlow({ sabre, state, pending, step, sleep, attempt });
 
@@ -336,7 +366,8 @@ export async function runTickets({ sabre, plan, createRequest, nextCreateRequest
   // que la reserva ya tiene boletos, y un 4xx del gateway fuera de GATEWAY_REJECTED no prueba nada.
   const { error } = fulfilled;
   const rejected =
-    error !== undefined && (error.name === 'TypeError' || (error.name === 'SabreBusinessError' && error.code !== 'BOOKING_FULFILLED') || gatewayRejected(error));
+    error !== undefined &&
+    (error.name === 'TypeError' || (error.name === 'SabreBusinessError' && error.code !== 'BOOKING_FULFILLED') || gatewayRejected(error));
   const uncertain = error !== undefined && !rejected;
   state.stage = uncertain ? 'emision-incierta' : rejected ? 'sin-emitir' : 'emitido';
   flow.track((fulfilled.value?.tickets ?? fulfilled.error?.tickets ?? []).map((ticket) => ticket.number));
@@ -405,13 +436,17 @@ function createFlow({ sabre, state, pending, step, sleep, attempt }) {
    * esa lectura no sirve para dar algo por cerrado.
    */
   const read = async (name) => {
-    const { value: booking } = await attempt(name, () => sabre.booking.get(target, options()), (b) => ({
-      flights: (b.flights ?? []).length,
-      isTicketed: b.isTicketed ?? null,
-      tickets: (b.flightTickets ?? []).map((t) => ({ number: t.number, code: t.ticketStatusCode ?? null, name: t.ticketStatusName ?? null })),
-      warnings: codesOf(b.warnings),
-      errors: codesOf(b.errors),
-    }));
+    const { value: booking } = await attempt(
+      name,
+      () => sabre.booking.get(target, options()),
+      (b) => ({
+        flights: (b.flights ?? []).length,
+        isTicketed: b.isTicketed ?? null,
+        tickets: (b.flightTickets ?? []).map((t) => ({ number: t.number, code: t.ticketStatusCode ?? null, name: t.ticketStatusName ?? null })),
+        warnings: codesOf(b.warnings),
+        errors: codesOf(b.errors),
+      }),
+    );
     if (booking === undefined) return undefined;
     const codes = new Map((booking.flightTickets ?? []).map((t) => [plainNumber(t.number), t.ticketStatusCode]));
     track([...codes.keys()]);
@@ -440,11 +475,15 @@ function createFlow({ sabre, state, pending, step, sleep, attempt }) {
       if (second > elapsed) await sleep((second - elapsed) * 1000);
       elapsed = second;
       const expectedTickets = state.tickets.filter((number) => !state.voided.includes(number));
-      const { value } = await attempt(`verify (${second} s)`, () => sabre.tickets.verify({ ...target, expectedTickets }, options()), (r) => ({
-        status: r.status,
-        tickets: r.tickets?.map((t) => ({ number: t.number, code: t.ticketStatusCode })),
-        missing: r.missing,
-      }));
+      const { value } = await attempt(
+        `verify (${second} s)`,
+        () => sabre.tickets.verify({ ...target, expectedTickets }, options()),
+        (r) => ({
+          status: r.status,
+          tickets: r.tickets?.map((t) => ({ number: t.number, code: t.ticketStatusCode })),
+          missing: r.missing,
+        }),
+      );
       track((value?.tickets ?? []).map((t) => t.number));
       if (value?.status === 'issued' && missingTickets(state) === 0) return true;
     }
@@ -455,7 +494,11 @@ function createFlow({ sabre, state, pending, step, sleep, attempt }) {
   const voidTickets = async (name, tickets, extra = {}) => {
     const { value, error } = await attempt(
       name,
-      () => sabre.tickets.void({ tickets, ...(state.targetPcc === undefined ? {} : { targetPcc: state.targetPcc }), receivedFrom: RECEIVED_FROM, ...extra }, options()),
+      () =>
+        sabre.tickets.void(
+          { tickets, ...(state.targetPcc === undefined ? {} : { targetPcc: state.targetPcc }), receivedFrom: RECEIVED_FROM, ...extra },
+          options(),
+        ),
       (r) => ({ status: r.status, voidedTickets: r.voidedTickets, warnings: codesOf(r.warnings) }),
     );
     trackVoided(value?.voidedTickets ?? (isUncertain(error) ? error.tickets.map((t) => t.number) : []));
@@ -520,7 +563,11 @@ function createFlow({ sabre, state, pending, step, sleep, attempt }) {
       if (missing === 0) state.stage = 'anulado';
       pending.save(state);
       // Un boleto anulado no cuenta para verify: se espera `notFound`.
-      await attempt('verify-despues-del-void', () => sabre.tickets.verify(target, options()), (r) => ({ status: r.status }));
+      await attempt(
+        'verify-despues-del-void',
+        () => sabre.tickets.verify(target, options()),
+        (r) => ({ status: r.status }),
+      );
     }
     if (!cancelled || seen.flights > 0) {
       await cancel({ withVoid: false });

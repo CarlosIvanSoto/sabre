@@ -32,8 +32,7 @@ async function setup(locators: readonly string[], failOn?: string) {
       return undefined;
     }
   };
-  const walk = (max = 10, target = session) =>
-    walkQueue(target, { queue: 50, max, step: step as never, aliasOf: (locator: string) => locator });
+  const walk = (max = 10, target = session) => walkQueue(target, { queue: 50, max, step: step as never, aliasOf: (locator: string) => locator });
   return { fake, session, walk, failed };
 }
 
@@ -57,20 +56,7 @@ describe('validate-queue-process: recorrido', () => {
       problems: [],
     });
     expect(failed).toEqual([]);
-    expect(commands(fake)).toEqual([
-      'open',
-      'count',
-      'access',
-      'ignore',
-      'exit',
-      'count',
-      'access',
-      'ignore',
-      'ignore',
-      'ignore',
-      'count',
-      'close',
-    ]);
+    expect(commands(fake)).toEqual(['open', 'count', 'access', 'ignore', 'exit', 'count', 'access', 'ignore', 'ignore', 'ignore', 'count', 'close']);
     expect(fake.locators(50)).toEqual(LOCATORS);
     expect(fake.openSessions).toBe(0);
   });

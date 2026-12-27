@@ -30,7 +30,8 @@ describe('REST: el 401 reactivo no mueve la numeración del backoff genérico', 
     const resolved = resolveConfig(config({ fetch, logger }));
     const transport = new RestTransport(resolved, { random, sleep });
     transport.setAuthorizationProvider(new AuthManager(resolved, transport).bearerProvider());
-    const retries = () => calls.filter(([, event]) => event === 'sabre.request.retry').map(([level, , context]): Record<string, unknown> => ({ level, ...context }));
+    const retries = () =>
+      calls.filter(([, event]) => event === 'sabre.request.retry').map(([level, , context]): Record<string, unknown> => ({ level, ...context }));
     return { transport, sleep, retries };
   }
 
@@ -41,8 +42,25 @@ describe('REST: el 401 reactivo no mueve la numeración del backoff genérico', 
 
     expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([500]);
     expect(retries()).toEqual([
-      { level: 'warn', service: 'bargainFinderMax', method: 'POST', path: '/v5/offers/shop', attempt: 1, reason: 'unauthorized', error: expect.objectContaining({ name: 'SabreGatewayError', status: 401 }) },
-      { level: 'warn', service: 'bargainFinderMax', method: 'POST', path: '/v5/offers/shop', attempt: 1, maxRetries: 3, delayMs: 500, error: expect.objectContaining({ name: 'SabreGatewayError', status: 503 }) },
+      {
+        level: 'warn',
+        service: 'bargainFinderMax',
+        method: 'POST',
+        path: '/v5/offers/shop',
+        attempt: 1,
+        reason: 'unauthorized',
+        error: expect.objectContaining({ name: 'SabreGatewayError', status: 401 }),
+      },
+      {
+        level: 'warn',
+        service: 'bargainFinderMax',
+        method: 'POST',
+        path: '/v5/offers/shop',
+        attempt: 1,
+        maxRetries: 3,
+        delayMs: 500,
+        error: expect.objectContaining({ name: 'SabreGatewayError', status: 503 }),
+      },
     ]);
   });
 

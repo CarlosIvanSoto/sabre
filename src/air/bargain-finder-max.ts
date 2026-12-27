@@ -4,11 +4,7 @@ import type { SabreError } from '../errors/index.js';
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';
 import type { RetryOptions } from '../http/retry.js';
-import {
-  denormalizeGroupedItineraryResponse,
-  type GroupedItineraryResponse,
-  type RawGroupedItineraryResponse,
-} from './grouped-itinerary.js';
+import { denormalizeGroupedItineraryResponse, type GroupedItineraryResponse, type RawGroupedItineraryResponse } from './grouped-itinerary.js';
 import { classifyItineraryMessages, type ItineraryMessageCatalogEntry } from './itinerary-messages.js';
 import type { OtaAirLowFareSearchRq } from './low-fare-search-request.js';
 import { rawHooks, type SabreRawRequestCallback } from '../http/raw-request.js';

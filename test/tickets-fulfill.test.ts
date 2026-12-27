@@ -1,14 +1,7 @@
 // sabre.tickets.fulfill y sabre.tickets.verify (#235, ADR-031) contra las respuestas grabadas en
 // CERT (#231) y respuestas armadas desde el catálogo de Fulfill Flight Tickets.
 import { describe, expect, it, vi } from 'vitest';
-import {
-  type FulfillTicketsRequest,
-  Sabre,
-  SabreBusinessError,
-  SabreGatewayError,
-  type SabreRawRequest,
-  SabreUncertainOutcomeError,
-} from '../src/index.js';
+import { type FulfillTicketsRequest, Sabre, SabreBusinessError, SabreGatewayError, type SabreRawRequest, SabreUncertainOutcomeError } from '../src/index.js';
 import issued from './fixtures/w4.sandbox-void-by-cancel-fulfill.json';
 import getBooking from './fixtures/w4.sandbox-void-by-cancel-get-booking.json';
 import commissionRequired from './fixtures/w4.sandbox-commission-required-fulfill.json';
@@ -106,7 +99,9 @@ describe('tickets.fulfill: emitido (CERT, 2026-11-13)', () => {
 
     expect(result.status).toBe('issued');
     expect(result.confirmationId).toBe('ABCDEF');
-    expect(result.tickets).toEqual([expect.objectContaining({ number: '0060000000001', ticketStatusCode: 'TE', ticketStatusName: 'Issued', isCommitted: true })]);
+    expect(result.tickets).toEqual([
+      expect.objectContaining({ number: '0060000000001', ticketStatusCode: 'TE', ticketStatusName: 'Issued', isCommitted: true }),
+    ]);
     expect(result.warnings).toEqual([]);
     expect(result.errors).toEqual([]);
     expect(result.request).toMatchObject({ acceptPriceChanges: false, priceQuoteExpirationMethod: 'Quit' });
@@ -123,7 +118,10 @@ describe('tickets.fulfill: emitido (CERT, 2026-11-13)', () => {
 
 describe('tickets.fulfill: parcial', () => {
   it('PARTIAL_FULFILLMENT con boletos da partial, con el aviso', async () => {
-    const body = { tickets: [ticket()], warnings: [error('PARTIAL_FULFILLMENT', 'At least one fulfillment operation was not processed correctly.', 'WARNING')] };
+    const body = {
+      tickets: [ticket()],
+      warnings: [error('PARTIAL_FULFILLMENT', 'At least one fulfillment operation was not processed correctly.', 'WARNING')],
+    };
     const result = await tickets(router([json(200, body)])).fulfill(request);
 
     expect(result.status).toBe('partial');
@@ -186,10 +184,36 @@ describe('tickets.fulfill: incierto (ADR-031)', () => {
   });
 
   it.each<[string, Record<string, unknown>, string]>([
-    ['UNABLE_TO_RETRIEVE_TICKETS como error', { errors: [error('UNABLE_TO_RETRIEVE_TICKETS', 'Tickets might have been issued successfully but application could not retrieve them.')] }, 'UNABLE_TO_RETRIEVE_TICKETS'],
-    ['UNABLE_TO_RETRIEVE_TICKETS como aviso', { tickets: [ticket()], warnings: [error('UNABLE_TO_RETRIEVE_TICKETS', 'The fulfillment process has not been completed in the requested time.', 'WARNING')] }, 'UNABLE_TO_RETRIEVE_TICKETS'],
-    ['FULFILLMENT_NOT_CONFIRMED', { warnings: [error('FULFILLMENT_NOT_CONFIRMED', 'The fulfillment operation cannot be confirmed.', 'WARNING')] }, 'FULFILLMENT_NOT_CONFIRMED'],
-    ['INTERNAL_SERVER_TIMEOUT «exceeded»', { errors: [error('INTERNAL_SERVER_TIMEOUT', 'The downline ticketing service exceeded its processing time and the request timed out. Please retry the fulfillment attempt.')] }, 'INTERNAL_SERVER_TIMEOUT'],
+    [
+      'UNABLE_TO_RETRIEVE_TICKETS como error',
+      { errors: [error('UNABLE_TO_RETRIEVE_TICKETS', 'Tickets might have been issued successfully but application could not retrieve them.')] },
+      'UNABLE_TO_RETRIEVE_TICKETS',
+    ],
+    [
+      'UNABLE_TO_RETRIEVE_TICKETS como aviso',
+      {
+        tickets: [ticket()],
+        warnings: [error('UNABLE_TO_RETRIEVE_TICKETS', 'The fulfillment process has not been completed in the requested time.', 'WARNING')],
+      },
+      'UNABLE_TO_RETRIEVE_TICKETS',
+    ],
+    [
+      'FULFILLMENT_NOT_CONFIRMED',
+      { warnings: [error('FULFILLMENT_NOT_CONFIRMED', 'The fulfillment operation cannot be confirmed.', 'WARNING')] },
+      'FULFILLMENT_NOT_CONFIRMED',
+    ],
+    [
+      'INTERNAL_SERVER_TIMEOUT «exceeded»',
+      {
+        errors: [
+          error(
+            'INTERNAL_SERVER_TIMEOUT',
+            'The downline ticketing service exceeded its processing time and the request timed out. Please retry the fulfillment attempt.',
+          ),
+        ],
+      },
+      'INTERNAL_SERVER_TIMEOUT',
+    ],
     ['PAYMENT_CARD_ISSUE', { errors: [error('PAYMENT_CARD_ISSUE', 'At least one fulfillment operation was not processed correctly.')] }, 'PAYMENT_CARD_ISSUE'],
     ['un 2xx sin boletos ni errores', {}, 'FULFILLMENT_NOT_CONFIRMED'],
   ])('%s da incierto', async (_, body, reason) => {

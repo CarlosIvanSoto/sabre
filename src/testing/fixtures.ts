@@ -26,9 +26,7 @@ export interface RecordedFixture {
 function fixture(json: { recordedAt: string; responses: readonly RecordedResponse[] }): RecordedFixture {
   return Object.freeze({
     recordedAt: json.recordedAt,
-    responses: Object.freeze(
-      json.responses.map(({ operation, status, body }) => Object.freeze({ operation, status, body })),
-    ),
+    responses: Object.freeze(json.responses.map(({ operation, status, body }) => Object.freeze({ operation, status, body }))),
   });
 }
 

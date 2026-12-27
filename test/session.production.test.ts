@@ -26,9 +26,7 @@ function replay(fixture: Fixture, authVersion: 'v2' | 'v3') {
   const { logger, calls } = memoryLogger();
   const common = { environment: 'production', fetch, logger, retry: { maxRetries: 0 } } as const;
   const client = new SabreLegacy(
-    authVersion === 'v3'
-      ? { ...common, authVersion, credentials: credentials.v3 }
-      : { ...common, authVersion, credentials: credentials.v2 },
+    authVersion === 'v3' ? { ...common, authVersion, credentials: credentials.v3 } : { ...common, authVersion, credentials: credentials.v2 },
   );
   return { client, fetch, calls };
 }
@@ -49,11 +47,7 @@ describe.each([
 ] as const)('sesión real en producción: $name', ({ fixture, authVersion, version }) => {
   it('abre, hace ping y cierra con las respuestas grabadas', async () => {
     const { fetch, calls } = await openPingClose(fixture, authVersion);
-    expect(fetch.mock.calls.map((_, call) => sentTag(sentBody(fetch, call), 'eb:Action'))).toEqual([
-      'SessionCreateRQ',
-      'OTA_PingRQ',
-      'SessionCloseRQ',
-    ]);
+    expect(fetch.mock.calls.map((_, call) => sentTag(sentBody(fetch, call), 'eb:Action'))).toEqual(['SessionCreateRQ', 'OTA_PingRQ', 'SessionCloseRQ']);
     expect(calls.find(([, message]) => message === 'sabre.session.open')?.[2]).toMatchObject({ version });
     expect(calls.some(([, message]) => message === 'sabre.session.close')).toBe(true);
   });

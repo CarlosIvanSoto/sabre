@@ -28,8 +28,7 @@ const cancel = cancelFixture as unknown as Exchange<CancelBookingRequest> & { af
 /** `Booking.flights` y `travelers` van sin tipar en el Tier 1: el test lee solo lo que compara. */
 type BookedFlight = Record<string, unknown>;
 const flightsOf = (booking: object) => ((booking as { flights?: unknown }).flights ?? []) as BookedFlight[];
-const travelersOf = (booking: object) =>
-  ((booking as { travelers?: unknown }).travelers ?? []) as Array<{ passengerCode?: string }>;
+const travelersOf = (booking: object) => ((booking as { travelers?: unknown }).travelers ?? []) as Array<{ passengerCode?: string }>;
 
 /** Responde cada servicio con su fixture; Get Booking, en orden: verificación y después final. */
 function client() {
@@ -57,9 +56,7 @@ describe('Ciclo de reserva contra las fixtures de sandbox (targetPcc)', () => {
     const { sabre } = client();
     const revalidated = await sabre.air.revalidateItinerary(create.revalidate.request);
     const group = revalidated.itineraryGroups[0]!;
-    expect(buildBookingFlightDetails({ group, itinerary: group.itineraries[0]! })).toEqual(
-      create.request.flightDetails,
-    );
+    expect(buildBookingFlightDetails({ group, itinerary: group.itineraries[0]! })).toEqual(create.request.flightDetails);
   });
 
   it('Create → Get → Cancel → Get: localizador, vuelo HK con el mapeo pedido y PNR sin vuelos al final', async () => {

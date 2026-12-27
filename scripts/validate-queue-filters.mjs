@@ -79,11 +79,29 @@ const buildFilters = () => [
   ['AL', [{ function: 'AL', criteria: airline }]],
   ['PI', [{ function: 'PI', criteria: pic }]],
   ['AC', [{ function: 'AC', criteria: action }]],
-  ['QD+PI', [{ function: 'QD', criteria: date }, { function: 'PI', criteria: pic }]],
-  ...(agent === undefined ? [] : [['QD+AK', [{ function: 'QD', criteria: date }, { function: 'AK', criteria: agent }]]]),
+  [
+    'QD+PI',
+    [
+      { function: 'QD', criteria: date },
+      { function: 'PI', criteria: pic },
+    ],
+  ],
+  ...(agent === undefined
+    ? []
+    : [
+        [
+          'QD+AK',
+          [
+            { function: 'QD', criteria: date },
+            { function: 'AK', criteria: agent },
+          ],
+        ],
+      ]),
 ];
 
-console.log(`entorno ${environment} · cola ${queue} · rango ${range.start}-${range.end} · QD-${date} · PI-${pic} · AL-${airline} · AC-${action} · PCC: ${queuePccLabel}`);
+console.log(
+  `entorno ${environment} · cola ${queue} · rango ${range.start}-${range.end} · QD-${date} · PI-${pic} · AL-${airline} · AC-${action} · PCC: ${queuePccLabel}`,
+);
 const session = await legacy.openSession(options);
 const send = sessionSendOf(session);
 if (send === undefined) {
@@ -112,7 +130,11 @@ const listPayload = (selection) =>
 const queuesOf = (payload) => {
   const info = payload?.QueueInfo;
   const ids = info?.QueueIdentifier;
-  return (ids === undefined ? [] : Array.isArray(ids) ? ids : [ids]).map((q) => ({ number: q['@Number'], name: q['@Name'], count: q['@Count'] ?? q.NumMessages?.['@Count'] }));
+  return (ids === undefined ? [] : Array.isArray(ids) ? ids : [ids]).map((q) => ({
+    number: q['@Number'],
+    name: q['@Name'],
+    count: q['@Count'] ?? q.NumMessages?.['@Count'],
+  }));
 };
 const xmlSummary = (r) => ({ payload: r.payloadName, queues: queuesOf(r.payload), warnings: r.warnings.map((w) => w.message ?? w.text ?? JSON.stringify(w)) });
 const describeFailure = (name) => results.find((r) => r.step === name)?.error;
@@ -138,7 +160,11 @@ const counts = {};
 let agentFromList = false;
 try {
   // 0. list sin filtro: la base de la comparación, y el agente de `AK` si no vino.
-  counts.listAll = await step('list xml sin filtro', () => raw('queueAccess', 'QueueAccessLLSRQ', 'list', listPayload([])), (r) => ({ payload: r.payloadName, lines: lineCount(r), warnings: r.warnings.length }));
+  counts.listAll = await step(
+    'list xml sin filtro',
+    () => raw('queueAccess', 'QueueAccessLLSRQ', 'list', listPayload([])),
+    (r) => ({ payload: r.payloadName, lines: lineCount(r), warnings: r.warnings.length }),
+  );
   if (agent === undefined && counts.listAll !== undefined) {
     const line = [counts.listAll.payload?.Line ?? []].flat()[0];
     const source = line?.POS?.Source;
@@ -157,19 +183,49 @@ try {
   FILTERS = buildFilters();
   console.log(`AK: ${agent === undefined ? 'no se prueba' : agentFromList ? 'tomado del list' : 'de SABRE_SELECTION_AGENT'}`);
 
-  await step('count (SDK)', () => session.queue.count(pccRequest, options), (r) => ({ queues: r.queues.length, totals: r.totals }));
+  await step(
+    'count (SDK)',
+    () => session.queue.count(pccRequest, options),
+    (r) => ({ queues: r.queues.length, totals: r.totals }),
+  );
 
   // 2. QueueCountLLSRQ crudo.
   counts.number = await step(`QC xml Number=${queue}`, () => raw('queueCount', 'QueueCountLLSRQ', 'qcNumber', countPayload({ number: queue })), xmlSummary);
-  counts.range = await step(`QC xml Range ${range.start}-${range.end}`, () => raw('queueCount', 'QueueCountLLSRQ', 'qcRange', countPayload({ range })), xmlSummary);
-  counts.numberAndRange = await step('QC xml Number y Range juntos', () => raw('queueCount', 'QueueCountLLSRQ', 'qcNumberRange', countPayload({ number: queue }).replace('/>', `><Range Start="${range.start}" End="${range.end}"/></QueueIdentifier>`)), xmlSummary);
+  counts.range = await step(
+    `QC xml Range ${range.start}-${range.end}`,
+    () => raw('queueCount', 'QueueCountLLSRQ', 'qcRange', countPayload({ range })),
+    xmlSummary,
+  );
+  counts.numberAndRange = await step(
+    'QC xml Number y Range juntos',
+    () =>
+      raw(
+        'queueCount',
+        'QueueCountLLSRQ',
+        'qcNumberRange',
+        countPayload({ number: queue }).replace('/>', `><Range Start="${range.start}" End="${range.end}"/></QueueIdentifier>`),
+      ),
+    xmlSummary,
+  );
   counts.selection = {};
   for (const [name, selection] of FILTERS) {
-    counts.selection[name] = await step(`QC xml ${name}`, () => raw('queueCount', 'QueueCountLLSRQ', `qc${name}`, countPayload({ number: queue }, selection)), xmlSummary);
+    counts.selection[name] = await step(
+      `QC xml ${name}`,
+      () => raw('queueCount', 'QueueCountLLSRQ', `qc${name}`, countPayload({ number: queue }, selection)),
+      xmlSummary,
+    );
   }
   // Range con Selection (#212): ¿filtra cada cola del rango?
-  counts.rangeQd = await step(`QC xml Range ${range.start}-${range.end} con QD`, () => raw('queueCount', 'QueueCountLLSRQ', 'qcRangeQD', countPayload({ range }, FILTERS[0][1])), xmlSummary);
-  counts.rangeAl = await step(`QC xml Range ${range.start}-${range.end} con AL`, () => raw('queueCount', 'QueueCountLLSRQ', 'qcRangeAL', countPayload({ range }, FILTERS.find(([n]) => n === 'AL')[1])), xmlSummary);
+  counts.rangeQd = await step(
+    `QC xml Range ${range.start}-${range.end} con QD`,
+    () => raw('queueCount', 'QueueCountLLSRQ', 'qcRangeQD', countPayload({ range }, FILTERS[0][1])),
+    xmlSummary,
+  );
+  counts.rangeAl = await step(
+    `QC xml Range ${range.start}-${range.end} con AL`,
+    () => raw('queueCount', 'QueueCountLLSRQ', 'qcRangeAL', countPayload({ range }, FILTERS.find(([n]) => n === 'AL')[1])),
+    xmlSummary,
+  );
   counts.qdAllPcc = await step('QC xml QD sin Number', () => raw('queueCount', 'QueueCountLLSRQ', 'qcQDAll', countPayload({}, FILTERS[0][1])), xmlSummary);
 
   // 3. Los mismos por el host.
@@ -183,13 +239,25 @@ try {
   await commandStep('QC host QD sin cola', `QC/${pcc}${hostFilter(FILTERS[0][1])}`);
 
   // 4. QueueAnalysisLLSRQ y QA.
-  counts.qaNumber = await step(`QA xml Number=${queue}`, () => raw('queueAnalysis', 'QueueAnalysisLLSRQ', 'qaNumber', analysisPayload({ number: queue })), xmlSummary);
-  counts.qaRange = await step(`QA xml Range ${range.start}-${range.end}`, () => raw('queueAnalysis', 'QueueAnalysisLLSRQ', 'qaRange', analysisPayload({ range })), xmlSummary);
+  counts.qaNumber = await step(
+    `QA xml Number=${queue}`,
+    () => raw('queueAnalysis', 'QueueAnalysisLLSRQ', 'qaNumber', analysisPayload({ number: queue })),
+    xmlSummary,
+  );
+  counts.qaRange = await step(
+    `QA xml Range ${range.start}-${range.end}`,
+    () => raw('queueAnalysis', 'QueueAnalysisLLSRQ', 'qaRange', analysisPayload({ range })),
+    xmlSummary,
+  );
   await commandStep(`QA host ${queue}`, `QA/${pcc}${queue}`);
   await commandStep(`QA host ${range.start}-${range.end}`, `QA/${pcc}${range.start}-${range.end}`);
 
   // 5. list con el mismo QD.
-  counts.listQd = await step(`list xml QD-${date}`, () => raw('queueAccess', 'QueueAccessLLSRQ', 'listQD', listPayload(FILTERS[0][1])), (r) => ({ payload: r.payloadName, lines: lineCount(r), warnings: r.warnings.length }));
+  counts.listQd = await step(
+    `list xml QD-${date}`,
+    () => raw('queueAccess', 'QueueAccessLLSRQ', 'listQD', listPayload(FILTERS[0][1])),
+    (r) => ({ payload: r.payloadName, lines: lineCount(r), warnings: r.warnings.length }),
+  );
 } finally {
   await step('close', () => session.close(options));
 }
@@ -203,7 +271,8 @@ const countOfQueue = (r) => {
   const found = r === undefined ? undefined : queuesOf(r.payload).find((q) => q.number === String(queue));
   return found === undefined ? (r === undefined ? undefined : 0) : Number(String(found.count).replace(/\D/g, ''));
 };
-const accepted = (r, name) => (r === undefined ? { ok: false, error: describeFailure(name) } : { ok: true, count: countOfQueue(r), warnings: xmlSummary(r).warnings });
+const accepted = (r, name) =>
+  r === undefined ? { ok: false, error: describeFailure(name) } : { ok: true, count: countOfQueue(r), warnings: xmlSummary(r).warnings };
 
 const bodies = rawBodies();
 const countBodies = bodies.filter((b) => b.operation.startsWith('probe.qc'));
@@ -225,8 +294,14 @@ const findings = {
   q104: {
     count: Object.fromEntries(FILTERS.map(([name]) => [name, accepted(counts.selection[name], `QC xml ${name}`)])),
     countWithoutFilter: countOfQueue(counts.number),
-    qdAllPcc: counts.qdAllPcc === undefined ? { ok: false, error: describeFailure('QC xml QD sin Number') } : { ok: true, queues: queuesOf(counts.qdAllPcc.payload) },
-    host: Object.fromEntries(FILTERS.flatMap(([name, selection]) => [[name, firstLines(`QC host ${name}`)], ...(selection.length > 1 ? [[`${name} con /`, firstLines(`QC host ${name} con /`)]] : [])])),
+    qdAllPcc:
+      counts.qdAllPcc === undefined ? { ok: false, error: describeFailure('QC xml QD sin Number') } : { ok: true, queues: queuesOf(counts.qdAllPcc.payload) },
+    host: Object.fromEntries(
+      FILTERS.flatMap(([name, selection]) => [
+        [name, firstLines(`QC host ${name}`)],
+        ...(selection.length > 1 ? [[`${name} con /`, firstLines(`QC host ${name} con /`)]] : []),
+      ]),
+    ),
   },
   qdVersusList: {
     countQd: countOfQueue(counts.selection.QD),
@@ -236,20 +311,35 @@ const findings = {
   },
   count: {
     number: accepted(counts.number, `QC xml Number=${queue}`),
-    range: counts.range === undefined ? { ok: false, error: describeFailure(`QC xml Range ${range.start}-${range.end}`) } : { ok: true, queues: rangeQueues, includesEmpty: rangeQueues.some((q) => /^[.\s]*0$/.test(String(q.count))) },
+    range:
+      counts.range === undefined
+        ? { ok: false, error: describeFailure(`QC xml Range ${range.start}-${range.end}`) }
+        : { ok: true, queues: rangeQueues, includesEmpty: rangeQueues.some((q) => /^[.\s]*0$/.test(String(q.count))) },
     rangeWithSelection: Object.fromEntries(
-      [['QD', counts.rangeQd, `QC xml Range ${range.start}-${range.end} con QD`], ['AL', counts.rangeAl, `QC xml Range ${range.start}-${range.end} con AL`]].map(([name, r, stepName]) => [
+      [
+        ['QD', counts.rangeQd, `QC xml Range ${range.start}-${range.end} con QD`],
+        ['AL', counts.rangeAl, `QC xml Range ${range.start}-${range.end} con AL`],
+      ].map(([name, r, stepName]) => [
         name,
-        r === undefined ? { ok: false, error: describeFailure(stepName) } : { ok: true, queues: queuesOf(r.payload).filter((q) => !/^[.\s]*0$/.test(String(q.count))), returned: queuesOf(r.payload).length },
+        r === undefined
+          ? { ok: false, error: describeFailure(stepName) }
+          : { ok: true, queues: queuesOf(r.payload).filter((q) => !/^[.\s]*0$/.test(String(q.count))), returned: queuesOf(r.payload).length },
       ]),
     ),
     rangeWithSelectionHost: firstLines('QC host rango con QD'),
-    numberAndRange: counts.numberAndRange === undefined ? { ok: false, error: describeFailure('QC xml Number y Range juntos') } : { ok: true, queues: queuesOf(counts.numberAndRange.payload) },
+    numberAndRange:
+      counts.numberAndRange === undefined
+        ? { ok: false, error: describeFailure('QC xml Number y Range juntos') }
+        : { ok: true, queues: queuesOf(counts.numberAndRange.payload) },
     host: { number: firstLines(`QC host ${queue}`), range: firstLines(`QC host ${range.start}-${range.end}`) },
   },
   activity: {
-    number: counts.qaNumber === undefined ? { ok: false, error: describeFailure(`QA xml Number=${queue}`) } : { ok: true, queues: queuesOf(counts.qaNumber.payload) },
-    range: counts.qaRange === undefined ? { ok: false, error: describeFailure(`QA xml Range ${range.start}-${range.end}`) } : { ok: true, queues: queuesOf(counts.qaRange.payload) },
+    number:
+      counts.qaNumber === undefined ? { ok: false, error: describeFailure(`QA xml Number=${queue}`) } : { ok: true, queues: queuesOf(counts.qaNumber.payload) },
+    range:
+      counts.qaRange === undefined
+        ? { ok: false, error: describeFailure(`QA xml Range ${range.start}-${range.end}`) }
+        : { ok: true, queues: queuesOf(counts.qaRange.payload) },
     host: { number: firstLines(`QA host ${queue}`), range: firstLines(`QA host ${range.start}-${range.end}`) },
   },
   additionalQueueInfo: additional.length === 0 ? 'no apareció' : additional,
@@ -257,4 +347,8 @@ const findings = {
 
 // El agente tomado del `list` no está entre los secretos del recorder: se quita a mano de los hallazgos.
 const scrub = (value) => (agent === undefined ? value : JSON.parse(JSON.stringify(value).replaceAll(agent, 'XXXX')));
-writeFixture(`queue.${environment}-filters`, { environment, queue, range, date, pic, airline, action, agent: agent === undefined ? undefined : 'XXXX' }, scrub(findings));
+writeFixture(
+  `queue.${environment}-filters`,
+  { environment, queue, range, date, pic, airline, action, agent: agent === undefined ? undefined : 'XXXX' },
+  scrub(findings),
+);

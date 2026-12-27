@@ -121,7 +121,9 @@ const explainPending = () => {
   if (!pending.exists()) return false;
   const { state } = pending;
   if (state === undefined) {
-    console.error(`REVISA CERT: Create Booking se cortó y pudo dejar una reserva TEST/PASSENGER sin boleto.\nBúscala a mano, cancélala y borra ${PENDING_FILE}`);
+    console.error(
+      `REVISA CERT: Create Booking se cortó y pudo dejar una reserva TEST/PASSENGER sin boleto.\nBúscala a mano, cancélala y borra ${PENDING_FILE}`,
+    );
     return true;
   }
   if (pending.saveFailed) {
@@ -199,7 +201,9 @@ async function shop() {
     OTA_AirLowFareSearchRQ: {
       Version: '5',
       POS: { Source: [{ PseudoCityCode: plan.targetPcc, RequestorID: { Type: '1', ID: '1', CompanyName: { Code: 'TN' } } }] },
-      OriginDestinationInformation: [{ DepartureDateTime: departure, OriginLocation: { LocationCode: plan.origin }, DestinationLocation: { LocationCode: plan.destination } }],
+      OriginDestinationInformation: [
+        { DepartureDateTime: departure, OriginLocation: { LocationCode: plan.origin }, DestinationLocation: { LocationCode: plan.destination } },
+      ],
       TravelPreferences: { MaxStopsQuantity: 0, ...(plan.carrier === undefined ? {} : { VendorPref: [{ Code: plan.carrier }] }) },
       TravelerInfoSummary: { AirTravelerAvail: [{ PassengerTypeQuantity: [{ Code: 'ADT', Quantity: plan.passengers }] }] },
       TPA_Extensions: { IntelliSellTransaction: { RequestType: { Name: '50ITINS' } } },
@@ -218,7 +222,12 @@ async function revalidate(search, option) {
   const group = revalidated.itineraryGroups[0];
   const itinerary = group?.itineraries[0];
   if (itinerary === undefined) throw new Error('Revalidate no devolvió el itinerario');
-  step('itinerario', itinerary.legs.flatMap((leg) => leg.schedules.map((s) => `${s.carrier.marketing}${s.carrier.marketingFlightNumber} ${s.departure.airport}-${s.arrival.airport}`)));
+  step(
+    'itinerario',
+    itinerary.legs.flatMap((leg) =>
+      leg.schedules.map((s) => `${s.carrier.marketing}${s.carrier.marketingFlightNumber} ${s.departure.airport}-${s.arrival.airport}`),
+    ),
+  );
   return buildBookingFlightDetails({ group, itinerary });
 }
 

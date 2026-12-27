@@ -7,20 +7,7 @@ import { SoapTransport } from '../src/http/soap-transport.js';
 import { Sabre, SabreGatewayError, type SabreLogger, type SabreRawRequest } from '../src/index.js';
 import { REDACTED } from '../src/logging/redact.js';
 import { config, json, mockFetch } from './helpers.js';
-import {
-  SESSION_TOKEN,
-  legacyClient,
-  memoryLogger,
-  queueRS,
-  rejection,
-  request,
-  sentBody,
-  sessionOpened,
-  setup,
-  soap,
-  success,
-  xml,
-} from './soap-helpers.js';
+import { SESSION_TOKEN, legacyClient, memoryLogger, queueRS, rejection, request, sentBody, sessionOpened, setup, soap, success, xml } from './soap-helpers.js';
 
 const token = () => json(200, { access_token: 'T1-SECRETO', expires_in: 604800, token_type: 'bearer' });
 
@@ -55,16 +42,13 @@ describe('onRawRequest: REST', () => {
     const fetch = router([text(200, '{"confirmationId":"GLEBNY"}')]);
     const sabre = new Sabre(config({ fetch }));
 
-    await sabre.booking.create(
-      { travelers: [{ givenName: 'ANA' }] } as never,
-      {
-        onRawRequest: (raw) => {
-          order.push('request');
-          raws.push(raw);
-        },
-        onRawResponse: () => order.push('response'),
+    await sabre.booking.create({ travelers: [{ givenName: 'ANA' }] } as never, {
+      onRawRequest: (raw) => {
+        order.push('request');
+        raws.push(raw);
       },
-    );
+      onRawResponse: () => order.push('response'),
+    });
 
     expect(order).toEqual(['request', 'response']);
     expect(raws).toHaveLength(1);
@@ -96,9 +80,7 @@ describe('onRawRequest: REST', () => {
       operation: 'algo.get',
       onRawRequest: (raw) => raws.push(raw),
     });
-    expect(raws).toEqual([
-      expect.objectContaining({ operation: 'algo.get', method: 'GET', url: String(fetch.mock.calls[0]![0]), body: undefined }),
-    ]);
+    expect(raws).toEqual([expect.objectContaining({ operation: 'algo.get', method: 'GET', url: String(fetch.mock.calls[0]![0]), body: undefined })]);
     expect(raws[0]!.url).toContain('/v1/algo?locator=GLEBNY');
   });
 
@@ -126,9 +108,7 @@ describe('onRawRequest: REST', () => {
     const onRawResponse = vi.fn();
     const sabre = new Sabre(config({ retry: { maxRetries: 0 }, fetch: router([new TypeError('fetch failed')]) }));
 
-    await expect(sabre.booking.get({ confirmationId: 'GLEBNY' }, { onRawRequest, onRawResponse })).rejects.toThrow(
-      SabreGatewayError,
-    );
+    await expect(sabre.booking.get({ confirmationId: 'GLEBNY' }, { onRawRequest, onRawResponse })).rejects.toThrow(SabreGatewayError);
     expect(onRawRequest).toHaveBeenCalledTimes(1);
     expect(onRawRequest.mock.calls[0]?.[0]).toMatchObject({ operation: 'booking.get', attempts: 1 });
     expect(onRawResponse).not.toHaveBeenCalled();
@@ -182,10 +162,7 @@ describe('onRawRequest: REST', () => {
   it.each([
     ['air.bargainFinderMax', (s: Sabre, o: object) => s.air.bargainFinderMax({ OTA_AirLowFareSearchRQ: {} as never }, o)],
     ['air.revalidateItinerary', (s: Sabre, o: object) => s.air.revalidateItinerary({ OTA_AirLowFareSearchRQ: {} as never }, o)],
-    [
-      'air.getSeatsByPayload',
-      (s: Sabre, o: object) => s.air.getSeats({ returnSeatMapsOnlyForSegmentRefs: [], segments: [], passengers: [] }, o),
-    ],
+    ['air.getSeatsByPayload', (s: Sabre, o: object) => s.air.getSeats({ returnSeatMapsOnlyForSegmentRefs: [], segments: [], passengers: [] }, o)],
     ['air.getSeatsByPnrLocator', (s: Sabre, o: object) => s.air.getSeats({ pnrLocator: 'GLEBNY' }, o)],
     ['booking.create', (s: Sabre, o: object) => s.booking.create({}, o)],
     ['booking.get', (s: Sabre, o: object) => s.booking.get({ confirmationId: 'GLEBNY' }, o)],
@@ -226,11 +203,7 @@ describe('onRawRequest: SOAP', () => {
   it('se llama antes que onRawResponse, también sin respuesta HTTP', async () => {
     const order: string[] = [];
     const { transport } = setup(new TypeError('fetch failed'));
-    await rejection(
-      transport.request(
-        request({ onRawRequest: () => order.push('request'), onRawResponse: () => order.push('response') }),
-      ),
-    );
+    await rejection(transport.request(request({ onRawRequest: () => order.push('request'), onRawResponse: () => order.push('response') })));
     expect(order).toEqual(['request']);
   });
 

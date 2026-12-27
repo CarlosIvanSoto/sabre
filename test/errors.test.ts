@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  SabreBusinessError,
-  SabreError,
-  SabreGatewayError,
-  SabreOrchestrationError,
-  SabreWarning,
-} from '../src/index.js';
+import { SabreBusinessError, SabreError, SabreGatewayError, SabreOrchestrationError, SabreWarning } from '../src/index.js';
 
 const raw = { headers: { Authorization: 'Bearer secreto' }, travelers: [{ name: 'Ana' }] };
 
@@ -64,9 +58,7 @@ describe('SabreError', () => {
     expect(err.warnings).toEqual([warning]);
     expect(new SabreBusinessError('Falla', { service: 'seatMap', code: '135' }).warnings).toEqual([]);
     const json = JSON.parse(JSON.stringify(err)) as { warnings: unknown[] };
-    expect(json.warnings).toEqual([
-      { name: 'SabreWarning', message: 'Aviso', retryable: false, service: 'createBooking', code: 'AIRCRAFT_CHANGE' },
-    ]);
+    expect(json.warnings).toEqual([{ name: 'SabreWarning', message: 'Aviso', retryable: false, service: 'createBooking', code: 'AIRCRAFT_CHANGE' }]);
   });
 
   it('SabreBusinessError lleva los otros errores que llegaron con él, sin su raw al serializar', () => {

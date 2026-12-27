@@ -111,10 +111,13 @@ export function checkRemovableSegments(
   const byId = new Map(segments.map((segment) => [segment.id, segment]));
   const missing = segmentIds.filter((id) => !byId.has(id));
   if (missing.length > 0) {
-    throw new SabreReservationUpdateError(
-      `${UPDATE_RESERVATION_SERVICE}: el PNR no tiene los segmentos aéreos ${missing.join(', ')}; no se escribió nada`,
-      { reason: 'SEGMENT_NOT_FOUND', code: 'SEGMENT_NOT_FOUND', raw, expectedSegments: segmentIds, actualSegments: missing },
-    );
+    throw new SabreReservationUpdateError(`${UPDATE_RESERVATION_SERVICE}: el PNR no tiene los segmentos aéreos ${missing.join(', ')}; no se escribió nada`, {
+      reason: 'SEGMENT_NOT_FOUND',
+      code: 'SEGMENT_NOT_FOUND',
+      raw,
+      expectedSegments: segmentIds,
+      actualSegments: missing,
+    });
   }
   const mismatched = segmentIds.filter((id) => byId.get(id)?.productId !== id);
   if (mismatched.length > 0) {
@@ -166,7 +169,9 @@ export async function removeAirSegments(
   const warnings: ReservationUpdateWarning[] = [...before.warnings, ...after.warnings];
   if (notApplied.length > 0) {
     const detail = (id: string) =>
-      [now.has(id) ? `sigue en el PNR en ${now.get(id)}` : undefined, failedResult.has(id) ? `UpdateResult ${failedResult.get(id)}` : undefined].filter(Boolean).join(', ');
+      [now.has(id) ? `sigue en el PNR en ${now.get(id)}` : undefined, failedResult.has(id) ? `UpdateResult ${failedResult.get(id)}` : undefined]
+        .filter(Boolean)
+        .join(', ');
     warnings.push({
       code: 'NOT_APPLIED',
       message: `Sabre respondió Success, pero la baja no se aplicó en ${notApplied.map((id) => `${id} (${detail(id)})`).join(', ')}`,

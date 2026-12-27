@@ -45,8 +45,14 @@ async function replay(fixture: Fixture) {
 
 /** Lo que salió a Sabre es lo que se mandó al grabar: la lectura y el Update, sin nada más. */
 function expectRecordedRequests(fetch: ReturnType<typeof mockFetch>, fixture: Fixture) {
-  expect(fetch.mock.calls.slice(1).map((_call, index) => sentTag(sentBody(fetch, index + 1), 'eb:Action'))).toEqual(['GetReservationRQ', 'UpdateReservationRQ']);
-  for (const [index, root] of [[0, 'GetReservationRQ'], [1, 'UpdateReservationRQ']] as const) {
+  expect(fetch.mock.calls.slice(1).map((_call, index) => sentTag(sentBody(fetch, index + 1), 'eb:Action'))).toEqual([
+    'GetReservationRQ',
+    'UpdateReservationRQ',
+  ]);
+  for (const [index, root] of [
+    [0, 'GetReservationRQ'],
+    [1, 'UpdateReservationRQ'],
+  ] as const) {
     expect(payloadOf(sentBody(fetch, index + 1), root)).toBe(payloadOf(bodyOf(fixture.requests, index), root));
   }
 }

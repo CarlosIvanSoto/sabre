@@ -20,9 +20,7 @@ function router(tokens: Array<Response | (() => Response)>, service: Array<Respo
   });
   const tokenCalls = () => fetch.mock.calls.filter(([url]) => String(url).includes('/auth/token')).length;
   const bearers = () =>
-    fetch.mock.calls
-      .filter(([url]) => !String(url).includes('/auth/token'))
-      .map(([, init]) => (init?.headers as Headers).get('Authorization'));
+    fetch.mock.calls.filter(([url]) => !String(url).includes('/auth/token')).map(([, init]) => (init?.headers as Headers).get('Authorization'));
   return { fetch, tokenCalls, bearers };
 }
 
@@ -67,7 +65,9 @@ describe('reintento reactivo ante 401', () => {
 
   it('401 persistente → error sin bucle, aun con la política de reintentos por defecto', async () => {
     const r = router([token(1), token(2)], [unauthorized(), unauthorized()]);
-    const error = await setup(r.fetch, { retry: {} }).request(shop).catch((e: unknown) => e);
+    const error = await setup(r.fetch, { retry: {} })
+      .request(shop)
+      .catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(SabreGatewayError);
     expect((error as SabreGatewayError).status).toBe(401);
@@ -76,7 +76,9 @@ describe('reintento reactivo ante 401', () => {
 
   it('un 401 del propio endpoint de token no se reintenta', async () => {
     const r = router([token(1), json(401, { error: 'invalid_client' })], [unauthorized()]);
-    const error = await setup(r.fetch, { retry: {} }).request(shop).catch((e: unknown) => e);
+    const error = await setup(r.fetch, { retry: {} })
+      .request(shop)
+      .catch((e: unknown) => e);
 
     expect((error as SabreGatewayError).code).toBe('invalid_client');
     expect(r.tokenCalls()).toBe(2);

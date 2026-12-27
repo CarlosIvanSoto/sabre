@@ -94,7 +94,7 @@ export function createRecorder(secretValues) {
           ? { done: false, kind: 'message', lines: value.message.text.length, warnings: value.warnings.length }
           : 'done' in value
             ? { done: false, locator: aliasOf(value.item.locator), warnings: value.warnings.length }
-          : { placements: value.placements.length, warnings: value.warnings.length };
+            : { placements: value.placements.length, warnings: value.warnings.length };
 
   /**
    * Arma la fixture anonimizada, la imprime y la escribe en `test/fixtures/<name>.json`, salvo que

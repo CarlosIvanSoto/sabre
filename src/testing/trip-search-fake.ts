@@ -52,6 +52,7 @@ function fail(message: string): never {
   throw new TypeError(`sabre-client/testing: ${message}`);
 }
 
+// biome-ignore lint/suspicious/noShadowRestrictedNames: helper local de XML; el `escape` global no se usa.
 const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function localFormatter(timeZone: string, label: string): Intl.DateTimeFormat {
@@ -121,7 +122,8 @@ export function createTripSearchHandler(options: QueueFakeTripSearch | undefined
   const limit = options?.limit ?? 800;
   if (!Number.isInteger(limit) || limit < 1) fail('tripSearch.limit debe ser un entero ≥ 1');
   const errors = [...(options?.errors ?? [])];
-  for (const [index, reason] of errors.entries()) if (!(reason in FORCED)) fail(`tripSearch.errors[${index}]: '${String(reason)}' no es un reason de Trip Search`);
+  for (const [index, reason] of errors.entries())
+    if (!(reason in FORCED)) fail(`tripSearch.errors[${index}]: '${String(reason)}' no es un reason de Trip Search`);
   const seeded: Seeded[] = (options?.reservations ?? []).map((reservation, index) => {
     const label = `tripSearch.reservations[${index}]`;
     if (typeof reservation !== 'object' || reservation === null) fail(`${label} debe ser un objeto`);
@@ -170,11 +172,18 @@ export function createTripSearchHandler(options: QueueFakeTripSearch | undefined
     }
     const shown = matches.slice(0, cap);
     const notices = [
-      ...(matches.length > cap ? ['<Error ErrorCode="200006" Severity="MINOR" ErrorMessage="Number of results exceeded view limit or requested PNRs limit"/>'] : []),
-      ...(requested > limit && matches.length <= cap ? [`<Error ErrorCode="200005" Severity="MINOR" ErrorMessage="Max number of requested PNRs exceeded view limit [${limit}]"/>`] : []),
+      ...(matches.length > cap
+        ? ['<Error ErrorCode="200006" Severity="MINOR" ErrorMessage="Number of results exceeded view limit or requested PNRs limit"/>']
+        : []),
+      ...(requested > limit && matches.length <= cap
+        ? [`<Error ErrorCode="200005" Severity="MINOR" ErrorMessage="Max number of requested PNRs exceeded view limit [${limit}]"/>`]
+        : []),
     ];
     const reservations = shown
-      .map((pnr) => `<Reservation Locator="${pnr.locator}"${pnr.pastDate ? ' PastDate="true"' : ''}><stl19:GetReservationRS xmlns:stl19="http://webservices.sabre.com/pnrbuilder/v1_19" Version="1.19.0"/></Reservation>`)
+      .map(
+        (pnr) =>
+          `<Reservation Locator="${pnr.locator}"${pnr.pastDate ? ' PastDate="true"' : ''}><stl19:GetReservationRS xmlns:stl19="http://webservices.sabre.com/pnrbuilder/v1_19" Version="1.19.0"/></Reservation>`,
+      )
       .join('');
     return [
       `<Trip_SearchRS xmlns="${NAMESPACE}" TimeStamp="${localOf(formatter, now())}" Target="Production" Version="4.5.0">`,

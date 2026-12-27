@@ -26,13 +26,11 @@ function envelope(security: string): string {
   ].join('\n');
 }
 
-const wsse = (inner: string) =>
-  `    <wsse:Security xmlns:wsse="http://schemas.xmlsoap.org/ws/2002/12/secext">${inner}</wsse:Security>`;
+const wsse = (inner: string) => `    <wsse:Security xmlns:wsse="http://schemas.xmlsoap.org/ws/2002/12/secext">${inner}</wsse:Security>`;
 
 describe('redactSoapEnvelope', () => {
   it('reemplaza el valor del token y deja el resto del sobre byte a byte', () => {
-    const tokenElement = (value: string) =>
-      `<wsse:BinarySecurityToken valueType="String" EncodingType="wsse:Base64Binary">${value}</wsse:BinarySecurityToken>`;
+    const tokenElement = (value: string) => `<wsse:BinarySecurityToken valueType="String" EncodingType="wsse:Base64Binary">${value}</wsse:BinarySecurityToken>`;
     const input = envelope(wsse(tokenElement(TOKEN)));
 
     const out = redactSoapEnvelope(input);
@@ -53,16 +51,12 @@ describe('redactSoapEnvelope', () => {
     const none = `<BinarySecurityToken xmlns="http://schemas.xmlsoap.org/ws/2002/12/secext">${TOKEN}</BinarySecurityToken>`;
 
     expect(redactSoapEnvelope(other)).toBe(`<sec:BinarySecurityToken>${REDACTED}</sec:BinarySecurityToken>`);
-    expect(redactSoapEnvelope(none)).toBe(
-      `<BinarySecurityToken xmlns="http://schemas.xmlsoap.org/ws/2002/12/secext">${REDACTED}</BinarySecurityToken>`,
-    );
+    expect(redactSoapEnvelope(none)).toBe(`<BinarySecurityToken xmlns="http://schemas.xmlsoap.org/ws/2002/12/secext">${REDACTED}</BinarySecurityToken>`);
   });
 
   it('reemplaza todas las apariciones', () => {
     const input = envelope(
-      wsse(`<wsse:BinarySecurityToken>${TOKEN}-1</wsse:BinarySecurityToken>`) +
-        '\n' +
-        wsse(`<wsse:BinarySecurityToken>${TOKEN}-2</wsse:BinarySecurityToken>`),
+      wsse(`<wsse:BinarySecurityToken>${TOKEN}-1</wsse:BinarySecurityToken>`) + '\n' + wsse(`<wsse:BinarySecurityToken>${TOKEN}-2</wsse:BinarySecurityToken>`),
     );
 
     const out = redactSoapEnvelope(input);
@@ -80,9 +74,7 @@ describe('redactSoapEnvelope', () => {
 
   it('tolera saltos de línea, CDATA y un > dentro de un atributo', () => {
     const input = `<wsse:BinarySecurityToken note="a>b"\n  valueType="String">\n  <![CDATA[${TOKEN}]]>\n</wsse:BinarySecurityToken >`;
-    expect(redactSoapEnvelope(input)).toBe(
-      `<wsse:BinarySecurityToken note="a>b"\n  valueType="String">${REDACTED}</wsse:BinarySecurityToken >`,
-    );
+    expect(redactSoapEnvelope(input)).toBe(`<wsse:BinarySecurityToken note="a>b"\n  valueType="String">${REDACTED}</wsse:BinarySecurityToken >`);
   });
 
   it('no toca un token vacío ni uno autocerrado', () => {
@@ -102,8 +94,6 @@ describe('redactSoapEnvelope', () => {
   });
 
   it('tapa el valor aunque el cierre traiga otro prefijo', () => {
-    expect(redactSoapEnvelope(`<a:BinarySecurityToken>${TOKEN}</b:BinarySecurityToken>`)).toBe(
-      `<a:BinarySecurityToken>${REDACTED}</b:BinarySecurityToken>`,
-    );
+    expect(redactSoapEnvelope(`<a:BinarySecurityToken>${TOKEN}</b:BinarySecurityToken>`)).toBe(`<a:BinarySecurityToken>${REDACTED}</b:BinarySecurityToken>`);
   });
 });

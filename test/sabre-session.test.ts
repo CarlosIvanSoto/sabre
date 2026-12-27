@@ -1,14 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SabreConfig } from '../src/config.js';
 import { SabreBusinessError, SabreGatewayError, SabreLegacy, type SabreSession, SabreSessionError } from '../src/index.js';
-import {
-  installAsyncDispose,
-  KEEP_ALIVE_IDLE_MS,
-  sessionCreatePayload,
-  sessionSecurity,
-  sessionSend,
-  toSessionError,
-} from '../src/session/session.js';
+import { installAsyncDispose, KEEP_ALIVE_IDLE_MS, sessionCreatePayload, sessionSecurity, sessionSend, toSessionError } from '../src/session/session.js';
 import { mockFetch } from './helpers.js';
 import { entry, fault, memoryLogger, queueRS, rejection, SESSION_TOKEN, soap, tokenHeader, xml } from './soap-helpers.js';
 
@@ -107,9 +100,7 @@ describe('SessionCreateRQ', () => {
   });
 
   it('un SessionCreateRS sin status Approved es un SabreGatewayError', async () => {
-    const error = await rejection(
-      legacy(mockFetch(xml(200, soap(createRS('Rejected'), tokenHeader(SESSION_TOKEN))))).client.openSession(),
-    );
+    const error = await rejection(legacy(mockFetch(xml(200, soap(createRS('Rejected'), tokenHeader(SESSION_TOKEN))))).client.openSession());
     expect(error).toBeInstanceOf(SabreGatewayError);
     expect((error as Error).message).toBe('sessionCreate: SessionCreateRS con status Rejected');
   });
@@ -163,9 +154,7 @@ describe('SabreSession', () => {
 
     const envelope = body(fetch, 1);
     expect(tag(envelope, 'eb:Action')).toBe('SessionCloseRQ');
-    expect(envelope).toContain(
-      '<soap-env:Body><SessionCloseRQ Version="1.0.1"><POS><Source PseudoCityCode="H8GI"/></POS></SessionCloseRQ></soap-env:Body>',
-    );
+    expect(envelope).toContain('<soap-env:Body><SessionCloseRQ Version="1.0.1"><POS><Source PseudoCityCode="H8GI"/></POS></SessionCloseRQ></soap-env:Body>');
     expect(envelope).toContain(`>${SESSION_TOKEN}</wsse:BinarySecurityToken>`);
     expect(calls).toContainEqual(['info', 'sabre.session.close', { pseudoCityCode: 'H8GI' }]);
   });
@@ -232,18 +221,13 @@ describe('SabreSession', () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
-  it.runIf((Symbol as { asyncDispose?: symbol }).asyncDispose !== undefined)(
-    'Symbol.asyncDispose cierra la sesión',
-    async () => {
-      const fetch = mockFetch(opened(), closed());
-      const session = await legacy(fetch).client.openSession();
-      const dispose = (session as unknown as Record<symbol, () => Promise<void>>)[
-        (Symbol as unknown as { asyncDispose: symbol }).asyncDispose
-      ];
-      await dispose!.call(session);
-      expect(tag(body(fetch, 1), 'eb:Action')).toBe('SessionCloseRQ');
-    },
-  );
+  it.runIf((Symbol as { asyncDispose?: symbol }).asyncDispose !== undefined)('Symbol.asyncDispose cierra la sesión', async () => {
+    const fetch = mockFetch(opened(), closed());
+    const session = await legacy(fetch).client.openSession();
+    const dispose = (session as unknown as Record<symbol, () => Promise<void>>)[(Symbol as unknown as { asyncDispose: symbol }).asyncDispose];
+    await dispose!.call(session);
+    expect(tag(body(fetch, 1), 'eb:Action')).toBe('SessionCloseRQ');
+  });
 
   it('sin Symbol.asyncDispose en el runtime no define nada', () => {
     const target = {};
@@ -465,7 +449,7 @@ describe('sesión inutilizable', () => {
     const session = await legacy(fetch).client.openSession();
     await rejection(ping(session));
     await session.close();
-    expect((await rejection(ping(session)) as Error).message).toBe('sabre-client: session closed');
+    expect(((await rejection(ping(session))) as Error).message).toBe('sabre-client: session closed');
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
@@ -501,8 +485,7 @@ function pendingOnce(fetch: ReturnType<typeof mockFetch>) {
   return (response: Response) => release(response);
 }
 
-const actions = (fetch: ReturnType<typeof mockFetch>) =>
-  fetch.mock.calls.map(([, init]) => tag(String(init?.body), 'eb:Action'));
+const actions = (fetch: ReturnType<typeof mockFetch>) => fetch.mock.calls.map(([, init]) => tag(String(init?.body), 'eb:Action'));
 
 describe('ping', () => {
   it('manda OTA_PingRQ 1.0.0 con el token de la sesión', async () => {

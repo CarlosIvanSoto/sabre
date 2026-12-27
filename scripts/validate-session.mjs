@@ -42,14 +42,15 @@ if (environment !== 'sandbox' && environment !== 'production') {
 }
 
 // `v2` sin clientId/clientSecret, para que la sesión sea la 1.0.0.
-const { authVersion, credentials, domain, secrets: credentialSecrets } = envCredentials(
-  scenario === 'v2' ? { authVersion: 'v2', app: false } : { authVersion: 'v3' },
-);
+const {
+  authVersion,
+  credentials,
+  domain,
+  secrets: credentialSecrets,
+} = envCredentials(scenario === 'v2' ? { authVersion: 'v2', app: false } : { authVersion: 'v3' });
 const expireMinutes = Number(process.env.SABRE_EXPIRE_MINUTES ?? 16);
 
-const secrets = credentialSecrets
-  .filter((value) => typeof value === 'string' && value.length >= 3)
-  .sort((a, b) => b.length - a.length);
+const secrets = credentialSecrets.filter((value) => typeof value === 'string' && value.length >= 3).sort((a, b) => b.length - a.length);
 const redact = (text) => secrets.reduce((value, secret) => value.split(secret).join('XXXX'), String(text));
 const redactDeep = (value) => {
   if (typeof value === 'string') return redact(value);
@@ -157,9 +158,7 @@ const findings = {
   soapActionNeeded: opened ? false : undefined,
   // El SDK tapa el token que mandó en toda la respuesta: `[REDACTED]` en ping o close quiere decir
   // que Sabre lo repitió.
-  tokenEchoed: Object.fromEntries(
-    ['ping', 'close'].filter((op) => bodyOf(op) !== undefined).map((op) => [op, bodyOf(op).includes('[REDACTED]')]),
-  ),
+  tokenEchoed: Object.fromEntries(['ping', 'close'].filter((op) => bodyOf(op) !== undefined).map((op) => [op, bodyOf(op).includes('[REDACTED]')])),
   ...(scenario === 'expire' && { expiredAfterMinutes: expireMinutes, expired: results.find((r) => r.step === 'ping')?.error }),
 };
 
@@ -185,6 +184,5 @@ writeFileSync(file, text);
 
 console.log('\nhallazgos:', JSON.stringify(findings, null, 2));
 console.log(`fixture: ${file.pathname}`);
-const expected =
-  scenario === 'expire' ? results[0].ok && results[1]?.ok === false : results.every((result) => result.ok);
+const expected = scenario === 'expire' ? results[0].ok && results[1]?.ok === false : results.every((result) => result.ok);
 process.exit(expected ? 0 : 1);

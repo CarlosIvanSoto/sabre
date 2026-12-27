@@ -5,20 +5,7 @@ import type { SabreRawResponse } from '../src/http/raw-response.js';
 import { SoapTransport } from '../src/http/soap-transport.js';
 import { REDACTED } from '../src/logging/redact.js';
 import { config, mockFetch } from './helpers.js';
-import {
-  NEW_TOKEN,
-  SESSION_TOKEN,
-  entry,
-  fault,
-  queueRS,
-  rejection,
-  request,
-  setup,
-  soap,
-  success,
-  tokenHeader,
-  xml,
-} from './soap-helpers.js';
+import { NEW_TOKEN, SESSION_TOKEN, entry, fault, queueRS, rejection, request, setup, soap, success, tokenHeader, xml } from './soap-helpers.js';
 
 describe('SoapTransport: request', () => {
   it('arma el sobre con MessageHeader y BinarySecurityToken y lo manda al endpoint SOAP', async () => {
@@ -35,12 +22,8 @@ describe('SoapTransport: request', () => {
     expect(sent).toContain('<eb:ConversationId>conv-1</eb:ConversationId>');
     expect(sent).toContain('<eb:Service>QueueAccessLLSRQ</eb:Service><eb:Action>QueueAccessLLSRQ</eb:Action>');
     expect(sent).toContain('<eb:MessageId>mid:test-uuid</eb:MessageId><eb:Timestamp>2026-10-31T18:00:00Z</eb:Timestamp>');
-    expect(sent).toContain(
-      `<wsse:BinarySecurityToken valueType="String" EncodingType="wsse:Base64Binary">${SESSION_TOKEN}</wsse:BinarySecurityToken>`,
-    );
-    expect(sent).toContain(
-      '<soap-env:Body><QueueAccessRQ Version="2.1.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"/></soap-env:Body>',
-    );
+    expect(sent).toContain(`<wsse:BinarySecurityToken valueType="String" EncodingType="wsse:Base64Binary">${SESSION_TOKEN}</wsse:BinarySecurityToken>`);
+    expect(sent).toContain('<soap-env:Body><QueueAccessRQ Version="2.1.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"/></soap-env:Body>');
   });
 
   it('usa el endpoint de CERT en sandbox', async () => {
@@ -131,7 +114,10 @@ describe('SoapTransport: respuesta', () => {
 
   it('usa el type del stl:Error como código si no viene Message@code', async () => {
     const { transport } = setup(
-      xml(200, soap(queueRS('<stl:Error type="Application"><stl:SystemSpecificResults><stl:Message>SIN CODIGO</stl:Message></stl:SystemSpecificResults></stl:Error>'))),
+      xml(
+        200,
+        soap(queueRS('<stl:Error type="Application"><stl:SystemSpecificResults><stl:Message>SIN CODIGO</stl:Message></stl:SystemSpecificResults></stl:Error>')),
+      ),
     );
     const error = (await rejection(transport.request(request()))) as SabreBusinessError;
     expect(error.code).toBe('Application');
@@ -140,7 +126,12 @@ describe('SoapTransport: respuesta', () => {
 
   it('acepta un payload sin ApplicationResults (p. ej. SessionCreateRS)', async () => {
     const { transport } = setup(
-      xml(200, soap('<SessionCreateRS xmlns="http://www.opentravel.org/OTA/2002/11" version="1" status="Approved"><ConversationId>conv-1</ConversationId></SessionCreateRS>')),
+      xml(
+        200,
+        soap(
+          '<SessionCreateRS xmlns="http://www.opentravel.org/OTA/2002/11" version="1" status="Approved"><ConversationId>conv-1</ConversationId></SessionCreateRS>',
+        ),
+      ),
     );
     const result = await transport.request(request());
     expect(result.payloadName).toBe('SessionCreateRS');
@@ -170,9 +161,7 @@ describe('SoapTransport: SOAP fault y gateway', () => {
     expect(error.status).toBe(500);
     expect(error.code).toBe('USG_INVALID_SECURITY_TOKEN');
     expect(error.retryable).toBe(false);
-    expect(error.message).toBe(
-      'queueAccess: SOAP fault soap-env:Client.InvalidSecurityToken: Invalid or Expired binary security token',
-    );
+    expect(error.message).toBe('queueAccess: SOAP fault soap-env:Client.InvalidSecurityToken: Invalid or Expired binary security token');
   });
 
   it('usa el faultcode si el fault no trae un USG_*', async () => {
@@ -256,18 +245,13 @@ describe('SoapTransport: el BinarySecurityToken no sale del transporte', () => {
 
   it('tapa el token enviado si Sabre lo repite en un fault, en raw, en el mensaje y en los logs', async () => {
     const escaped = SESSION_TOKEN.replace(/&/g, '&amp;');
-    const response = soap(
-      fault('soap-env:Client.InvalidSecurityToken', `Invalid or Expired binary security token: ${escaped}`),
-      tokenHeader(SESSION_TOKEN),
-    );
+    const response = soap(fault('soap-env:Client.InvalidSecurityToken', `Invalid or Expired binary security token: ${escaped}`), tokenHeader(SESSION_TOKEN));
     const raws: SabreRawResponse[] = [];
     const { transport, calls } = setup(xml(500, response));
 
     const error = (await rejection(transport.request(request({ onRawResponse: (raw) => raws.push(raw) })))) as SabreGatewayError;
 
-    expect(error.message).toBe(
-      `queueAccess: SOAP fault soap-env:Client.InvalidSecurityToken: Invalid or Expired binary security token: ${REDACTED}`,
-    );
+    expect(error.message).toBe(`queueAccess: SOAP fault soap-env:Client.InvalidSecurityToken: Invalid or Expired binary security token: ${REDACTED}`);
     expect(leaks(error.raw, SESSION_TOKEN)).toBe(false);
     expect(leaks(error.message, SESSION_TOKEN)).toBe(false);
     expect(leaks(raws[0]!.body, SESSION_TOKEN)).toBe(false);

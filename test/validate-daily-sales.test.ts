@@ -267,10 +267,7 @@ describe('validate-daily-sales: recorrido', () => {
       raws: () => [{ body: '<asr:Transaction nonInteractive="false"><asr:TransactionDateTime/></asr:Transaction>' }],
     });
 
-    expect(findings.mismatches).toEqual([
-      'today: el XML trae 1 Transaction y el SDK leyó 0',
-      'previousDay: el XML trae 1 Transaction y el SDK leyó 0',
-    ]);
+    expect(findings.mismatches).toEqual(['today: el XML trae 1 Transaction y el SDK leyó 0', 'previousDay: el XML trae 1 Transaction y el SDK leyó 0']);
   });
 });
 
@@ -352,7 +349,8 @@ describe('validate-daily-sales: fechas, horas y aerolíneas ficticias en producc
     const text = fixtureText();
 
     expect(code).toBe(0);
-    for (const real of [...REAL_DATES, '11:02', '2026-11-12T17:14', 'AirlineNumber=\\"139\\">AM<', 'DocumentNumber>139', '[139']) expect(text).not.toContain(real);
+    for (const real of [...REAL_DATES, '11:02', '2026-11-12T17:14', 'AirlineNumber=\\"139\\">AM<', 'DocumentNumber>139', '[139'])
+      expect(text).not.toContain(real);
     expect(text).toContain('<asr:ReportDate>2026-03-12<');
     expect(text).toContain('failed transactions : [9900000000003]');
     expect(text).toContain('AirlineNumber=\\"990\\">XX<');

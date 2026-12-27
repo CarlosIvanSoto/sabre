@@ -79,19 +79,39 @@ const lineCount = (response) => {
 };
 
 const sameQueue = (ref) => (typeof ref !== 'object' ? ref === queue : typeof queue === 'object' && ref.name === queue.name);
-const count = await step('count', () => session.queue.count(pccRequest, options), (r) => ({
-  queue: { queue: queueText, count: r.queues.find((q) => sameQueue(q.queue))?.count ?? 0 },
-}));
-const listed = await step('list', () => session.queue.list({ queue, ...pccRequest }, options), (r) => ({
-  locators: r.locators.length,
-}));
+const count = await step(
+  'count',
+  () => session.queue.count(pccRequest, options),
+  (r) => ({
+    queue: { queue: queueText, count: r.queues.find((q) => sameQueue(q.queue))?.count ?? 0 },
+  }),
+);
+const listed = await step(
+  'list',
+  () => session.queue.list({ queue, ...pccRequest }, options),
+  (r) => ({
+    locators: r.locators.length,
+  }),
+);
 listed?.locators.forEach(aliasOf);
-const listQd = await step(`list con QD-${date}`, () => rawList('listQD', 'QD', date), (r) => ({ payload: r.payloadName, lines: lineCount(r), warnings: r.warnings.length }));
-const listPi = await step(`list con PI-${pic}`, () => rawList('listPI', 'PI', pic), (r) => ({ payload: r.payloadName, lines: lineCount(r), warnings: r.warnings.length }));
+const listQd = await step(
+  `list con QD-${date}`,
+  () => rawList('listQD', 'QD', date),
+  (r) => ({ payload: r.payloadName, lines: lineCount(r), warnings: r.warnings.length }),
+);
+const listPi = await step(
+  `list con PI-${pic}`,
+  () => rawList('listPI', 'PI', pic),
+  (r) => ({ payload: r.payloadName, lines: lineCount(r), warnings: r.warnings.length }),
+);
 
 const visited = [];
 try {
-  let current = await step(`access con QD-${date}`, () => session.queue.access({ queue, ...pccRequest, selection: [{ function: 'QD', criteria: date }] }, options), stepSummary);
+  let current = await step(
+    `access con QD-${date}`,
+    () => session.queue.access({ queue, ...pccRequest, selection: [{ function: 'QD', criteria: date }] }, options),
+    stepSummary,
+  );
   if (current !== undefined && !current.done) visited.push(current.item);
   while (current !== undefined && !current.done && visited.length < limit) {
     current = await step('ignore', () => session.queue.ignore(options), stepSummary);

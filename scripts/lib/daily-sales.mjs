@@ -197,7 +197,10 @@ export function summarizeDailySales(result) {
     settlementType: tally(transactions.map((t) => t.settlementType)),
     withPnrLocator: transactions.filter((t) => t.pnrLocator !== undefined).length,
     withConjunctive: transactions.filter((t) => t.lastConjunctiveDocumentNumber !== undefined).length,
-    lastTransactionDateTime: transactions.map((t) => t.transactionDateTime).sort().at(-1),
+    lastTransactionDateTime: transactions
+      .map((t) => t.transactionDateTime)
+      .sort()
+      .at(-1),
     totals: result.totals.length,
     failedDocuments: result.failedDocuments?.length ?? 0,
     ...(result.deferred !== undefined && { deferred: { ...result.deferred, reportId: result.deferred.reportId !== undefined } }),
@@ -277,7 +280,10 @@ export function fictionalizeSales(text, { today }) {
   result = result
     .replace(/(AirlineNumber=\\?")(\d{3})(\\?">)[A-Z0-9]{2,3}</g, (_, head, number, tail) => `${head}${airline(number).number}${tail}${airline(number).code}<`)
     .replace(/(DocumentNumber>)(\d{3})(\d+<)/g, (_, head, number, rest) => `${head}${airline(number).number}${rest}`)
-    .replace(/(failed transactions : \[)([^\]]*)\]/g, (_, head, list) => `${head}${list.replace(/(\d{3})(-?\d{7,})/g, (__, number, rest) => `${airline(number).number}${rest}`)}]`);
+    .replace(
+      /(failed transactions : \[)([^\]]*)\]/g,
+      (_, head, list) => `${head}${list.replace(/(\d{3})(-?\d{7,})/g, (__, number, rest) => `${airline(number).number}${rest}`)}]`,
+    );
   return result;
 }
 
@@ -316,7 +322,10 @@ export async function readDailySales(openSession, { pccRequest = {}, step, optio
     }
     days.push({ label, requestedDate: date, ...summarizeDailySales(result) });
     const body = raws().at(-1)?.body ?? '';
-    for (const [name, read] of [['Transaction', result.transactions.length], ['SaleTotals', result.totals.length]]) {
+    for (const [name, read] of [
+      ['Transaction', result.transactions.length],
+      ['SaleTotals', result.totals.length],
+    ]) {
       const sent = elements(body, name);
       if (sent !== read) mismatches.push(`${label}: el XML trae ${sent} ${name} y el SDK leyó ${read}`);
     }

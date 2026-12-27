@@ -160,9 +160,7 @@ describe('buildBookingFlightDetails con seats', () => {
 const token = () => json(200, { access_token: 'T1', expires_in: 604800, token_type: 'bearer' });
 
 function router(service: Response[]) {
-  return vi.fn<typeof globalThis.fetch>(async (input) =>
-    String(input).includes('/auth/token') ? token() : service.shift()!,
-  );
+  return vi.fn<typeof globalThis.fetch>(async (input) => (String(input).includes('/auth/token') ? token() : service.shift()!));
 }
 
 function bookingRequest(details: FlightDetails): CreateBookingRequest {
@@ -193,10 +191,7 @@ describe('sabre.booking.create con asientos', () => {
     expect(result.confirmationId).toBe('GLEBNY');
     const seatWarns = log.warn.mock.calls.filter(([event]) => event === 'sabre.booking.seat.priced');
     expect(seatWarns).toEqual([
-      [
-        'sabre.booking.seat.priced',
-        { service: 'createBooking', segmentIndex: 2, flight: 'IB6402', seat: '30A', amount: '45.00', currencyCode: 'EUR' },
-      ],
+      ['sabre.booking.seat.priced', { service: 'createBooking', segmentIndex: 2, flight: 'IB6402', seat: '30A', amount: '45.00', currencyCode: 'EUR' }],
     ]);
     expect(JSON.stringify(log.warn.mock.calls)).not.toContain('REAL');
     // El request sale igual que sin Get Seats.
@@ -209,9 +204,7 @@ describe('sabre.booking.create con asientos', () => {
 
   it('precio 0, asiento sin offerItem o sin seatAvailability: no avisa', async () => {
     const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    const sabre = new Sabre(
-      config({ fetch: router([json(200, { confirmationId: 'A' }), json(200, { confirmationId: 'B' })]), logger: log }),
-    );
+    const sabre = new Sabre(config({ fetch: router([json(200, { confirmationId: 'A' }), json(200, { confirmationId: 'B' })]), logger: log }));
     const free = buildBookingFlightDetails({
       ...sample(),
       seats: [
@@ -236,9 +229,7 @@ describe('sabre.booking.create con asientos', () => {
       seatAvailability: availability,
     });
 
-    await new Sabre(config({ fetch: router([json(200, { confirmationId: 'A' })]), logger: log })).booking.create(
-      bookingRequest(details),
-    );
+    await new Sabre(config({ fetch: router([json(200, { confirmationId: 'A' })]), logger: log })).booking.create(bookingRequest(details));
 
     expect(log.warn.mock.calls.filter(([event]) => event === 'sabre.booking.seat.priced')).toEqual([]);
   });

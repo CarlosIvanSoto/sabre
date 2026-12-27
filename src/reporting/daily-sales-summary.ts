@@ -123,7 +123,8 @@ export function validateDailySalesSummaryRequest(request: DailySalesSummaryReque
     fail("date debe tener la forma 'YYYY-MM-DD'");
   }
   if (request.documentType !== undefined && !DOCUMENT_TYPES.includes(request.documentType)) fail(`documentType debe ser ${DOCUMENT_TYPES.join(', ')}`);
-  if (request.settlementType !== undefined && !SETTLEMENT_TYPES.includes(request.settlementType)) fail(`settlementType debe ser ${SETTLEMENT_TYPES.join(', ')}`);
+  if (request.settlementType !== undefined && !SETTLEMENT_TYPES.includes(request.settlementType))
+    fail(`settlementType debe ser ${SETTLEMENT_TYPES.join(', ')}`);
   if (request.airline !== undefined) {
     const { code, number } = request.airline;
     if (code === undefined && number === undefined) fail('airline necesita code o number');
@@ -203,7 +204,13 @@ function summaryErrors(payload: XmlNode): SummaryError[] {
     asArray(node(value)?.Error).map((error) => {
       const entry = node(error);
       const message = text(entry?.Message) ?? text(entry?.Description) ?? text(error) ?? '';
-      const code = text(entry?.ErrorCode) ?? text(entry?.Code) ?? attribute(error, 'code') ?? attribute(entry?.Message, 'code') ?? /^\s*(\d{4,6})\b/.exec(message)?.[1] ?? 'UNKNOWN';
+      const code =
+        text(entry?.ErrorCode) ??
+        text(entry?.Code) ??
+        attribute(error, 'code') ??
+        attribute(entry?.Message, 'code') ??
+        /^\s*(\d{4,6})\b/.exec(message)?.[1] ??
+        'UNKNOWN';
       const status = attribute(error, 'status');
       return defined<SummaryError>({ status, code, message });
     }),
@@ -242,7 +249,9 @@ function readTransaction(value: unknown, response: SoapResponse): DailySalesTran
     stockType: text(details.StockType),
     airline: defined<DailySalesTransaction['airline']>({ code: text(airline) ?? '', number: attribute(airline, 'AirlineNumber') }),
     commission:
-      commission === undefined ? undefined : defined<NonNullable<DailySalesTransaction['commission']>>({ amount: text(commission.Amount), percent: text(commission.Percent) }),
+      commission === undefined
+        ? undefined
+        : defined<NonNullable<DailySalesTransaction['commission']>>({ amount: text(commission.Amount), percent: text(commission.Percent) }),
     payments:
       payments === undefined
         ? undefined
@@ -309,7 +318,12 @@ export function parseDailySalesSummaryResponse(response: SoapResponse, fallbackP
       code: first.code,
       raw: response.raw,
       errors: rest.map(
-        (error) => new SabreBusinessError(`${DAILY_SALES_SUMMARY_SERVICE}: ${error.code} ${error.message}`.trim(), { service: DAILY_SALES_SUMMARY_SERVICE, code: error.code, raw: response.raw }),
+        (error) =>
+          new SabreBusinessError(`${DAILY_SALES_SUMMARY_SERVICE}: ${error.code} ${error.message}`.trim(), {
+            service: DAILY_SALES_SUMMARY_SERVICE,
+            code: error.code,
+            raw: response.raw,
+          }),
       ),
     });
   }

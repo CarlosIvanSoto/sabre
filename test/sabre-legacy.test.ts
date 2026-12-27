@@ -47,9 +47,7 @@ describe('parseEprUsername', () => {
     ['DEVCENTER, que es un group y no un PCC', 'V1:7971:DEVCENTER:EXT'],
   ])('rechaza un PCC %s', (_, input) => {
     expect(() => parseEprUsername(input)).toThrow(TypeError);
-    expect(() => parseEprUsername(input)).toThrow(
-      'sabre-client: el PCC de credentials.username debe tener 3 o 4 caracteres alfanuméricos',
-    );
+    expect(() => parseEprUsername(input)).toThrow('sabre-client: el PCC de credentials.username debe tener 3 o 4 caracteres alfanuméricos');
   });
 
   it('no repite el username en el mensaje de error', () => {
@@ -84,9 +82,7 @@ describe('resolveSessionCredentials', () => {
   ])('rechaza una credencial a medias: %s', (_, extra) => {
     const credentials = { username: 'V1:7971:H8GI:AA', password, ...extra };
     expect(() => resolveSessionCredentials(credentials)).toThrow(TypeError);
-    expect(() => resolveSessionCredentials(credentials)).toThrow(
-      /^sabre-client: credentials\.clientId y credentials\.clientSecret van juntos/,
-    );
+    expect(() => resolveSessionCredentials(credentials)).toThrow(/^sabre-client: credentials\.clientId y credentials\.clientSecret van juntos/);
   });
 
   it.each<[string, Record<string, unknown>, RegExp]>([

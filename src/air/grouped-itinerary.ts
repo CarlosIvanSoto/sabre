@@ -348,8 +348,7 @@ export interface BaggageInformation extends Omit<RawBaggageInformation, 'allowan
   allowance?: BaggageAllowanceDesc;
 }
 
-export interface PassengerInfo
-  extends Omit<RawPassengerInfo, 'fareComponents' | 'taxes' | 'taxSummaries' | 'obFees' | 'baggageInformation'> {
+export interface PassengerInfo extends Omit<RawPassengerInfo, 'fareComponents' | 'taxes' | 'taxSummaries' | 'obFees' | 'baggageInformation'> {
   fareComponents?: FareComponent[];
   taxes?: TaxDesc[];
   taxSummaries?: TaxSummaryDesc[];
@@ -401,10 +400,7 @@ export interface GroupedItineraryResponse {
  * Un `ref` sin descriptor con ese `id` es una respuesta malformada: lanza `SabreError`
  * no reintentable en vez de devolver un objeto a medias. No muta la entrada.
  */
-export function denormalizeGroupedItineraryResponse(
-  raw: RawGroupedItineraryResponse,
-  service: string,
-): GroupedItineraryResponse {
+export function denormalizeGroupedItineraryResponse(raw: RawGroupedItineraryResponse, service: string): GroupedItineraryResponse {
   const resolver = new Resolver(raw, service);
   return {
     version: raw.version,
@@ -467,9 +463,7 @@ class Resolver {
       ...(validatingCarriers === undefined
         ? {}
         : {
-            validatingCarriers: validatingCarriers.map((ref) =>
-              this.#merge(this.#validatingCarriers, 'validatingCarrierDescs', ref),
-            ),
+            validatingCarriers: validatingCarriers.map((ref) => this.#merge(this.#validatingCarriers, 'validatingCarrierDescs', ref)),
           }),
     };
   }
@@ -486,9 +480,7 @@ class Resolver {
     if (baggageInformation !== undefined) {
       result.baggageInformation = baggageInformation.map(({ allowance, ...bag }) => ({
         ...bag,
-        ...(allowance === undefined
-          ? {}
-          : { allowance: this.#merge(this.#baggageAllowances, 'baggageAllowanceDescs', allowance) }),
+        ...(allowance === undefined ? {} : { allowance: this.#merge(this.#baggageAllowances, 'baggageAllowanceDescs', allowance) }),
       }));
     }
     return result;
@@ -499,9 +491,7 @@ class Resolver {
     const { ref: _ref, segments: siteSegments, ...site } = ref;
     const { segments: descSegments, ...descRest } = desc;
     if (descSegments !== undefined && siteSegments !== undefined && descSegments.length !== siteSegments.length) {
-      throw this.#malformed(
-        `fareComponents con ${siteSegments.length} segmentos y fareComponentDescs ${ref.ref} con ${descSegments.length}`,
-      );
+      throw this.#malformed(`fareComponents con ${siteSegments.length} segmentos y fareComponentDescs ${ref.ref} con ${descSegments.length}`);
     }
     const segments = mergeSegments(descSegments, siteSegments);
     return { ...descRest, ...site, ...(segments === undefined ? {} : { segments }) };

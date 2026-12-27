@@ -26,16 +26,12 @@ export interface ItineraryFlight {
 export function itineraryFlights(group: ItineraryGroup, itinerary: Itinerary): ItineraryFlight[] {
   const { legDescriptions } = group.groupDescription;
   if (legDescriptions.length !== itinerary.legs.length) {
-    throw new TypeError(
-      `sabre-client: el itinerario tiene ${itinerary.legs.length} tramos y el grupo ${legDescriptions.length}`,
-    );
+    throw new TypeError(`sabre-client: el itinerario tiene ${itinerary.legs.length} tramos y el grupo ${legDescriptions.length}`);
   }
   const classes = bookingCodes(itinerary);
   const flightCount = itinerary.legs.reduce((n, leg) => n + leg.schedules.length, 0);
   if (classes.length !== flightCount) {
-    throw new TypeError(
-      `sabre-client: el itinerario tiene ${flightCount} vuelos y ${classes.length} clases de servicio en fareComponents`,
-    );
+    throw new TypeError(`sabre-client: el itinerario tiene ${flightCount} vuelos y ${classes.length} clases de servicio en fareComponents`);
   }
 
   let next = 0;

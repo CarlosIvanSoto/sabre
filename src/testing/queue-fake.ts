@@ -16,7 +16,13 @@ import type { QueueActivityCounters } from '../queue/queue-activity.js';
 import { MAX_QUEUE_NUMBER, MESSAGE_QUEUE, MIN_QUEUE_NUMBER, type QueueRef, toQueueRef } from '../queue/queue-ref.js';
 import type { DailySalesTransaction } from '../reporting/daily-sales-summary.js';
 import { createTripSearchHandler, type QueueFakeTripSearch } from './trip-search-fake.js';
-import { createReservationUpdateHandler, type QueueFakeAirSegment, type QueueFakeReservationUpdate, type ReservationUpdateFakeCommand, type ReservationUpdateReply } from './reservation-update-fake.js';
+import {
+  createReservationUpdateHandler,
+  type QueueFakeAirSegment,
+  type QueueFakeReservationUpdate,
+  type ReservationUpdateFakeCommand,
+  type ReservationUpdateReply,
+} from './reservation-update-fake.js';
 import type {
   ReservationHistoryAccounting,
   ReservationHistoryFlightSegment,
@@ -55,10 +61,7 @@ export type QueueFakeActivity = Partial<Omit<QueueActivityCounters, 'numMessages
  * Una transacción del historial de un PNR, como la devuelve `reservation.history`. Las listas que
  * falten van vacías.
  */
-export type QueueFakeHistoryTransaction = Omit<
-  ReservationHistoryTransaction,
-  'flightSegments' | 'seats' | 'generalInfo' | 'remarks' | 'accounting'
-> & {
+export type QueueFakeHistoryTransaction = Omit<ReservationHistoryTransaction, 'flightSegments' | 'seats' | 'generalInfo' | 'remarks' | 'accounting'> & {
   flightSegments?: readonly ReservationHistoryFlightSegment[];
   seats?: readonly ReservationHistorySeat[];
   generalInfo?: readonly ReservationHistoryText[];
@@ -323,6 +326,7 @@ function optional<K extends string>(key: K, value: string | undefined): { [P in 
   return (value === undefined ? {} : { [key]: value }) as { [P in K]?: string };
 }
 
+// biome-ignore lint/suspicious/noShadowRestrictedNames: helper local de XML; el `escape` global no se usa.
 function escape(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -513,7 +517,10 @@ const attrs = (pairs: ReadonlyArray<[string, string | number | undefined]>): str
 
 /** Las líneas de un texto del historial, una por `Text`. */
 const historyText = (text: string): string =>
-  text.split('\n').map((line) => `<Text>${escape(line)}</Text>`).join('');
+  text
+    .split('\n')
+    .map((line) => `<Text>${escape(line)}</Text>`)
+    .join('');
 
 /** El `@Action` de un elemento del historial: `''` se manda sin atributo, como cuando Sabre no la trae. */
 const actionAttr = (action: string): string | undefined => (action === '' ? undefined : action);
@@ -527,12 +534,24 @@ function historySeats(seats: readonly ReservationHistorySeat[]): string {
       seat.origin === undefined ? '' : `<OriginLocation${attrs([['LocationCode', seat.origin]])}/>`,
       seat.marketingAirline === undefined && seat.flightNumber === undefined
         ? ''
-        : `<MarketingAirline${attrs([['Code', seat.marketingAirline], ['FlightNumber', seat.flightNumber]])}/>`,
+        : `<MarketingAirline${attrs([
+            ['Code', seat.marketingAirline],
+            ['FlightNumber', seat.flightNumber],
+          ])}/>`,
     ].join('');
     const hasFlight = flight !== '' || seat.departureDate !== undefined || seat.flightNumber !== undefined || seat.bookingClass !== undefined;
-    return `<Seat${attrs([['Action', actionAttr(seat.action)], ['Number', seat.number], ['Status', seat.status], ['Type', seat.type]])}>${
+    return `<Seat${attrs([
+      ['Action', actionAttr(seat.action)],
+      ['Number', seat.number],
+      ['Status', seat.status],
+      ['Type', seat.type],
+    ])}>${
       hasFlight
-        ? `<FlightSegment${attrs([['DepartureDateTime', seat.departureDate], ['FlightNumber', seat.flightNumber], ['ResBookDesigCode', seat.bookingClass]])}>${flight}</FlightSegment>`
+        ? `<FlightSegment${attrs([
+            ['DepartureDateTime', seat.departureDate],
+            ['FlightNumber', seat.flightNumber],
+            ['ResBookDesigCode', seat.bookingClass],
+          ])}>${flight}</FlightSegment>`
         : ''
     }</Seat>`;
   });
@@ -568,7 +587,14 @@ function historicalInfo(t: QueueFakeHistoryTransaction): string {
     (t.remarks ?? []).length === 0
       ? ''
       : `<RemarkInfo>${(t.remarks ?? []).map((entry) => `<Remark${attrs([['Action', actionAttr(entry.action)]])}>${historyText(entry.text)}</Remark>`).join('')}</RemarkInfo>`,
-    ...(t.accounting ?? []).map((entry) => `<AccountingInfo${attrs([['Action', entry.action], ['Type', entry.type], ['LinkCode', entry.linkCode]])}/>`),
+    ...(t.accounting ?? []).map(
+      (entry) =>
+        `<AccountingInfo${attrs([
+          ['Action', entry.action],
+          ['Type', entry.type],
+          ['LinkCode', entry.linkCode],
+        ])}/>`,
+    ),
     `<ItineraryRef><Source${attrs([
       ['AAA_PseudoCityCode', t.aaaPcc],
       ['CreateDateTime', t.createdAt],
@@ -587,7 +613,8 @@ const DAILY_SALES_DATE = /^\d{4}-\d{2}-\d{2}$/;
 function toDailySalesDay(value: unknown, label: string): QueueFakeDailySalesDay {
   const day = (Array.isArray(value) ? { transactions: value } : value) as QueueFakeDailySalesDay;
   if (typeof day !== 'object' || day === null || !Array.isArray(day.transactions)) fail(`${label} debe ser una lista de transacciones o { transactions }`);
-  if (day.status !== undefined && !['complete', 'incomplete', 'deferred'].includes(day.status)) fail(`${label}.status debe ser complete, incomplete o deferred`);
+  if (day.status !== undefined && !['complete', 'incomplete', 'deferred'].includes(day.status))
+    fail(`${label}.status debe ser complete, incomplete o deferred`);
   for (const [index, t] of day.transactions.entries()) {
     const at = `${label}.transactions[${index}]`;
     if (typeof t !== 'object' || t === null) fail(`${at} debe ser un objeto`);
@@ -606,7 +633,14 @@ function transactionXml(t: DailySalesTransaction): string {
     t.payments === undefined
       ? ''
       : `<asr:Payments>${el('CurrencyCode', t.payments.currencyCode)}<asr:DocumentPayment>${el('PaymentTotal', t.payments.total)}${t.payments.details
-          .map((d) => `<asr:PaymentDetail${attrs([['fop', d.fop], ['category', d.category], ['cardType', d.cardType]])}>${el('PaymentAmount', d.amount)}</asr:PaymentDetail>`)
+          .map(
+            (d) =>
+              `<asr:PaymentDetail${attrs([
+                ['fop', d.fop],
+                ['category', d.category],
+                ['cardType', d.cardType],
+              ])}>${el('PaymentAmount', d.amount)}</asr:PaymentDetail>`,
+          )
           .join('')}</asr:DocumentPayment></asr:Payments>`;
   const flags = attrs([
     ['nonInteractive', t.nonInteractive === undefined ? undefined : String(t.nonInteractive)],
@@ -668,7 +702,10 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
     validateKey(key);
     if (!Array.isArray(items)) fail(`queues['${key}'] debe ser una lista`);
     if (key === MESSAGE_QUEUE) {
-      queues.set(key, items.map((item, index) => ({ locator: '', placedAt: undefined, placedBy: undefined, message: toMessage(item, index) })));
+      queues.set(
+        key,
+        items.map((item, index) => ({ locator: '', placedAt: undefined, placedBy: undefined, message: toMessage(item, index) })),
+      );
       continue;
     }
     queues.set(
@@ -756,10 +793,8 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
     ].join('');
   };
 
-  const accessRS = (inner: string): string =>
-    `<QueueAccessRS xmlns="${SWS_NAMESPACE}" xmlns:stl="${STL_NAMESPACE}" Version="2.1.1">${inner}</QueueAccessRS>`;
-  const placeRS = (inner: string): string =>
-    `<QueuePlaceRS xmlns="${SWS_NAMESPACE}" xmlns:stl="${STL_NAMESPACE}" Version="2.0.4">${inner}</QueuePlaceRS>`;
+  const accessRS = (inner: string): string => `<QueueAccessRS xmlns="${SWS_NAMESPACE}" xmlns:stl="${STL_NAMESPACE}" Version="2.1.1">${inner}</QueueAccessRS>`;
+  const placeRS = (inner: string): string => `<QueuePlaceRS xmlns="${SWS_NAMESPACE}" xmlns:stl="${STL_NAMESPACE}" Version="2.0.4">${inner}</QueuePlaceRS>`;
   const accessError = (message: string): string => accessRS(results('NotProcessed', hostResult('Error', message)));
   const placeError = (message: string): string => placeRS(results('NotProcessed', hostResult('Error', message)));
 
@@ -796,7 +831,10 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
    * error de host, en vez de ignorarlo.
    */
   const selectionOf = (rq: XmlNode, allowed: readonly string[]): { matches?: (entry: Entry) => boolean; error?: string } => {
-    const filters = nodes(rq.Selection).map((selection) => ({ fn: (attr(selection, 'Function') ?? '').toUpperCase(), criteria: attr(selection, 'Criteria') ?? '' }));
+    const filters = nodes(rq.Selection).map((selection) => ({
+      fn: (attr(selection, 'Function') ?? '').toUpperCase(),
+      criteria: attr(selection, 'Criteria') ?? '',
+    }));
     if (filters.length === 0) return {};
     const unsupported = filters.find((filter) => !allowed.includes(filter.fn));
     if (unsupported !== undefined) return { error: `sabre-client/testing: selection ${unsupported.fn} no está simulado (simula ${allowed.join(', ')})` };
@@ -830,8 +868,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
   const waiting = (session: Session, key: string, entries: readonly Entry[]): number =>
     entries.length - (session.inside?.key === key && entries[session.inside.index] !== undefined ? 1 : 0);
 
-  const countRS = (inner: string): string =>
-    `<QueueCountRS xmlns="${SWS_NAMESPACE}" xmlns:stl="${STL_NAMESPACE}" Version="2.2.1">${inner}</QueueCountRS>`;
+  const countRS = (inner: string): string => `<QueueCountRS xmlns="${SWS_NAMESPACE}" xmlns:stl="${STL_NAMESPACE}" Version="2.2.1">${inner}</QueueCountRS>`;
 
   /**
    * `count` de todo el PCC, de una cola o de un rango, como en CERT y producción (#213): con una
@@ -1038,7 +1075,9 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
       return counters;
     };
     const countersXml = (counters: Record<string, number>) =>
-      Object.entries(counters).map(([element, value]) => `<${element} Count="${value}"/>`).join('');
+      Object.entries(counters)
+        .map(([element, value]) => `<${element} Count="${value}"/>`)
+        .join('');
 
     let keys: string[];
     let withTotals = true;
@@ -1097,7 +1136,11 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
     const criteria = node(rq.SelectionCriteria) ?? {};
     const requestedPcc = text(criteria.PseudoCityCode);
     const requestedDate = text(criteria.ReportDate);
-    calls.push({ command: 'dailySalesSummary', ...(requestedPcc === undefined ? {} : { pcc: requestedPcc }), ...(requestedDate === undefined ? {} : { date: requestedDate }) });
+    calls.push({
+      command: 'dailySalesSummary',
+      ...(requestedPcc === undefined ? {} : { pcc: requestedPcc }),
+      ...(requestedDate === undefined ? {} : { date: requestedDate }),
+    });
     const pcc = requestedPcc ?? sessionPcc;
     const date = requestedDate ?? dailySalesDay.format(now());
     const day = dailySales.get(`${pcc} ${date}`) ?? { transactions: [] };
@@ -1109,9 +1152,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
       return `<asr:DailySalesSummaryRS ${namespaces} version="1.2.2">${resultsXml(errorXml('NotProcessed', day.errorCode, `sabre-client/testing: error ${day.errorCode} forzado`))}</asr:DailySalesSummaryRS>`;
     }
     const wanted = text(criteria.DocumentType);
-    const transactions = day.transactions.filter(
-      (t) => wanted === undefined || t.documentType === wanted || (wanted === 'RFND' && t.documentType === 'RFD'),
-    );
+    const transactions = day.transactions.filter((t) => wanted === undefined || t.documentType === wanted || (wanted === 'RFND' && t.documentType === 'RFD'));
     const deferred = day.status === 'deferred' ? { reportId: 'FAKE-REPORT', queryStillRunning: true, ...day.deferred } : undefined;
     const rootAttrs = attrs([
       ['isQueryStillRunning', String(deferred?.queryStillRunning ?? false)],

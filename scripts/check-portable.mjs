@@ -25,8 +25,7 @@ const patterns = [
   { name: 'uso de console.*', re: /\bconsole\s*\.\s*\w+/ },
 ];
 
-const importRe =
-  /(?:\bimport\s*(?:[\w*{}\s,]+\s*from\s*)?|\bexport\s*[\w*{}\s,]+\s*from\s*|\bimport\s*\()\s*['"]([^'"]+)['"]/g;
+const importRe = /(?:\bimport\s*(?:[\w*{}\s,]+\s*from\s*)?|\bexport\s*[\w*{}\s,]+\s*from\s*|\bimport\s*\()\s*['"]([^'"]+)['"]/g;
 
 function* walk(dir) {
   for (const entry of readdirSync(dir)) {

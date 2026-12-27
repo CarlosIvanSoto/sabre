@@ -2,7 +2,10 @@
 // probar sin Sabre. Los sobres son las fixtures sintéticas de U.1 con datos "reales" inventados
 // encima (nombre, localizadores, PCC, teléfono, correo, ReceivedFrom).
 import { describe, expect, it } from 'vitest';
-import { getReservationPayload as sdkGetReservationPayload, ignoreTransactionRequest as sdkIgnoreTransactionRequest } from '../src/reservation/stl-reservation.js';
+import {
+  getReservationPayload as sdkGetReservationPayload,
+  ignoreTransactionRequest as sdkIgnoreTransactionRequest,
+} from '../src/reservation/stl-reservation.js';
 import { createAnonymizer } from '../src/testing/anonymize.js';
 import getFixture from './fixtures/get-reservation.synthetic-guide.json';
 import {
@@ -88,20 +91,41 @@ describe('resolvePlan', () => {
       lock: 'confirm:ABC123:10,8',
       write: false,
     });
-    const remove = resolvePlan({ ...base, SABRE_UPDATE_STEP: 'remove', SABRE_UPDATE_LOCATOR: 'ABC123', SABRE_UPDATE_SEGMENT_IDS: '8', SABRE_UPDATE_RECEIVED_FROM: ' BX3 ' });
+    const remove = resolvePlan({
+      ...base,
+      SABRE_UPDATE_STEP: 'remove',
+      SABRE_UPDATE_LOCATOR: 'ABC123',
+      SABRE_UPDATE_SEGMENT_IDS: '8',
+      SABRE_UPDATE_RECEIVED_FROM: ' BX3 ',
+    });
     expect(remove).toMatchObject({ step: 'remove', segmentIds: ['8'], receivedFrom: 'BX3', lock: 'remove:ABC123:8', write: false });
-    expect(resolvePlan({ ...base, SABRE_UPDATE_STEP: 'remove', SABRE_UPDATE_LOCATOR: 'ABC123', SABRE_UPDATE_SEGMENT_IDS: '8', SABRE_UPDATE_RECEIVED_FROM: '  ' }).error).toMatch(/no puede ir vacío/);
+    expect(
+      resolvePlan({ ...base, SABRE_UPDATE_STEP: 'remove', SABRE_UPDATE_LOCATOR: 'ABC123', SABRE_UPDATE_SEGMENT_IDS: '8', SABRE_UPDATE_RECEIVED_FROM: '  ' })
+        .error,
+    ).toMatch(/no puede ir vacío/);
   });
 
   it('escribe solo con --write exacto en argv, en producción y con ReceivedFrom', () => {
     const env = { ...base, SABRE_UPDATE_STEP: 'confirm', SABRE_UPDATE_LOCATOR: 'ABC123', SABRE_UPDATE_EXPECTED_IDS: '8,10', SABRE_UPDATE_RECEIVED_FROM: 'BX3' };
     expect(resolvePlan(env, ['--write=confirm:ABC123:8,10'])).toMatchObject({ write: true, receivedFrom: 'BX3', lock: 'confirm:ABC123:8,10' });
-    for (const lock of ['confirm:ABC123', 'confirm:ABC123:10,8', 'confirm:ABC123:8', 'confirm:XYZ999:8,10', 'remove:ABC123:8,10', 'confirm', 'yes', '', 'confirm:abc123:8,10']) {
+    for (const lock of [
+      'confirm:ABC123',
+      'confirm:ABC123:10,8',
+      'confirm:ABC123:8',
+      'confirm:XYZ999:8,10',
+      'remove:ABC123:8,10',
+      'confirm',
+      'yes',
+      '',
+      'confirm:abc123:8,10',
+    ]) {
       expect(resolvePlan(env, [`--write=${lock}`]).error, lock).toMatch(/candado no cuadra/);
     }
     expect(resolvePlan({ ...env, SABRE_ENVIRONMENT: 'sandbox' }, ['--write=confirm:ABC123:8,10']).error).toMatch(/producción/);
     const { SABRE_UPDATE_RECEIVED_FROM: _, ...withoutReceivedFrom } = env;
-    expect(resolvePlan(withoutReceivedFrom, ['--write=confirm:ABC123:8,10']).error).toMatch(/falta SABRE_UPDATE_RECEIVED_FROM: la escritura no tiene default \(p\. ej\. SABRE_UPDATE_RECEIVED_FROM=BX3\)/);
+    expect(resolvePlan(withoutReceivedFrom, ['--write=confirm:ABC123:8,10']).error).toMatch(
+      /falta SABRE_UPDATE_RECEIVED_FROM: la escritura no tiene default \(p\. ej\. SABRE_UPDATE_RECEIVED_FROM=BX3\)/,
+    );
   });
 
   it('el candado no sale del entorno y argv no acepta otra cosa', () => {
@@ -127,7 +151,13 @@ describe('resolvePlan', () => {
   it('la vista previa usa BX3 de ejemplo si falta ReceivedFrom', () => {
     const plan = resolvePlan({ ...base, SABRE_UPDATE_STEP: 'confirm', SABRE_UPDATE_LOCATOR: 'ABC123', SABRE_UPDATE_EXPECTED_IDS: '10' });
     expect(previewUpdate(plan)).toContain('<ReceivedFrom><Name>BX3</Name></ReceivedFrom>');
-    const named = resolvePlan({ ...base, SABRE_UPDATE_STEP: 'confirm', SABRE_UPDATE_LOCATOR: 'ABC123', SABRE_UPDATE_EXPECTED_IDS: '10', SABRE_UPDATE_RECEIVED_FROM: 'BX3 JPEREZ' });
+    const named = resolvePlan({
+      ...base,
+      SABRE_UPDATE_STEP: 'confirm',
+      SABRE_UPDATE_LOCATOR: 'ABC123',
+      SABRE_UPDATE_EXPECTED_IDS: '10',
+      SABRE_UPDATE_RECEIVED_FROM: 'BX3 JPEREZ',
+    });
     expect(previewUpdate(named)).toContain('<ReceivedFrom><Name>BX3 JPEREZ</Name></ReceivedFrom>');
   });
 
@@ -222,7 +252,10 @@ const realistic = tkUn
   .replace('<stl19:FirstName>UNO</stl19:FirstName>', '<stl19:FirstName>MARÍA JOSÉ</stl19:FirstName>')
   .replace('<stl19:Name>TEST</stl19:Name>', '<stl19:Name>LUPITA ROMERO</stl19:Name>')
   .replace('<stl19:Number>0000000</stl19:Number>', '<stl19:Number>5512345678</stl19:Number>')
-  .replace('<stl19:EmailAddresses/>', '<stl19:EmailAddresses><stl19:EmailAddress id="12"><stl19:Address>maria.g@example.com</stl19:Address></stl19:EmailAddress></stl19:EmailAddresses>')
+  .replace(
+    '<stl19:EmailAddresses/>',
+    '<stl19:EmailAddresses><stl19:EmailAddress id="12"><stl19:Address>maria.g@example.com</stl19:Address></stl19:EmailAddress></stl19:EmailAddresses>',
+  )
   .replace('<stl19:Text>12354</stl19:Text>', '<stl19:Text>PAX VIP &amp; TKT 0012345678901</stl19:Text>');
 
 function scrubberFor() {
@@ -234,7 +267,21 @@ describe('createScrubber', () => {
   it('no deja datos reales en el GetReservationRS', () => {
     const { anonymizer, scrub } = scrubberFor();
     const out = scrub.xml(realistic);
-    for (const real of ['QWERTZ', 'JKLMNP', 'P8QA', 'ZQ7', 'GUTIÉRREZ', 'MARÍA', 'LUPITA', 'ROMERO', '5512345678', 'maria.g', 'example.com', '0012345678901', 'VIP']) {
+    for (const real of [
+      'QWERTZ',
+      'JKLMNP',
+      'P8QA',
+      'ZQ7',
+      'GUTIÉRREZ',
+      'MARÍA',
+      'LUPITA',
+      'ROMERO',
+      '5512345678',
+      'maria.g',
+      'example.com',
+      '0012345678901',
+      'VIP',
+    ]) {
       expect(out, real).not.toContain(real);
     }
     expect(scrub.leaks(out)).toEqual([]);
@@ -274,7 +321,18 @@ describe('createScrubber', () => {
     const booking = scrub.json({
       bookingId: 'QWERTZ',
       travelers: [{ givenName: 'MARÍA JOSÉ', surname: 'GUTIÉRREZ', emails: ['maria.g@example.com'], phones: [{ number: '5512345678' }] }],
-      flights: [{ itemId: '10', confirmationId: 'JKLMNP', flightNumber: 3309, airlineCode: 'B6', fromAirportCode: 'JFK', toAirportCode: 'FLL', departureDate: '2021-03-30', flightStatusCode: 'TK' }],
+      flights: [
+        {
+          itemId: '10',
+          confirmationId: 'JKLMNP',
+          flightNumber: 3309,
+          airlineCode: 'B6',
+          fromAirportCode: 'JFK',
+          toAirportCode: 'FLL',
+          departureDate: '2021-03-30',
+          flightStatusCode: 'TK',
+        },
+      ],
       creationDetails: { creationUserSabreId: 'ZQ7', agencyIataNumber: '12345678', userWorkPcc: 'P8QA' },
     });
     expect(booking.bookingId).toBe('AAAAAA');
@@ -349,8 +407,14 @@ describe('createScrubber: lo que no es texto de un elemento hoja (I-2)', () => {
   });
 
   it('Message y Banner se enmascaran; Code, Severity, Action y Service pasan solo con forma de código', () => {
-    expect(scrubbed('<Message>NAME PEREZ/JUAN 5512345678</Message><Banner>JUAN</Banner>').out).toBe('<Message>XXXX XXXXX/XXXX 9999999999</Message><Banner>XXXX</Banner>');
-    expect(scrubbed('<Code>ERR.SP.PROVIDER_ERROR</Code><Severity>MODERATE</Severity><eb:Action>GetReservationRQ</eb:Action><Action>CONFIRM-ALL</Action><eb:Service>UpdateReservationRQ</eb:Service>').out).toBe(
+    expect(scrubbed('<Message>NAME PEREZ/JUAN 5512345678</Message><Banner>JUAN</Banner>').out).toBe(
+      '<Message>XXXX XXXXX/XXXX 9999999999</Message><Banner>XXXX</Banner>',
+    );
+    expect(
+      scrubbed(
+        '<Code>ERR.SP.PROVIDER_ERROR</Code><Severity>MODERATE</Severity><eb:Action>GetReservationRQ</eb:Action><Action>CONFIRM-ALL</Action><eb:Service>UpdateReservationRQ</eb:Service>',
+      ).out,
+    ).toBe(
       '<Code>ERR.SP.PROVIDER_ERROR</Code><Severity>MODERATE</Severity><eb:Action>GetReservationRQ</eb:Action><Action>CONFIRM-ALL</Action><eb:Service>UpdateReservationRQ</eb:Service>',
     );
     expect(scrubbed('<Code>PEREZ JUAN</Code><Severity>ALTA 55</Severity>').out).toBe('<Code>XXXXX XXXX</Code><Severity>XXXX 99</Severity>');
@@ -400,7 +464,7 @@ describe('createScrubber: lo que no es texto de un elemento hoja (I-2)', () => {
 
   it('addNames también se puede llamar a mano', () => {
     const { scrub } = scrubberFor();
-    scrub.addNames(['O\'BRIEN', undefined], 'pax');
+    scrub.addNames(["O'BRIEN", undefined], 'pax');
     expect(scrub.leaks("pasajero O'BRIEN")).toEqual(['pax']);
   });
 
@@ -435,7 +499,17 @@ describe('scrubFixture: los falsos positivos del paso read (#272)', () => {
   const endEvent = (id: string, extra: Record<string, unknown> = {}) => ({
     level: 'info',
     message: 'sabre.request.end',
-    context: { protocol: 'soap', service: 'updateReservation', action: 'GetReservationRQ', attempt: 1, status: 200, durationMs: 12, messageId: id, warnings: 0, ...extra },
+    context: {
+      protocol: 'soap',
+      service: 'updateReservation',
+      action: 'GetReservationRQ',
+      attempt: 1,
+      status: 200,
+      durationMs: 12,
+      messageId: id,
+      warnings: 0,
+      ...extra,
+    },
   });
   /** Get Booking del mismo PNR: los vuelos de `realistic` (B6 3309 y 1908) también en `allSegments[].text`. */
   const booking = (extra: Record<string, unknown> = {}) => ({
@@ -456,7 +530,12 @@ describe('scrubFixture: los falsos positivos del paso read (#272)', () => {
     events = [endEvent(messageId)],
     rest = booking(),
     results = [{ step: 'GetReservationRQ Stateful', ok: true }],
-  }: { response?: string; events?: unknown[]; rest?: unknown; results?: unknown[] } = {}) {
+  }: {
+    response?: string;
+    events?: unknown[];
+    rest?: unknown;
+    results?: unknown[];
+  } = {}) {
     const { anonymizer, scrub } = scrubberFor();
     const fixture = scrubFixture(scrub, {
       recordedAt: '2026-11-21',
@@ -467,7 +546,13 @@ describe('scrubFixture: los falsos positivos del paso read (#272)', () => {
       events,
       requests: [
         { operation: 'reservation.get', protocol: 'soap', method: 'POST', url: 'https://example.test/websvc', body: request },
-        { operation: 'booking.get', protocol: 'rest', method: 'POST', url: 'https://example.test/v1/trip/orders/getBooking', body: JSON.stringify({ confirmationId: 'QWERTZ' }) },
+        {
+          operation: 'booking.get',
+          protocol: 'rest',
+          method: 'POST',
+          url: 'https://example.test/v1/trip/orders/getBooking',
+          body: JSON.stringify({ confirmationId: 'QWERTZ' }),
+        },
       ],
       responses: [
         { operation: 'reservation.get', status: 200, attempts: 1, body: response },
@@ -484,7 +569,8 @@ describe('scrubFixture: los falsos positivos del paso read (#272)', () => {
     const { details, general, text } = fixtureFor();
     expect(details).toEqual([]);
     expect(general).toEqual([]);
-    for (const real of ['QWERTZ', 'JKLMNP', 'P8QA', 'ZQ7', 'GUTIÉRREZ', 'MARÍA', 'LUPITA', '5512345678', 'maria.g', '0012345678901']) expect(text, real).not.toContain(real);
+    for (const real of ['QWERTZ', 'JKLMNP', 'P8QA', 'ZQ7', 'GUTIÉRREZ', 'MARÍA', 'LUPITA', '5512345678', 'maria.g', '0012345678901'])
+      expect(text, real).not.toContain(real);
   });
 
   it('el MessageId se tapa en el sobre, en el request y en el evento del logger', () => {
@@ -599,7 +685,10 @@ describe('scrubFixture: los falsos positivos del paso read (#272)', () => {
 
     it('un MessageId dentro de otro número no se toca: el boleto entero sigue vigilado', () => {
       const ticket = `00${messageId}`;
-      const { details, text } = fixtureFor({ events: [endEvent(messageId, { note: `TKT ${ticket}` })], rest: { bookingId: 'QWERTZ', flightTickets: [{ number: ticket }] } });
+      const { details, text } = fixtureFor({
+        events: [endEvent(messageId, { note: `TKT ${ticket}` })],
+        rest: { bookingId: 'QWERTZ', flightTickets: [{ number: ticket }] },
+      });
       expect(text).toContain(ticket);
       expect(fields(details)).toEqual([`number=${ticket}`]);
     });
@@ -611,20 +700,33 @@ describe('scrubFixture: los falsos positivos del paso read (#272)', () => {
 
     it('A: un remark que contiene el MessageId real, repetido en un evento, sigue siendo fuga', () => {
       const remark = `REF ${messageId} GOMEZ`;
-      const { details, text } = fixtureFor({ response: withText(remark), events: [endEvent(messageId), warn({ remark: `remark: ${remark}` })], rest: { bookingId: 'QWERTZ' } });
+      const { details, text } = fixtureFor({
+        response: withText(remark),
+        events: [endEvent(messageId), warn({ remark: `remark: ${remark}` })],
+        rest: { bookingId: 'QWERTZ' },
+      });
       expect(fields(details)).toEqual([`Text=${remark}`]);
       expect(text).toContain('GOMEZ');
     });
 
     it('B: un context.messageId corto no se registra: se vigila, y el teléfono que lo contiene sigue siendo fuga', () => {
-      const { details, text } = fixtureFor({ response: withPhone('555 1234'), events: [endEvent('555'), warn({ note: 'TEL 555 1234' })], rest: { bookingId: 'QWERTZ' } });
+      const { details, text } = fixtureFor({
+        response: withPhone('555 1234'),
+        events: [endEvent('555'), warn({ note: 'TEL 555 1234' })],
+        rest: { bookingId: 'QWERTZ' },
+      });
       expect(fields(details)).toEqual(['Number=555 1234', 'MessageId=555']);
       expect(text).toContain('TEL 555 1234');
     });
 
     it('C: un MessageId del sobre sin forma de MessageId se tapa y se vigila, y el teléfono que lo contiene sigue siendo fuga', () => {
       const response = withPhone('4455 1234').replace(`<eb:MessageId>${messageId}</eb:MessageId>`, '<eb:MessageId>4455</eb:MessageId>');
-      const { fixture, details } = fixtureFor({ response, events: [], rest: { bookingId: 'QWERTZ' }, results: [{ step: 'read', ok: true, note: 'TEL 4455 1234' }] });
+      const { fixture, details } = fixtureFor({
+        response,
+        events: [],
+        rest: { bookingId: 'QWERTZ' },
+        results: [{ step: 'read', ok: true, note: 'TEL 4455 1234' }],
+      });
       expect(fixture.responses[0].body).toContain('<eb:MessageId>9999</eb:MessageId>');
       expect(fixture.results[0].note).toBe('TEL 4455 1234');
       expect(fields(details)).toEqual(['MessageId=4455', 'Number=4455 1234']);
@@ -666,14 +768,41 @@ describe('segmentos', () => {
   const segments = readStlReservation(tkUn).segments;
 
   it('lee los tres ids y cuenta los estados', () => {
-    expect(segments[1]).toMatchObject({ segmentId: '10', airId: '10', productId: '10', status: 'TK', carrier: 'B6', flightNumber: '3309', from: 'JFK', to: 'FLL' });
+    expect(segments[1]).toMatchObject({
+      segmentId: '10',
+      airId: '10',
+      productId: '10',
+      status: 'TK',
+      carrier: 'B6',
+      flightNumber: '3309',
+      from: 'JFK',
+      to: 'FLL',
+    });
     expect(statusCounts(segments)).toEqual({ UN: 1, TK: 1, HK: 1 });
   });
 
   it('compara Air@id con flights[].itemId (Q-140)', () => {
     const flights = [
-      { itemId: '10', airlineCode: 'B6', flightNumber: 3309, fromAirportCode: 'JFK', toAirportCode: 'FLL', departureDate: '2021-03-30', departureTime: '12:45', flightStatusCode: 'TK' },
-      { itemId: '9', airlineCode: 'B6', flightNumber: 1908, fromAirportCode: 'FLL', toAirportCode: 'JFK', departureDate: '2021-04-15', departureTime: '12:00', flightStatusCode: 'HK' },
+      {
+        itemId: '10',
+        airlineCode: 'B6',
+        flightNumber: 3309,
+        fromAirportCode: 'JFK',
+        toAirportCode: 'FLL',
+        departureDate: '2021-03-30',
+        departureTime: '12:45',
+        flightStatusCode: 'TK',
+      },
+      {
+        itemId: '9',
+        airlineCode: 'B6',
+        flightNumber: 1908,
+        fromAirportCode: 'FLL',
+        toAirportCode: 'JFK',
+        departureDate: '2021-04-15',
+        departureTime: '12:00',
+        flightStatusCode: 'HK',
+      },
     ];
     const result = compareSegmentIds(segments, flights);
     // El UN (8) y el TK (10) son el mismo vuelo el mismo día: la hora los separa.
@@ -701,21 +830,54 @@ describe('segmentos', () => {
     const pnr = readStlReservation(tkUn);
     expect(pnr).toMatchObject({ passengers: 1, numberInParty: '1', ticketing: { issued: false, children: ['FutureTicketing'] } });
     const row = scanRow(new Set([5, 6]), 'QWERTZ', pnr, (t: string) => t);
-    expect(row).toMatchObject({ cola: '5,6', localizador: 'QWERTZ', aerolíneas: 'B6', HK: 1, otros: '—', boleto: 'desconocido (FutureTicketing)', marriage: 'no', pax: 1, errores: '—' });
+    expect(row).toMatchObject({
+      cola: '5,6',
+      localizador: 'QWERTZ',
+      aerolíneas: 'B6',
+      HK: 1,
+      otros: '—',
+      boleto: 'desconocido (FutureTicketing)',
+      marriage: 'no',
+      pax: 1,
+      errores: '—',
+    });
     expect(row.viejos).toMatch(/^8 UN B6\d+ \w{3}-\w{3} \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
     expect(row.nuevos).toMatch(/^10 TK B63309 JFK-FLL /);
   });
 
   it('scanRow: boleto, marriage con grupo y los otros estados de CONFIRM-ALL', () => {
-    const segment = (airId: string, status: string, marriage?: { group: string }) => ({ airId, status, carrier: 'AM', flightNumber: '1', from: 'MEX', to: 'CUN', departure: '2026-12-01T10:00:00', marriage });
+    const segment = (airId: string, status: string, marriage?: { group: string }) => ({
+      airId,
+      status,
+      carrier: 'AM',
+      flightNumber: '1',
+      from: 'MEX',
+      to: 'CUN',
+      departure: '2026-12-01T10:00:00',
+      marriage,
+    });
     const pnr = {
-      segments: [segment('1', 'HX', { group: '2' }), segment('2', 'TK', { group: '2' }), segment('3', 'KK'), segment('4', 'KK'), segment('5', 'TL', { group: '0' })],
+      segments: [
+        segment('1', 'HX', { group: '2' }),
+        segment('2', 'TK', { group: '2' }),
+        segment('3', 'KK'),
+        segment('4', 'KK'),
+        segment('5', 'TL', { group: '0' }),
+      ],
       passengers: 0,
       numberInParty: '3',
       ticketing: { issued: true, children: ['TicketDetails'] },
       errors: [{ code: 'WARN.X' }],
     };
-    expect(scanRow([5], 'ABC123', pnr, (t: string) => t)).toMatchObject({ viejos: '1 HX AM1 MEX-CUN 2026-12-01 10:00', nuevos: '2 TK AM1 MEX-CUN 2026-12-01 10:00', otros: 'KK×2 TL×1', boleto: 'sí', marriage: 'sí (2)', pax: 3, errores: 'WARN.X: sin mensaje' });
+    expect(scanRow([5], 'ABC123', pnr, (t: string) => t)).toMatchObject({
+      viejos: '1 HX AM1 MEX-CUN 2026-12-01 10:00',
+      nuevos: '2 TK AM1 MEX-CUN 2026-12-01 10:00',
+      otros: 'KK×2 TL×1',
+      boleto: 'sí',
+      marriage: 'sí (2)',
+      pax: 3,
+      errores: 'WARN.X: sin mensaje',
+    });
     expect(scanRow([5], 'ABC123', { ...pnr, ticketing: undefined }, (t: string) => t).boleto).toBe('desconocido (sin TicketingInfo)');
   });
 });
@@ -780,7 +942,13 @@ describe('aaaCommand', () => {
 
 describe('parseAaaScreen: sin ella el script aborta antes de leer o escribir', () => {
   it('confirma solo la línea <PCC>.<home>*<sine>.<duty> con el PCC pedido', () => {
-    expect(parseAaaScreen('8AYC.H8GI*AWS.A\nNO MESSAGE..12NOV', '8AYC')).toEqual({ ok: true, reason: 'el host confirma el AAA 8AYC', activePcc: '8AYC', home: 'H8GI', sine: 'AWS' });
+    expect(parseAaaScreen('8AYC.H8GI*AWS.A\nNO MESSAGE..12NOV', '8AYC')).toEqual({
+      ok: true,
+      reason: 'el host confirma el AAA 8AYC',
+      activePcc: '8AYC',
+      home: 'H8GI',
+      sine: 'AWS',
+    });
     expect(parseAaaScreen('  P8AB.BX3*AWS.A', 'P8AB').ok).toBe(true);
     expect(parseAaaScreen('\r\n8AYC.H8GI*AWS.A\r\n', '8AYC').ok).toBe(true);
   });
@@ -915,7 +1083,11 @@ describe('resolveSessionContext (SABRE_SESSION_CONTEXT)', () => {
   it('resolvePlan lo deja en el plan de scan y read y corta si no es válido', () => {
     const session = { ...base, SABRE_SESSION_PCC: 'P8AB', SABRE_SESSION_CONTEXT: 'context-change-cpaid' };
     expect(resolvePlan({ ...session, SABRE_UPDATE_STEP: 'scan' })).toMatchObject({ step: 'scan', sessionPcc: 'P8AB', sessionContext: 'context-change-cpaid' });
-    expect(resolvePlan({ ...session, SABRE_UPDATE_STEP: 'read', SABRE_UPDATE_LOCATOR: 'ABC123' })).toMatchObject({ step: 'read', sessionPcc: 'P8AB', sessionContext: 'context-change-cpaid' });
+    expect(resolvePlan({ ...session, SABRE_UPDATE_STEP: 'read', SABRE_UPDATE_LOCATOR: 'ABC123' })).toMatchObject({
+      step: 'read',
+      sessionPcc: 'P8AB',
+      sessionContext: 'context-change-cpaid',
+    });
     // Sin la variable, la variante es aaa.
     expect(resolvePlan({ ...base, SABRE_SESSION_PCC: 'P8AB' })).toMatchObject({ sessionContext: 'aaa' });
     expect(resolvePlan({ ...base, SABRE_SESSION_CONTEXT: 'context-change' }).error).toMatch(/pide SABRE_SESSION_PCC/);
@@ -952,7 +1124,11 @@ describe('contextChangePayload', () => {
 
 describe('parseContextChange', () => {
   const token = 'Shared/IDL:IceSess\\/SessMgr:1\\.0.IDL/Common/!ICESMS\\/STSB!1769772916289!4392!517!2';
-  const ok = { ApplicationResults: { '@status': 'Complete' }, SecurityToken: { '@Updated': 'true', '#text': token }, Text: ['P8AB.H8GI*AWS.A', 'NO MESSAGE..30JAN'] };
+  const ok = {
+    ApplicationResults: { '@status': 'Complete' },
+    SecurityToken: { '@Updated': 'true', '#text': token },
+    Text: ['P8AB.H8GI*AWS.A', 'NO MESSAGE..30JAN'],
+  };
 
   it('confirma con Complete y un Text que empieza con el PCC', () => {
     const result = parseContextChange(ok, 'P8AB');
@@ -1001,7 +1177,12 @@ describe('firstReadError y formatReadError', () => {
 
   it('devuelve el primer error de lectura, completo', () => {
     expect(firstReadError(results)).toEqual({ step: 'revisar 2', ...err });
-    expect(firstReadError([{ step: 'cola 5', ok: false, error: { name: 'E' } }, { step: 'revisar 1', ok: true }])).toBeUndefined();
+    expect(
+      firstReadError([
+        { step: 'cola 5', ok: false, error: { name: 'E' } },
+        { step: 'revisar 1', ok: true },
+      ]),
+    ).toBeUndefined();
     expect(firstReadError([])).toBeUndefined();
   });
 
@@ -1024,9 +1205,9 @@ describe('readCandidates: Trip o Stateful con IgnoreTransaction, nunca un ET', (
     { locator: 'CCCCCC', queues: [5, 6] },
   ];
   /** Una sesión falsa: responde cada request con `answer` y los anota. */
-  function fakeSession(answer: (request: { action: string, payload: string }) => unknown) {
-    const sent: Array<{ action: string, payload: string, operation: string }> = [];
-    const send = async (request: { action: string, payload: string, operation: string }) => {
+  function fakeSession(answer: (request: { action: string; payload: string }) => unknown) {
+    const sent: Array<{ action: string; payload: string; operation: string }> = [];
+    const send = async (request: { action: string; payload: string; operation: string }) => {
       sent.push(request);
       const result = answer(request);
       if (result instanceof Error) throw result;
@@ -1042,7 +1223,7 @@ describe('readCandidates: Trip o Stateful con IgnoreTransaction, nunca un ET', (
     return { sent, send, step };
   }
   const ok = { raw: tkUn };
-  const noEndTransaction = (sent: Array<{ action: string, payload: string }>) => {
+  const noEndTransaction = (sent: Array<{ action: string; payload: string }>) => {
     for (const request of sent) {
       expect(request.action).not.toMatch(/EndTransaction/);
       expect(request.payload).not.toMatch(/EndTransaction/);
@@ -1055,18 +1236,43 @@ describe('readCandidates: Trip o Stateful con IgnoreTransaction, nunca un ET', (
     expect(stopped).toBeUndefined();
     expect(sent.map((r) => r.action)).toEqual(['GetReservationRQ', 'GetReservationRQ', 'GetReservationRQ']);
     expect(sent.every((r) => r.payload.includes('<RequestType>Trip</RequestType>'))).toBe(true);
-    expect(reads.map((r) => [r.locator, r.ok, r.pnr.hasReservation])).toEqual([['AAAAAA', true, true], ['BBBBBB', true, true], ['CCCCCC', true, true]]);
+    expect(reads.map((r) => [r.locator, r.ok, r.pnr.hasReservation])).toEqual([
+      ['AAAAAA', true, true],
+      ['BBBBBB', true, true],
+      ['CCCCCC', true, true],
+    ]);
     noEndTransaction(sent);
   });
 
   it('Stateful manda IgnoreTransaction después de cada lectura, también si falló', async () => {
-    const { sent, send, step } = fakeSession((r) => (r.action === 'IgnoreTransactionLLSRQ' ? {} : r.payload.includes('BBBBBB') ? Object.assign(new Error('Viewership'), { raw: errorRs('700102', 'Viewership is restricted for the PNR (PNR not created by P8QA)') }) : ok));
+    const { sent, send, step } = fakeSession((r) =>
+      r.action === 'IgnoreTransactionLLSRQ'
+        ? {}
+        : r.payload.includes('BBBBBB')
+          ? Object.assign(new Error('Viewership'), { raw: errorRs('700102', 'Viewership is restricted for the PNR (PNR not created by P8QA)') })
+          : ok,
+    );
     const { reads, stopped } = await readCandidates({ candidates, requestType: 'Stateful', send, step });
     expect(stopped).toBeUndefined();
-    expect(sent.map((r) => r.action)).toEqual(['GetReservationRQ', 'IgnoreTransactionLLSRQ', 'GetReservationRQ', 'IgnoreTransactionLLSRQ', 'GetReservationRQ', 'IgnoreTransactionLLSRQ']);
-    expect(sent.filter((r) => r.action === 'GetReservationRQ').every((r) => r.payload === getReservationPayload(r.payload.match(/<Locator>(\w+)</)![1]!, 'Stateful'))).toBe(true);
+    expect(sent.map((r) => r.action)).toEqual([
+      'GetReservationRQ',
+      'IgnoreTransactionLLSRQ',
+      'GetReservationRQ',
+      'IgnoreTransactionLLSRQ',
+      'GetReservationRQ',
+      'IgnoreTransactionLLSRQ',
+    ]);
+    expect(
+      sent
+        .filter((r) => r.action === 'GetReservationRQ')
+        .every((r) => r.payload === getReservationPayload(r.payload.match(/<Locator>(\w+)</)![1]!, 'Stateful')),
+    ).toBe(true);
     expect(sent.find((r) => r.action === 'IgnoreTransactionLLSRQ')).toMatchObject({ ...ignoreTransactionRequest('reservation.scan.ignore') });
-    expect(reads[1]).toMatchObject({ locator: 'BBBBBB', ok: false, pnr: { hasReservation: false, errors: [{ code: '700102', message: 'Viewership is restricted for the PNR (PNR not created by P8QA)' }] } });
+    expect(reads[1]).toMatchObject({
+      locator: 'BBBBBB',
+      ok: false,
+      pnr: { hasReservation: false, errors: [{ code: '700102', message: 'Viewership is restricted for the PNR (PNR not created by P8QA)' }] },
+    });
     noEndTransaction(sent);
   });
 
@@ -1082,7 +1288,10 @@ describe('readCandidates: Trip o Stateful con IgnoreTransaction, nunca un ET', (
     for (const code of ['700411', '700412']) {
       const { sent, send, step } = fakeSession((r) => (r.action === 'IgnoreTransactionLLSRQ' ? {} : { raw: errorRs(code, 'pendiente') }));
       const { reads, stopped } = await readCandidates({ candidates, requestType: 'Stateful', send, step });
-      expect(sent.map((r) => r.action), code).toEqual(['GetReservationRQ', 'IgnoreTransactionLLSRQ']);
+      expect(
+        sent.map((r) => r.action),
+        code,
+      ).toEqual(['GetReservationRQ', 'IgnoreTransactionLLSRQ']);
       expect(reads, code).toHaveLength(1);
       expect(stopped, code).toMatch(new RegExp(`dio ${code}`));
       noEndTransaction(sent);
@@ -1095,7 +1304,10 @@ describe('readCandidates: Trip o Stateful con IgnoreTransaction, nunca un ET', (
     for (const fails of [false, true]) {
       const { sent, send, step } = fakeSession((r) => (r.action === 'GetReservationRQ' && fails ? new Error('700102') : ok));
       const { read, ignored } = await readStateful({ locator: 'AAAAAA', send, step, hooks, name: 'GetReservationRQ Stateful' });
-      expect(sent.map((r) => r.action), String(fails)).toEqual(['GetReservationRQ', 'IgnoreTransactionLLSRQ']);
+      expect(
+        sent.map((r) => r.action),
+        String(fails),
+      ).toEqual(['GetReservationRQ', 'IgnoreTransactionLLSRQ']);
       expect(sent[0], String(fails)).toMatchObject({ ...getReservationRequest('AAAAAA', 'Stateful', 'reservation.get'), ...hooks });
       expect(sent[1], String(fails)).toEqual(ignoreTransactionRequest('reservation.get.ignore'));
       expect(read.error !== undefined, String(fails)).toBe(fails);
@@ -1119,8 +1331,13 @@ describe('readCandidates: Trip o Stateful con IgnoreTransaction, nunca un ET', (
   });
 
   it('reservationOfError: los Errors del sobre, o el código y mensaje del error', () => {
-    expect(reservationOfError(Object.assign(new Error('x'), { raw: errorRs('700102', 'Viewership') })).errors).toEqual([{ code: '700102', message: 'Viewership', severity: 'MODERATE' }]);
-    expect(reservationOfError(Object.assign(new Error('se cortó'), { code: 'TIMEOUT' }))).toMatchObject({ hasReservation: false, errors: [{ code: 'TIMEOUT', message: 'se cortó' }] });
+    expect(reservationOfError(Object.assign(new Error('x'), { raw: errorRs('700102', 'Viewership') })).errors).toEqual([
+      { code: '700102', message: 'Viewership', severity: 'MODERATE' },
+    ]);
+    expect(reservationOfError(Object.assign(new Error('se cortó'), { code: 'TIMEOUT' }))).toMatchObject({
+      hasReservation: false,
+      errors: [{ code: 'TIMEOUT', message: 'se cortó' }],
+    });
     expect(reservationOfError(Object.assign(new Error('raro'), { raw: '{"no":"xml"}' })).errors).toEqual([{ code: undefined, message: 'raro' }]);
   });
 });
@@ -1130,12 +1347,20 @@ describe('los Errors de GetReservationRS en la consola: completos y con alias', 
   function show() {
     const { scrub } = scrubberFor();
     scrub.alias('QWERTZ');
-    const alias = pccAliasText([['P8QA', 'P8'], ['XY12', 'home'], [undefined, 'P8'], ['', 'x']]);
+    const alias = pccAliasText([
+      ['P8QA', 'P8'],
+      ['XY12', 'home'],
+      [undefined, 'P8'],
+      ['', 'x'],
+    ]);
     return { scrub, show: (text: string) => scrub.text(alias(text)) };
   }
 
   it('pccAliasText cambia cada PCC como palabra completa', () => {
-    const alias = pccAliasText([['P8QA', 'P8'], ['XY12', 'home']]);
+    const alias = pccAliasText([
+      ['P8QA', 'P8'],
+      ['XY12', 'home'],
+    ]);
     expect(alias('by P8QA, XY12.')).toBe('by P8, home.');
     expect(alias('P8QAX XXY12 P8QA')).toBe('P8QAX XXY12 P8');
     expect(pccAliasText([])('sin cambios')).toBe('sin cambios');
@@ -1143,8 +1368,16 @@ describe('los Errors de GetReservationRS en la consola: completos y con alias', 
 
   it('formatStlErrors: código, mensaje completo y severidad, sin PCC ni localizador reales', () => {
     const { scrub, show: s } = show();
-    const text = formatStlErrors([{ code: '700102', message, severity: 'MODERATE' }, { code: '700226', message: 'PNR not found' }], s);
-    expect(text).toBe(`700102: Viewership is restricted for the PNR (PNR not created by P8, home home) ${scrub.alias('QWERTZ')} (MODERATE) · 700226: PNR not found`);
+    const text = formatStlErrors(
+      [
+        { code: '700102', message, severity: 'MODERATE' },
+        { code: '700226', message: 'PNR not found' },
+      ],
+      s,
+    );
+    expect(text).toBe(
+      `700102: Viewership is restricted for the PNR (PNR not created by P8, home home) ${scrub.alias('QWERTZ')} (MODERATE) · 700226: PNR not found`,
+    );
     expect(text).not.toMatch(/P8QA|XY12|QWERTZ/);
     expect(formatStlErrors([], s)).toBe('—');
     expect(() => formatStlErrors([], undefined as never)).toThrow(TypeError);

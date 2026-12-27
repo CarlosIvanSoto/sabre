@@ -82,7 +82,10 @@ export interface QueueRange {
 export function validateQueueRange(value: unknown, label: string): asserts value is QueueRange {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(`${label} debe ser { start, end }`);
   const { start, end } = value as { start?: unknown; end?: unknown };
-  for (const [name, bound] of [['start', start], ['end', end]] as const) {
+  for (const [name, bound] of [
+    ['start', start],
+    ['end', end],
+  ] as const) {
     if (typeof bound !== 'number' || !Number.isInteger(bound) || bound < MIN_QUEUE_NUMBER || bound > MAX_QUEUE_NUMBER) {
       fail(`${label}.${name} debe ser un número de cola entero de ${MIN_QUEUE_NUMBER} a ${MAX_QUEUE_NUMBER}`);
     }

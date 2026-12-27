@@ -704,7 +704,8 @@ export interface BookingProfile {
 export type BookingGenderEnum = 'FEMALE' | 'MALE' | 'INFANT_FEMALE' | 'INFANT_MALE' | 'UNDISCLOSED' | 'UNDEFINED' | (string & {});
 
 /** Identifies the type of the traveler. */
-export type BookingTravelerTypeEnum = 'ADULT' | 'AGENT' | 'AIRLINE' | 'CHILD' | 'EDUCATION' | 'GOVERNMENT' | 'GROUP' | 'INFANT' | 'MILITARY' | 'SENIOR' | 'SPECIAL' | 'YOUTH' | (string & {});
+export type BookingTravelerTypeEnum =
+  'ADULT' | 'AGENT' | 'AIRLINE' | 'CHILD' | 'EDUCATION' | 'GOVERNMENT' | 'GROUP' | 'INFANT' | 'MILITARY' | 'SENIOR' | 'SPECIAL' | 'YOUTH' | (string & {});
 
 /** Contains phone details. */
 export interface BookingPhoneResponse {
@@ -1349,7 +1350,22 @@ export interface BookingInitialSellingFare {
 }
 
 /** Identifies the type associated with the particular remark. */
-export type BookingRemarkTypeEnum = 'GENERAL' | 'HISTORICAL' | 'CLIENT_ADDRESS' | 'ALPHA_CODED' | 'DELIVERY_ADDRESS' | 'ITINERARY' | 'INVOICE' | 'HIDDEN' | 'CORPORATE' | 'FORM_OF_PAYMENT' | 'PRINT_ON_TICKET' | 'FILLER_STRIP' | 'INTERFACE' | 'QUEUE_PLACE' | (string & {});
+export type BookingRemarkTypeEnum =
+  | 'GENERAL'
+  | 'HISTORICAL'
+  | 'CLIENT_ADDRESS'
+  | 'ALPHA_CODED'
+  | 'DELIVERY_ADDRESS'
+  | 'ITINERARY'
+  | 'INVOICE'
+  | 'HIDDEN'
+  | 'CORPORATE'
+  | 'FORM_OF_PAYMENT'
+  | 'PRINT_ON_TICKET'
+  | 'FILLER_STRIP'
+  | 'INTERFACE'
+  | 'QUEUE_PLACE'
+  | (string & {});
 
 /** Contains hotel object reference by `itemId`. */
 export interface BookingHotelReference {
@@ -1816,7 +1832,22 @@ export interface BookingCommonOtherServiceInformation {
 }
 
 /** Identifies the booking status of the item. */
-export type BookingStatusNameEnum = 'Confirmed' | 'Waitlisted' | 'On Request' | 'Pending' | 'Cancelled' | 'Infant/No Seat' | 'Priority Waitlist' | 'Quote' | 'Space Available' | 'Unconfirmed' | 'Pending Quote' | 'No Seat' | 'Standby' | 'Unknown' | (string & {});
+export type BookingStatusNameEnum =
+  | 'Confirmed'
+  | 'Waitlisted'
+  | 'On Request'
+  | 'Pending'
+  | 'Cancelled'
+  | 'Infant/No Seat'
+  | 'Priority Waitlist'
+  | 'Quote'
+  | 'Space Available'
+  | 'Unconfirmed'
+  | 'Pending Quote'
+  | 'No Seat'
+  | 'Standby'
+  | 'Unknown'
+  | (string & {});
 
 /**
  * Identifies the association type of the accounting item, which indicates to whom the fare is
@@ -1830,7 +1861,8 @@ export type BookingFareApplicationTypeEnum = 'Single Traveler' | 'All Travelers'
 export type BookingAccountingFormOfPaymentTypeEnum = 'Cash' | 'Check' | 'Check or Cash' | 'Payment Card' | 'Masked Payment Card' | 'Unknown' | (string & {});
 
 /** Identifies the ticket operation which triggered automatic accounting item creation. */
-export type BookingAccountingItemCreationTypeEnum = 'First Issuance' | 'Exchange' | 'Refund' | 'Low Cost Carrier' | 'Ancillary Fee' | 'Credit Card Fee' | 'Booking Fee' | (string & {});
+export type BookingAccountingItemCreationTypeEnum =
+  'First Issuance' | 'Exchange' | 'Refund' | 'Low Cost Carrier' | 'Ancillary Fee' | 'Credit Card Fee' | 'Booking Fee' | (string & {});
 
 /** Indicates the type of tariff basis. */
 export type BookingTariffBasisTypeEnum = 'Domestic' | 'Foreign' | 'International' | (string & {});
@@ -1886,7 +1918,25 @@ export interface BookingAddress {
 }
 
 /** Identifies the type of passenger document. */
-export type BookingDocumentTypeEnum = 'PASSPORT' | 'VISA' | 'SECURE_FLIGHT_PASSENGER_DATA' | 'RESIDENCE_ADDRESS' | 'DESTINATION_ADDRESS' | 'KNOWN_TRAVELER_NUMBER' | 'REDRESS_NUMBER' | 'ALIEN_RESIDENT' | 'PERMANENT_RESIDENT' | 'FACILITATION_DOCUMENT' | 'NATIONAL_ID_CARD' | 'NEXUS_CARD' | 'MILITARY' | 'NATURALIZATION_CERTIFICATE' | 'REFUGEE_REENTRY_PERMIT' | 'BORDER_CROSSING_CARD' | 'FISCAL_ID' | (string & {});
+export type BookingDocumentTypeEnum =
+  | 'PASSPORT'
+  | 'VISA'
+  | 'SECURE_FLIGHT_PASSENGER_DATA'
+  | 'RESIDENCE_ADDRESS'
+  | 'DESTINATION_ADDRESS'
+  | 'KNOWN_TRAVELER_NUMBER'
+  | 'REDRESS_NUMBER'
+  | 'ALIEN_RESIDENT'
+  | 'PERMANENT_RESIDENT'
+  | 'FACILITATION_DOCUMENT'
+  | 'NATIONAL_ID_CARD'
+  | 'NEXUS_CARD'
+  | 'MILITARY'
+  | 'NATURALIZATION_CERTIFICATE'
+  | 'REFUGEE_REENTRY_PERMIT'
+  | 'BORDER_CROSSING_CARD'
+  | 'FISCAL_ID'
+  | (string & {});
 
 /**
  * Identifies the passenger document subtype for `documentType` set to `FISCAL_ID`. Can be `RUC`
@@ -1899,7 +1949,20 @@ export type BookingDocumentSubTypeEnum = 'RUC' | 'CUIT/CUIL' | 'NIT' | (string &
  * Identifies the type of the passenger's passport document. Applies to identity documents with the
  * `documentType` parameter set to `PASSPORT`.
  */
-export type BookingPassportTypeResponseEnum = 'National Passport' | 'Emergency Passport' | 'Diplomatic Passport' | 'Official/Service Passport' | 'Refugee Passport' | 'Alien Passport' | 'Stateless/Special Passport' | 'Laissez-passer Passport' | 'Mission/Service Passport' | 'Single Sheet Emergency Passport' | 'Passport' | 'Unknown' | (string & {});
+export type BookingPassportTypeResponseEnum =
+  | 'National Passport'
+  | 'Emergency Passport'
+  | 'Diplomatic Passport'
+  | 'Official/Service Passport'
+  | 'Refugee Passport'
+  | 'Alien Passport'
+  | 'Stateless/Special Passport'
+  | 'Laissez-passer Passport'
+  | 'Mission/Service Passport'
+  | 'Single Sheet Emergency Passport'
+  | 'Passport'
+  | 'Unknown'
+  | (string & {});
 
 /**
  * Identifies the type of the passenger’s visa document. Applies to identity documents with the
@@ -1916,7 +1979,17 @@ export type BookingProgramTypeEnum = 'FREQUENT_FLYER' | 'FREQUENT_RENTER' | 'LOY
  * Miscellaneous Document (EMD) that will be issued for the subcode identified in this record. The
  * UNKNOWN option is used for the read-only purpose by getBooking API.
  */
-export type BookingReasonForIssuanceEnum = 'AIR_TRANSPORTATION' | 'SURFACE_TRANSPORTATION_NON_AIR_SERVICES' | 'BAGGAGE' | 'FINANCIAL_IMPACT' | 'AIRPORT_SERVICES' | 'MERCHANDISE' | 'INFLIGHT_SERVICES' | 'INDIVIDUAL_AIRLINE_USE' | 'UNKNOWN' | (string & {});
+export type BookingReasonForIssuanceEnum =
+  | 'AIR_TRANSPORTATION'
+  | 'SURFACE_TRANSPORTATION_NON_AIR_SERVICES'
+  | 'BAGGAGE'
+  | 'FINANCIAL_IMPACT'
+  | 'AIRPORT_SERVICES'
+  | 'MERCHANDISE'
+  | 'INFLIGHT_SERVICES'
+  | 'INDIVIDUAL_AIRLINE_USE'
+  | 'UNKNOWN'
+  | (string & {});
 
 /** The application source that provides the ancillary service. */
 export type BookingAncillarySourceEnum = 'ATPCO' | 'MERCHANDISING_MANAGER' | (string & {});
@@ -1931,7 +2004,16 @@ export type BookingAncillarySourceEnum = 'ATPCO' | 'MERCHANDISING_MANAGER' | (st
 export type BookingFlightApplicabilityTypeEnum = 'Single' | 'Multiple' | 'Unknown' | (string & {});
 
 /** Identifies the meaningful value describing the ancillary status. */
-export type BookingAncillaryStatusNameEnum = 'Confirmed' | 'Confirmed with EMD issued' | 'On Request' | 'Pending' | 'Cancelled' | 'Unconfirmed' | 'Confirmed with pending payment' | 'Schedule change' | (string & {});
+export type BookingAncillaryStatusNameEnum =
+  | 'Confirmed'
+  | 'Confirmed with EMD issued'
+  | 'On Request'
+  | 'Pending'
+  | 'Cancelled'
+  | 'Unconfirmed'
+  | 'Confirmed with pending payment'
+  | 'Schedule change'
+  | (string & {});
 
 /** Contains desired tax codes and their associated amounts. */
 export interface BookingTax {
@@ -2111,7 +2193,14 @@ export interface BookingHotelDateRangeRefundPenalty {
 }
 
 /** Identifies the OTA payment name. */
-export type BookingGuaranteeTypeNameEnum = 'Credit card' | 'Travel agency name/address' | 'Travel agency IATA number' | 'Company name/address' | 'Corporate ID/CD number' | 'Virtual card' | (string & {});
+export type BookingGuaranteeTypeNameEnum =
+  | 'Credit card'
+  | 'Travel agency name/address'
+  | 'Travel agency IATA number'
+  | 'Company name/address'
+  | 'Corporate ID/CD number'
+  | 'Virtual card'
+  | (string & {});
 
 /** Identifies the hotel payment policy. */
 export type BookingHotelPaymentPolicyEnum = 'DEPOSIT' | 'GUARANTEE' | 'LATE' | (string & {});
@@ -2132,7 +2221,8 @@ export type BookingAssociatedFlightDetails = BookingAssociatedArrivalFlight & {
 };
 
 /** Identifies the source of the hotel booking. */
-export type BookingHotelSourceEnum = 'Legacy' | 'Sabre GDS' | 'Expedia Associate Network' | 'HotelBeds.com' | 'Booking.com' | 'CMNet' | 'Unknown' | (string & {});
+export type BookingHotelSourceEnum =
+  'Legacy' | 'Sabre GDS' | 'Expedia Associate Network' | 'HotelBeds.com' | 'Booking.com' | 'CMNet' | 'Unknown' | (string & {});
 
 /** Information about force update for hotel segment. */
 export interface BookingForceHotelUpdateDetails {
@@ -2187,7 +2277,30 @@ export interface BookingDateRangeRefundPenalty {
  * Identifies the name of the car type based on the second character of the
  * [ACRISS](https://www.acriss.org/car-codes/) code.
  */
-export type BookingVehicleTypeNameEnum = 'Two/Three Door' | 'Two/Four Door' | 'Four/Five Door' | 'Wagon/Estate' | 'Passenger Van' | 'Limousine/Sedan' | 'Sport' | 'Convertible' | 'SUV' | 'Open Air All Terrain' | 'Special' | 'Pick up single/extended cab 2 door' | 'Pick up double cab 4 door' | 'Special Offer Car' | 'Coupe' | 'Monospace' | 'Recreational Vehicle' | 'Motor Home' | 'Two Wheel Vehicle' | 'Roadster' | 'Crossover' | 'Commercial Van/Truck' | (string & {});
+export type BookingVehicleTypeNameEnum =
+  | 'Two/Three Door'
+  | 'Two/Four Door'
+  | 'Four/Five Door'
+  | 'Wagon/Estate'
+  | 'Passenger Van'
+  | 'Limousine/Sedan'
+  | 'Sport'
+  | 'Convertible'
+  | 'SUV'
+  | 'Open Air All Terrain'
+  | 'Special'
+  | 'Pick up single/extended cab 2 door'
+  | 'Pick up double cab 4 door'
+  | 'Special Offer Car'
+  | 'Coupe'
+  | 'Monospace'
+  | 'Recreational Vehicle'
+  | 'Motor Home'
+  | 'Two Wheel Vehicle'
+  | 'Roadster'
+  | 'Crossover'
+  | 'Commercial Van/Truck'
+  | (string & {});
 
 /** Identifies the payment information type provided to the car vendor. */
 export type BookingGuaranteePaymentTypeEnum = 'Guarantee' | 'Deposit' | 'Unknown' | (string & {});
@@ -2287,10 +2400,42 @@ export type BookingGenericFormOfPayment = BookingBasicFormOfPayment & {
  * as "parcelado". `VIRTUAL_CARD`, `AGENCY_NAME`, `AGENCY_IATA`, `CORPORATE`, `COMPANY_NAME` are
  * used for hotel bookings. `VOUCHER` is used for vehicle booking.
  */
-export type BookingFormOfPaymentTypeResponseEnum = 'PAYMENTCARD' | 'CASH' | 'CHECK' | 'MISCELLANEOUS' | 'INSTALLMENTS' | 'VIRTUAL_CARD' | 'AGENCY_NAME' | 'AGENCY_IATA' | 'CORPORATE' | 'COMPANY_NAME' | 'VOUCHER' | 'DOCKET' | 'GOVERNMENT_TRAVEL_REQUEST' | 'INVOICE' | 'ON_ACCOUNT' | (string & {});
+export type BookingFormOfPaymentTypeResponseEnum =
+  | 'PAYMENTCARD'
+  | 'CASH'
+  | 'CHECK'
+  | 'MISCELLANEOUS'
+  | 'INSTALLMENTS'
+  | 'VIRTUAL_CARD'
+  | 'AGENCY_NAME'
+  | 'AGENCY_IATA'
+  | 'CORPORATE'
+  | 'COMPANY_NAME'
+  | 'VOUCHER'
+  | 'DOCKET'
+  | 'GOVERNMENT_TRAVEL_REQUEST'
+  | 'INVOICE'
+  | 'ON_ACCOUNT'
+  | (string & {});
 
 /** Identifies the meal provided on the flight, matching accordingly to the meal type code. */
-export type BookingMealDescriptionEnum = 'Alcoholic beverages for purchase' | 'Breakfast' | 'Cold meal' | 'Complimentary alcoholic beverages' | 'Continental breakfast' | 'Dinner' | 'Food for purchase' | 'Food and beverage for purchase' | 'Hot meal' | 'Lunch' | 'Meal' | 'No meal service' | 'Refreshment' | 'Refreshment for purchase' | 'Snack' | (string & {});
+export type BookingMealDescriptionEnum =
+  | 'Alcoholic beverages for purchase'
+  | 'Breakfast'
+  | 'Cold meal'
+  | 'Complimentary alcoholic beverages'
+  | 'Continental breakfast'
+  | 'Dinner'
+  | 'Food for purchase'
+  | 'Food and beverage for purchase'
+  | 'Hot meal'
+  | 'Lunch'
+  | 'Meal'
+  | 'No meal service'
+  | 'Refreshment'
+  | 'Refreshment for purchase'
+  | 'Snack'
+  | (string & {});
 
 /**
  * Contains detailed information about the handling fee applied to the fare. This fee typically
@@ -2372,7 +2517,24 @@ export interface BookingAssociatedArrivalFlight {
 }
 
 /** Identifies descriptive status of the corresponding coupon status code. */
-export type BookingCouponStatusEnum = 'Airport Control' | 'Lifted' | 'Checked In' | 'Exchanged' | 'Flown' | 'Not Flown' | 'Refunded' | 'Voided' | 'Printed' | 'Okay' | 'Reactivated' | 'Irregular Operations' | 'Print Exchange' | 'Paper Ticket' | 'Suspended' | 'Locked' | (string & {});
+export type BookingCouponStatusEnum =
+  | 'Airport Control'
+  | 'Lifted'
+  | 'Checked In'
+  | 'Exchanged'
+  | 'Flown'
+  | 'Not Flown'
+  | 'Refunded'
+  | 'Voided'
+  | 'Printed'
+  | 'Okay'
+  | 'Reactivated'
+  | 'Irregular Operations'
+  | 'Print Exchange'
+  | 'Paper Ticket'
+  | 'Suspended'
+  | 'Locked'
+  | (string & {});
 
 /** Identifies the coupon status code based on the IATA PADIS Codeset 4405. */
 export type BookingCouponStatusCodeEnum = 'AL' | 'BD' | 'CK' | 'E' | 'B' | 'I' | 'RF' | 'V' | 'PR' | 'IO' | 'P' | 'PE' | 'T' | 'S' | 'XX' | (string & {});
@@ -2576,7 +2738,23 @@ export interface BookingVoucher {
 }
 
 /** Identifies the use type associated with the selected form of payment. */
-export type BookingFormOfPaymentUseTypeEnum = 'All' | 'Ancillary' | 'Airline' | 'Bus/Ground Transportation' | 'Car' | 'Cruise' | 'Hotel' | 'Insurance' | 'Low-Cost Carrier' | 'Other' | 'Rail' | 'Specialty Service' | 'Tour' | 'Interface Record' | 'Unknown' | (string & {});
+export type BookingFormOfPaymentUseTypeEnum =
+  | 'All'
+  | 'Ancillary'
+  | 'Airline'
+  | 'Bus/Ground Transportation'
+  | 'Car'
+  | 'Cruise'
+  | 'Hotel'
+  | 'Insurance'
+  | 'Low-Cost Carrier'
+  | 'Other'
+  | 'Rail'
+  | 'Specialty Service'
+  | 'Tour'
+  | 'Interface Record'
+  | 'Unknown'
+  | (string & {});
 
 /** Identifies the trip type associated with the selected form of payment. */
 export type BookingFormOfPaymentTripTypeEnum = 'All' | 'Corporate/Business' | 'Leisure' | 'Emergency' | 'Family' | 'Group' | 'Unknown' | (string & {});

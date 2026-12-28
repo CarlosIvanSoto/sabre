@@ -57,9 +57,12 @@ function expectRecordedRequests(fetch: ReturnType<typeof mockFetch>, fixture: Fi
   }
 }
 
-/** El resultado que dio el SDK en producción. */
+/**
+ * El resultado que dio el SDK en producción. Sin `warnings`: la grabación guarda el texto de esa versión del SDK, y cada
+ * test los compara aparte.
+ */
 const recorded = (fixture: Fixture) => {
-  const { step: _step, ok: _ok, ...result } = fixture.results[0] as Record<string, unknown>;
+  const { step: _step, ok: _ok, warnings: _warnings, ...result } = fixture.results[0] as Record<string, unknown>;
   return result;
 };
 
@@ -139,7 +142,7 @@ describe('producción: confirmAirSegments sobre un TK ya volado', () => {
     expect(result).toMatchObject(recorded(flownTk));
     expect(result.status).toBe('confirmed');
     expect(result.changed).toEqual([]);
-    expect(result.warnings).toEqual([{ code: 'NOT_APPLIED', message: expect.stringContaining('34 (TK) no quedó en HK'), segmentIds: ['34'] }]);
+    expect(result.warnings).toEqual([{ code: 'NOT_APPLIED', message: expect.stringContaining('34 (TK) did not end up in HK'), segmentIds: ['34'] }]);
     expect(result.segments).toEqual([expect.objectContaining({ id: '34', previousStatus: 'TK', status: 'TK' })]);
   });
 });

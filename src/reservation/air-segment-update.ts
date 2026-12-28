@@ -30,11 +30,12 @@ import {
   updateReservationPayload,
 } from './stl-reservation.js';
 
-/** Las opciones de una escritura de ADR-034: las de `RequestOptions`, sin reintentos. */
+/** The options of an ADR-034 write: those of `RequestOptions`, without retries. */
 export interface AirSegmentUpdateOptions extends Omit<RequestOptions, 'retry'> {
   /**
-   * Abortar **después** de mandar `UpdateReservationRQ` no deshace la escritura: lanza
-   * `SabreUncertainOutcomeError` con `reason: 'ABORTED'`. Antes, el `AbortError` se propaga tal cual.
+   * Aborting **after** `UpdateReservationRQ` was sent does not undo the write: it throws
+   * `SabreUncertainOutcomeError` with `reason: 'ABORTED'`. Before that, the `AbortError` is
+   * propagated as is.
    */
   signal?: AbortSignal;
   /**
@@ -43,7 +44,7 @@ export interface AirSegmentUpdateOptions extends Omit<RequestOptions, 'retry'> {
    * `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and it is never retried.
    */
   timeoutInMs?: number;
-  /** La escritura nunca se reintenta. Solo `{ maxRetries: 0 }`, o nada; también aplica a la lectura previa. */
+  /** The write is never retried. Only `{ maxRetries: 0 }`, or nothing; it also applies to the previous read. */
   retry?: { maxRetries?: number };
 }
 
@@ -60,17 +61,17 @@ export function invalid(operation: string, detail: string): never {
 
 /** Lo que comparten los dos requests: `locator`, `receivedFrom` y `retry.maxRetries`. */
 export function validateCommon(operation: string, request: { locator?: unknown; receivedFrom?: unknown } | null, options: AirSegmentUpdateOptions): void {
-  if (typeof request !== 'object' || request === null) invalid(operation, 'necesita un request');
-  if (!isRecordLocator(request.locator as string)) invalid(operation, 'necesita un localizador de 6 caracteres alfanuméricos en mayúscula');
-  if (typeof request.receivedFrom !== 'string' || request.receivedFrom.trim() === '') invalid(operation, 'necesita receivedFrom');
+  if (typeof request !== 'object' || request === null) invalid(operation, 'needs a request');
+  if (!isRecordLocator(request.locator as string)) invalid(operation, 'needs a locator of 6 uppercase alphanumeric characters');
+  if (typeof request.receivedFrom !== 'string' || request.receivedFrom.trim() === '') invalid(operation, 'needs receivedFrom');
   const retries = options.retry?.maxRetries;
-  if (retries !== undefined && retries !== 0) invalid(operation, 'no se reintenta nunca: retry.maxRetries solo puede ser 0');
+  if (retries !== undefined && retries !== 0) invalid(operation, 'is never retried: retry.maxRetries can only be 0');
 }
 
 /** Una lista de ids no vacía, sin vacíos; devuelve los ids recortados y sin repetidos, en orden. */
 export function validateIds(operation: string, field: string, value: unknown): string[] {
-  if (!Array.isArray(value) || value.length === 0) invalid(operation, `necesita ${field} con al menos un id`);
-  for (const id of value as unknown[]) if (typeof id !== 'string' || id.trim() === '') invalid(operation, `necesita ids de segmento no vacíos en ${field}`);
+  if (!Array.isArray(value) || value.length === 0) invalid(operation, `needs ${field} with at least one id`);
+  for (const id of value as unknown[]) if (typeof id !== 'string' || id.trim() === '') invalid(operation, `needs non-empty segment ids in ${field}`);
   return [...new Set((value as string[]).map((id) => id.trim()))];
 }
 
@@ -119,7 +120,7 @@ export class AirSegmentUpdate {
     }
     const before = parseStlReservation(response, 'GetReservationRS');
     if (before.errors.length > 0) throw sabreErrorOf(before.errors, response);
-    if (before.segments === undefined) throw notRecognized(response, 'GetReservationRS sin Reservation');
+    if (before.segments === undefined) throw notRecognized(response, 'GetReservationRS without Reservation');
     return { response, segments: before.segments, warnings: before.warnings };
   }
 
@@ -165,16 +166,16 @@ export class AirSegmentUpdate {
     try {
       after = parseStlReservation(response, 'UpdateReservationRS');
     } catch (error) {
-      throw this.#uncertain('UNPARSEABLE', 'UpdateReservationRS no reconocido', response.raw, error);
+      throw this.#uncertain('UNPARSEABLE', 'unrecognized UpdateReservationRS', response.raw, error);
     }
     if (after.success && after.errors.length > 0) {
-      throw this.#uncertain('END_TRANSACTION_PROBLEM', `Success con Errors (${after.errors.map((e) => e.code).join(', ')})`, response.raw);
+      throw this.#uncertain('END_TRANSACTION_PROBLEM', `Success with Errors (${after.errors.map((e) => e.code).join(', ')})`, response.raw);
     }
     if (!after.success) {
-      if (after.errors.length === 0) throw this.#uncertain('UNPARSEABLE', 'UpdateReservationRS sin Success ni Errors', response.raw);
+      if (after.errors.length === 0) throw this.#uncertain('UNPARSEABLE', 'UpdateReservationRS without Success or Errors', response.raw);
       const applied = appliedEvidence(after, deleted);
       if (applied !== undefined) {
-        throw this.#uncertain('PARTIALLY_APPLIED', `Errors (${after.errors.map((e) => e.code).join(', ')}) con ${applied}`, response.raw);
+        throw this.#uncertain('PARTIALLY_APPLIED', `Errors (${after.errors.map((e) => e.code).join(', ')}) with ${applied}`, response.raw);
       }
       const pea = after.errors.find((e) => isPreviousEntryActive(e.message) || isPreviousEntryActive(e.code));
       if (pea !== undefined) throw this.#uncertain('PREVIOUS_ENTRY_ACTIVE', `${pea.code} ${pea.message}`, response.raw);
@@ -182,18 +183,21 @@ export class AirSegmentUpdate {
       await this.#ignore();
       throw sabreErrorOf(after.errors, response);
     }
-    if (after.segments === undefined) throw this.#uncertain('UNPARSEABLE', 'UpdateReservationRS sin Reservation', response.raw);
+    if (after.segments === undefined) throw this.#uncertain('UNPARSEABLE', 'UpdateReservationRS without Reservation', response.raw);
     return { response, after: after as StlReservationResponse & { segments: ReservationAirSegment[] } };
   }
 
   #uncertain(reason: SabreUncertainOutcomeReason, detail: string, raw: unknown, cause?: unknown): SabreUncertainOutcomeError {
-    return new SabreUncertainOutcomeError(`${UPDATE_RESERVATION_SERVICE}: no se sabe si se escribió (${detail}). Relee el PNR antes de reintentar.`, {
-      operation: this.#operation,
-      confirmationId: this.#locator,
-      reason,
-      raw,
-      ...(cause === undefined ? {} : { cause }),
-    });
+    return new SabreUncertainOutcomeError(
+      `${UPDATE_RESERVATION_SERVICE}: it is unknown whether the PNR was updated (${detail}). Read the PNR again before retrying.`,
+      {
+        operation: this.#operation,
+        confirmationId: this.#locator,
+        reason,
+        raw,
+        ...(cause === undefined ? {} : { cause }),
+      },
+    );
   }
 
   /**
@@ -210,7 +214,7 @@ export class AirSegmentUpdate {
       return this.#uncertain(reason, detail, raw, error);
     };
     const aborted = (error instanceof Error && error.name === 'AbortError') || this.#options.signal?.aborted === true;
-    if (aborted) return sent ? make('ABORTED', 'abort con el Update ya mandado') : error;
+    if (aborted) return sent ? make('ABORTED', 'aborted after the Update was sent') : error;
     if (error instanceof SabreSessionError) return error;
     if (error instanceof SabreBusinessError) {
       // `stl:ApplicationResults/Error`: no llega en las fuentes de STL 1.19. `PREVIOUS ENTRY ACTIVE`
@@ -221,14 +225,14 @@ export class AirSegmentUpdate {
     }
     if (error instanceof SabreGatewayError && error.protocol === 'soap') {
       if (error.code !== undefined && BUSY_CODES.has(error.code)) return error;
-      if (error.status === undefined) return make('TRANSPORT', attemptTimeoutMessage(error) ?? 'fallo de red sin respuesta');
+      if (error.status === undefined) return make('TRANSPORT', attemptTimeoutMessage(error) ?? 'network failure without a response');
       // Cualquier SOAP fault (los únicos que traen `code`) o un 5xx sin sobre.
       if (error.code !== undefined || error.status >= 500) {
         return make('GATEWAY_5XX', `HTTP ${error.status}${error.code === undefined ? '' : ` ${error.code}`}`);
       }
-      return make('UNPARSEABLE', `HTTP ${error.status} sin una respuesta reconocible`);
+      return make('UNPARSEABLE', `HTTP ${error.status} without a recognizable response`);
     }
-    if (sent && !(error instanceof SabreError)) return make('TRANSPORT', 'fallo sin una respuesta legible, con el Update ya mandado');
+    if (sent && !(error instanceof SabreError)) return make('TRANSPORT', 'failed without a readable response, after the Update was sent');
     return error;
   }
 
@@ -258,11 +262,11 @@ export class AirSegmentUpdate {
  */
 function appliedEvidence(after: StlReservationResponse, deleted: readonly string[]): string | undefined {
   const succeeded = after.updateResults.filter((result) => result.status === 'SUCCESS').map((result) => result.updateId);
-  if (succeeded.length > 0) return `UpdateResult SUCCESS en UpdateId ${succeeded.join(', ')}`;
+  if (succeeded.length > 0) return `UpdateResult SUCCESS in UpdateId ${succeeded.join(', ')}`;
   if (after.segments === undefined || after.segments.length === 0) return undefined;
   const present = new Set(after.segments.map((segment) => segment.id));
   const gone = deleted.filter((id) => !present.has(id));
-  return gone.length > 0 ? `${gone.join(', ')} ya no está en el PNR` : undefined;
+  return gone.length > 0 ? `${gone.join(', ')} no longer in the PNR` : undefined;
 }
 
 /**
@@ -279,7 +283,7 @@ export function unexpectedChange(
   if (extra.length === 0) return undefined;
   return {
     code: 'UNEXPECTED_CHANGE',
-    message: `Sabre cambió segmentos que no se pidieron: ${extra.map((id) => `${id} (${statusOf(id) ?? 'ya no está'})`).join(', ')}`,
+    message: `Sabre changed segments that were not requested: ${extra.map((id) => `${id} (${statusOf(id) ?? 'no longer there'})`).join(', ')}`,
     segmentIds: extra,
   };
 }
@@ -294,7 +298,7 @@ export function withPreviousStatus(before: readonly ReservationAirSegment[], aft
 }
 
 function notRecognized(response: SoapResponse, detail: string): SabreGatewayError {
-  return new SabreGatewayError(`${UPDATE_RESERVATION_SERVICE}: respuesta no reconocida (${detail})`, {
+  return new SabreGatewayError(`${UPDATE_RESERVATION_SERVICE}: unrecognized response (${detail})`, {
     protocol: 'soap',
     status: response.status,
     retryable: false,

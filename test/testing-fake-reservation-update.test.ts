@@ -305,7 +305,7 @@ describe('fake: reservation.removeAirSegments, resultado', () => {
 describe('fake: reservation.removeAirSegments, no escribe', () => {
   it.each([
     ['distinto', '18', 'Product@id 18'],
-    ['ausente (null)', null, 'Product@id ausente'],
+    ['ausente (null)', null, 'Product@id missing'],
   ] as const)('SEGMENT_ID_MISMATCH: Product@id %s en un segmento pedido, sin mandar Update', async (_label, productId, text) => {
     const seeded = { locator: 'AAAAAA', segments: [segment('8', 'UN', { productId }), segment('10', 'TK'), segment('9', 'HK')] };
     const { fake, error } = await removeRejection({ reservationUpdate: { reservations: [seeded] } });
@@ -466,7 +466,7 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
     const { fake, result } = await remove({ reservationUpdate: { reservations: [scheduleChange()], outcomes: [{ sideEffects: { '9': null } }] } });
     expect(result).toMatchObject({ status: 'removed', changed: ['8', '9'] });
     expect(result.warnings).toEqual([expect.objectContaining({ code: 'UNEXPECTED_CHANGE', segmentIds: ['9'] })]);
-    expect(result.warnings[0]?.message).toContain('9 (ya no está)');
+    expect(result.warnings[0]?.message).toContain('9 (no longer there)');
     expect(ids(fake.airSegments('AAAAAA'))).toEqual(['10/1:TK']);
   });
 
@@ -503,7 +503,7 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
     });
     expect(result.warnings).toEqual([expect.objectContaining({ code: 'NOT_APPLIED', segmentIds: ['8'] })]);
     const message = result.warnings[0]?.message ?? '';
-    expect(message).toContain('sigue en el PNR en UN');
+    expect(message).toContain('still in the PNR in UN');
     if (status === undefined) expect(message).not.toContain('UpdateResult');
     else expect(message).toContain(`UpdateResult ${status}`);
     expect(ids(fake.airSegments('AAAAAA'))).toEqual(['8/1:UN', '10/2:TK', '9/3:HK']);

@@ -186,7 +186,7 @@ describe('reservation.removeAirSegments: resultado', () => {
 
     expect(result.status).toBe('removed');
     expect(result.changed).toEqual(['8', '9']);
-    expect(result.warnings).toEqual([{ code: 'UNEXPECTED_CHANGE', message: expect.stringContaining('9 (ya no está)'), segmentIds: ['9'] }]);
+    expect(result.warnings).toEqual([{ code: 'UNEXPECTED_CHANGE', message: expect.stringContaining('9 (no longer there)'), segmentIds: ['9'] }]);
   });
 
   it('NOT_APPLIED: Success, pero el segmento pedido sigue en el PNR', async () => {
@@ -195,7 +195,7 @@ describe('reservation.removeAirSegments: resultado', () => {
 
     expect(result.status).toBe('removed');
     expect(result.changed).toEqual([]);
-    expect(result.warnings).toEqual([{ code: 'NOT_APPLIED', message: expect.stringContaining('8 (sigue en el PNR en UN)'), segmentIds: ['8'] }]);
+    expect(result.warnings).toEqual([{ code: 'NOT_APPLIED', message: expect.stringContaining('8 (still in the PNR in UN)'), segmentIds: ['8'] }]);
   });
 
   it('NOT_APPLIED: Success, pero el UpdateResult de la baja no es SUCCESS', async () => {
@@ -276,7 +276,7 @@ describe('reservation.removeAirSegments: no escribe', () => {
     const error = await rejection(session.reservation.removeAirSegments(REQUEST));
 
     expect(error).toMatchObject({ reason: 'SEGMENT_ID_MISMATCH', actualSegments: ['8'] });
-    expect((error as Error).message).toContain('8 (Product@id ausente)');
+    expect((error as Error).message).toContain('8 (Product@id missing)');
     expect(actions(fetch)).toEqual(['GetReservationRQ']);
   });
 
@@ -345,7 +345,7 @@ describe('reservation.removeAirSegments: errores de Sabre en el Update', () => {
       '<stl19:Results><stl19:UpdateResult UpdateId="1" Status="SUCCESS"><stl19:Item op="D"/></stl19:UpdateResult><stl19:UpdateResult UpdateId="2" Status="FAILED"><stl19:Item op="D"/></stl19:UpdateResult></stl19:Results>',
       'UpdateId 1',
     ],
-    ['Reservation sin el 8', () => withoutSegment(reservationOf(bodyOf(getFixture, 'tk-un-hx')), '8'), '8 ya no está'],
+    ['Reservation sin el 8', () => withoutSegment(reservationOf(bodyOf(getFixture, 'tk-un-hx')), '8'), '8 no longer in the PNR'],
   ] as const)('baja parcial (%s): Errors con evidencia de una baja aplicada da PARTIALLY_APPLIED, sin IgnoreTransaction', async (_case, extra, detail) => {
     const { fetch, session } = await openWith(get('tk-un-hx'), rejectedWith(typeof extra === 'string' ? extra : extra()), ignored());
     const error = await rejection(session.reservation.removeAirSegments({ ...REQUEST, segmentIds: ['8', '10'] }));

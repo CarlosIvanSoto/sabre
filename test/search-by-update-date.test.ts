@@ -82,14 +82,14 @@ describe('reservation.searchByUpdateDate: request', () => {
   });
 
   it.each([
-    [{ ...MEXICO, timeZone: undefined }, 'timeZone es obligatoria'],
+    [{ ...MEXICO, timeZone: undefined }, 'timeZone is required'],
     [{ ...MEXICO, timeZone: 'Mexico/Ciudad' }, 'timeZone'],
-    [{ ...MEXICO, from: '2026-11-16T14:00:00' }, 'sin zona es ambiguo'],
+    [{ ...MEXICO, from: '2026-11-16T14:00:00' }, 'without a zone it is ambiguous'],
     [{ ...MEXICO, to: '16NOV' }, 'to'],
     [{ ...MEXICO, from: new Date('x') }, 'from'],
     [{ ...MEXICO, from: 1_700_000_000_000 }, 'from'],
-    [{ ...MEXICO, from: MEXICO.to }, 'from debe ser anterior a to'],
-    [{ ...MEXICO, from: '2026-11-16T21:00:00Z' }, 'from debe ser anterior a to'],
+    [{ ...MEXICO, from: MEXICO.to }, 'from must be earlier than to'],
+    [{ ...MEXICO, from: '2026-11-16T21:00:00Z' }, 'from must be earlier than to'],
     [{ ...MEXICO, pcc: 'p8' }, 'pcc'],
     [{ ...MEXICO, pcc: undefined }, 'pcc'],
     [{ ...MEXICO, anyBranch: 'true' }, 'anyBranch'],
@@ -228,7 +228,7 @@ describe('reservation.searchByUpdateDate: sobres armados desde la guía', () => 
     expect(result.warnings).toEqual([
       {
         code: 'TIMEZONE_MISMATCH',
-        message: 'Sabre respondió en UTC-05:00 y America/Mexico_City es UTC-06:00 en ese instante: la ventana puede estar corrida 60 min',
+        message: 'Sabre answered in UTC-05:00 and America/Mexico_City is UTC-06:00 at that instant: the window may be shifted by 60 min',
       },
     ]);
     expect(result.status).toBe('complete');
@@ -319,7 +319,7 @@ describe('reservation.searchByUpdateDate: errores', () => {
     );
     const error = await rejection(session.reservation.searchByUpdateDate(MEXICO));
     expect(error).toBeInstanceOf(SabreGatewayError);
-    expect((error as Error).message).toContain('sin ReservationsList');
+    expect((error as Error).message).toContain('without ReservationsList');
   });
 
   it('un fallo de autorización del gateway sale como los demás de la sesión, no como SabreTripSearchError', async () => {

@@ -16,94 +16,95 @@ const SABRE_XML_NAMESPACE = 'http://webservices.sabre.com/sabreXML/2011/10';
 // ---------- Tipos públicos ----------
 
 /**
- * Un segmento aéreo del PNR (`Segment/Air` de STL 1.19), después del cambio. Las fechas van tal
- * cual las manda Sabre: hora local del aeropuerto, sin zona (`"2021-03-30T11:45:00"`).
+ * An air segment of the PNR (`Segment/Air` of STL 1.19), after the change. Dates come exactly as
+ * Sabre sends them: airport local time, without a zone (`"2021-03-30T11:45:00"`).
  */
 export interface ReservationAirSegment {
   /**
-   * `Air@id`: el id del segmento en el PNR, el que se pasa en `expectedSegmentIds` o `segmentIds`.
-   * En los ejemplos oficiales coincide con `Segment@id` y `Product@id`. **No es el `itemId` de
-   * `booking.get`**: la relación entre los dos está sin confirmar (Q-140).
+   * `Air@id`: the id of the segment in the PNR, the one passed in `expectedSegmentIds` or
+   * `segmentIds`. In the official examples it matches `Segment@id` and `Product@id`. **It is not
+   * the `itemId` of `booking.get`**: the relation between the two is not confirmed.
    */
   id: string;
   /**
-   * `Segment/Product@id`: el id que borra `ProductUpdate op="D"`. Falta si el `Segment` no trae
-   * `Product`. `removeAirSegments` exige que sea igual a `id` en cada segmento a borrar
-   * (`SEGMENT_ID_MISMATCH`), porque la relación entre los dos está sin confirmar (Q-140).
+   * `Segment/Product@id`: the id that `ProductUpdate op="D"` deletes. Missing if the `Segment` has
+   * no `Product`. `removeAirSegments` requires it to be equal to `id` in each segment to delete
+   * (`SEGMENT_ID_MISMATCH`), because the relation between the two is not confirmed.
    */
   productId?: string;
-  /** `Air@sequence`: el orden del segmento en el itinerario (1, 2…). */
+  /** `Air@sequence`: the order of the segment in the itinerary (1, 2…). */
   sequence: number;
   /** `MarketingAirlineCode`. */
   marketingCarrier?: string;
-  /** `MarketingFlightNumber` (o `FlightNumber` si no viene). */
+  /** `MarketingFlightNumber` (or `FlightNumber` if it does not come). */
   flightNumber?: string;
   /** `DepartureAirport`. */
   from?: string;
   /** `ArrivalAirport`. */
   to?: string;
-  /** `DepartureDateTime`, hora local sin zona. */
+  /** `DepartureDateTime`, local time without a zone. */
   departure?: string;
-  /** `ArrivalDateTime`, hora local sin zona. */
+  /** `ArrivalDateTime`, local time without a zone. */
   arrival?: string;
   /**
-   * `ActionCode` en la lectura previa (`GetReservationRS`). Falta si el segmento no estaba en
-   * esa lectura.
+   * `ActionCode` in the previous read (`GetReservationRS`). Missing if the segment was not in that
+   * read.
    */
   previousStatus?: string;
   /** `ActionCode` actual: `HK`, `TK`, `UN`, `HX`, `KK`… */
   status: string;
 }
 
-/** Un aviso de una escritura de ADR-034: de Sabre (`Warnings/Warning`) o del SDK (`NOT_APPLIED`). */
+/** A warning of an ADR-034 write: from Sabre (`Warnings/Warning`) or from the SDK (`NOT_APPLIED`). */
 export interface ReservationUpdateWarning {
   /**
-   * `NOT_APPLIED`: Sabre respondió `Success`, pero un segmento no quedó como se pidió (un
-   * confirmado que no está en `HK`, o un borrado que sigue en el PNR o cuyo `UpdateResult` no es
-   * `SUCCESS`). `UNEXPECTED_CHANGE`: `changed` trae segmentos que no se pidieron (desaparecieron
-   * o cambiaron de estado); van en `segmentIds`. `SABRE_WARNING`: un `Warnings/Warning` de Sabre
-   * sin código; si trae `Code`, va ese.
+   * `NOT_APPLIED`: Sabre answered `Success`, but a segment did not end up as requested (a confirmed
+   * one that is not in `HK`, or a deleted one that is still in the PNR or whose `UpdateResult` is
+   * not `SUCCESS`). `UNEXPECTED_CHANGE`: `changed` has segments that were not requested (they
+   * disappeared or changed status); they go in `segmentIds`. `SABRE_WARNING`: a `Warnings/Warning`
+   * from Sabre without a code; if it has a `Code`, that one is used.
    */
   code: string;
   message: string;
-  /** Los segmentos a los que se refiere, si se refiere a alguno. */
+  /** The segments it refers to, if it refers to any. */
   segmentIds?: string[];
 }
 
 /**
- * Por qué una escritura de ADR-034 no se hizo:
- * - `SEGMENTS_CHANGED`: los `TK` del PNR no son exactamente `expectedSegmentIds`
- *   (`confirmAirSegments`). No se escribió nada.
- * - `SEGMENT_NOT_FOUND` / `SEGMENT_STATUS_NOT_ALLOWED`: un segmento a borrar no existe o no está
- *   en `allowedStatuses` (`removeAirSegments`). No se escribió nada.
- * - `SEGMENT_ID_MISMATCH`: un segmento a borrar no trae `Product@id`, o no es igual a su
- *   `Air@id` (`removeAirSegments`): el `ProductUpdate op="D"` podría borrar otro segmento (Q-140).
- *   No se escribió nada.
- * - `SABRE_ERROR`: un `Errors/Error` (o `stl:ApplicationResults/Error`) de Sabre en la lectura
- *   (`GetReservationRS`) o en la escritura (`UpdateReservationRS` sin `Success`), con su `code` y
- *   su texto tal cual. `PREVIOUS ENTRY ACTIVE` en la escritura no es `SABRE_ERROR`: es incierto.
+ * Why an ADR-034 write was not made:
+ * - `SEGMENTS_CHANGED`: the `TK` segments of the PNR are not exactly `expectedSegmentIds`
+ *   (`confirmAirSegments`). Nothing was written.
+ * - `SEGMENT_NOT_FOUND` / `SEGMENT_STATUS_NOT_ALLOWED`: a segment to delete does not exist or is
+ *   not in `allowedStatuses` (`removeAirSegments`). Nothing was written.
+ * - `SEGMENT_ID_MISMATCH`: a segment to delete has no `Product@id`, or it is not equal to its
+ *   `Air@id` (`removeAirSegments`): `ProductUpdate op="D"` could delete another segment. Nothing
+ *   was written.
+ * - `SABRE_ERROR`: an `Errors/Error` (or `stl:ApplicationResults/Error`) from Sabre in the read
+ *   (`GetReservationRS`) or in the write (`UpdateReservationRS` without `Success`), with its `code`
+ *   and its text as is. `PREVIOUS ENTRY ACTIVE` in the write is not `SABRE_ERROR`: it is uncertain.
  */
 export type ReservationUpdateErrorReason = 'SEGMENTS_CHANGED' | 'SEGMENT_NOT_FOUND' | 'SEGMENT_ID_MISMATCH' | 'SEGMENT_STATUS_NOT_ALLOWED' | 'SABRE_ERROR';
 
 export interface SabreReservationUpdateErrorOptions extends Omit<SabreBusinessErrorOptions, 'service'> {
   reason: ReservationUpdateErrorReason;
-  /** `Error/Severity` de Sabre, tal cual (`MODERATE`…). Solo con `SABRE_ERROR`. */
+  /** Sabre's `Error/Severity`, as is (`MODERATE`…). Only with `SABRE_ERROR`. */
   severity?: string;
-  /** Los ids que mandó el consumidor (`expectedSegmentIds` o `segmentIds`). */
+  /** The ids that the consumer sent (`expectedSegmentIds` or `segmentIds`). */
   expectedSegments?: readonly string[];
   /**
-   * Con `SEGMENTS_CHANGED`: los ids que están en `TK` en el PNR. Con `SEGMENT_NOT_FOUND`,
-   * `SEGMENT_ID_MISMATCH` y `SEGMENT_STATUS_NOT_ALLOWED`: los ids pedidos que no pasaron el
-   * chequeo (no están en el PNR, su `Product@id` falta o es otro, o su estado no está en
-   * `allowedStatuses`).
+   * With `SEGMENTS_CHANGED`: the ids that are in `TK` in the PNR. With `SEGMENT_NOT_FOUND`,
+   * `SEGMENT_ID_MISMATCH` and `SEGMENT_STATUS_NOT_ALLOWED`: the requested ids that did not pass the
+   * check (they are not in the PNR, their `Product@id` is missing or different, or their status is
+   * not in `allowedStatuses`).
    */
   actualSegments?: readonly string[];
 }
 
 /**
- * Una escritura de ADR-034 que **no se hizo**: lo dice Sabre (`SABRE_ERROR`) o el chequeo local
- * previo (`SEGMENTS_CHANGED`…). Es un `SabreBusinessError` con `service: 'updateReservation'` y
- * `retryable: false`; `code` es el de Sabre, o el mismo `reason` en los chequeos locales.
+ * An ADR-034 write that **was not made**: either Sabre says so (`SABRE_ERROR`) or the previous
+ * local check does (`SEGMENTS_CHANGED`…). It is a `SabreBusinessError` with
+ * `service: 'updateReservation'` and `retryable: false`; `code` is Sabre's, or the same `reason` in
+ * the local checks.
  */
 export class SabreReservationUpdateError extends SabreBusinessError {
   override name = 'SabreReservationUpdateError';
@@ -224,7 +225,7 @@ export interface StlReservationResponse {
  */
 export function parseStlReservation(response: SoapResponse, expected: 'GetReservationRS' | 'UpdateReservationRS'): StlReservationResponse {
   const { payload } = response;
-  if (response.payloadName !== expected) throw unrecognized(`se esperaba ${expected} y llegó ${response.payloadName}`, response);
+  if (response.payloadName !== expected) throw unrecognized(`expected ${expected} and got ${response.payloadName}`, response);
   const reservation = node(payload.Reservation);
   return {
     success: 'Success' in payload,
@@ -245,7 +246,7 @@ export function parseStlReservation(response: SoapResponse, expected: 'GetReserv
 function stlError(entry: unknown): StlError {
   const element = node(entry) ?? {};
   const code = text(element.Code) ?? attribute(entry, 'Code') ?? 'UNKNOWN';
-  const message = text(element.Message) ?? attribute(entry, 'Message') ?? text(entry) ?? 'sin detalle';
+  const message = text(element.Message) ?? attribute(entry, 'Message') ?? text(entry) ?? 'no detail';
   const severity = text(element.Severity) ?? attribute(entry, 'Severity');
   return severity === undefined ? { code, message } : { code, message, severity };
 }
@@ -253,7 +254,7 @@ function stlError(entry: unknown): StlError {
 function stlWarning(entry: unknown): ReservationUpdateWarning {
   const element = node(entry) ?? {};
   const code = text(element.Code) ?? attribute(entry, 'Code') ?? 'SABRE_WARNING';
-  const message = text(element.Message) ?? text(entry) ?? 'sin detalle';
+  const message = text(element.Message) ?? text(entry) ?? 'no detail';
   return { code, message };
 }
 
@@ -268,7 +269,7 @@ function airSegments(reservation: XmlNode, response: SoapResponse): ReservationA
     const sequenceText = attribute(air, 'sequence') ?? attribute(segment, 'sequence');
     const status = text(air.ActionCode);
     if (id === undefined || sequenceText === undefined || !/^\d+$/.test(sequenceText) || status === undefined) {
-      throw unrecognized('un segmento aéreo sin id, sequence o ActionCode', response);
+      throw unrecognized('an air segment without id, sequence or ActionCode', response);
     }
     const fields = {
       marketingCarrier: text(air.MarketingAirlineCode),
@@ -288,7 +289,7 @@ function airSegments(reservation: XmlNode, response: SoapResponse): ReservationA
 
 /** `SabreGatewayError` de una respuesta que el SDK no entiende. */
 export function unrecognized(detail: string, response: Pick<SoapResponse, 'status' | 'raw'>): SabreGatewayError {
-  return new SabreGatewayError(`${UPDATE_RESERVATION_SERVICE}: respuesta no reconocida (${detail})`, {
+  return new SabreGatewayError(`${UPDATE_RESERVATION_SERVICE}: unrecognized response (${detail})`, {
     protocol: 'soap',
     status: response.status,
     retryable: false,
@@ -312,7 +313,7 @@ export function sabreErrorOf(
       ...(warnings === undefined ? {} : { warnings }),
     });
   const [first, ...rest] = errors;
-  if (first === undefined) throw new Error('sabre-client: sabreErrorOf sin errores');
+  if (first === undefined) throw new Error('sabre-client: sabreErrorOf without errors');
   return make(
     first,
     rest.map((error) => make(error)),

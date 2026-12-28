@@ -52,7 +52,7 @@ describe('reservation.history: request', () => {
     async (locator) => {
       const { fetch, session } = await openWith();
       const error = await rejection(session.reservation.history(locator as string));
-      expect(error).toEqual(new TypeError('sabre-client: reservation.history necesita un localizador de 6 caracteres alfanuméricos en mayúscula'));
+      expect(error).toEqual(new TypeError('sabre-client: reservation.history needs a locator of 6 uppercase alphanumeric characters'));
       expect(fetch).toHaveBeenCalledTimes(1);
     },
   );
@@ -269,7 +269,7 @@ describe('reservation.history: elementos sin @Action', () => {
     expect(warnings[0]).toMatchObject({
       service: 'itineraryHistory',
       code: WITHOUT_ACTION,
-      message: 'itineraryHistory: 3 GeneralInfo sin Action (RPH 1, 2, 5)',
+      message: 'itineraryHistory: 3 GeneralInfo without Action (RPH 1, 2, 5)',
     });
   });
 
@@ -285,7 +285,7 @@ describe('reservation.history: elementos sin @Action', () => {
     expect(pick(transactions[0]! as never)).toEqual([expect.objectContaining({ action: '' })]);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toBeInstanceOf(SabreWarning);
-    expect(warnings[0]).toMatchObject({ service: 'itineraryHistory', code: WITHOUT_ACTION, message: `itineraryHistory: 1 ${element} sin Action (RPH 4)` });
+    expect(warnings[0]).toMatchObject({ service: 'itineraryHistory', code: WITHOUT_ACTION, message: `itineraryHistory: 1 ${element} without Action (RPH 4)` });
     expect(warnings[0]!.message).not.toContain('DATO DEL PASAJERO');
     // Ni el mensaje ni el raw ni nada del warning lleva el texto del elemento ni el sobre.
     expect((warnings[0] as SabreWarning).raw).toBeUndefined();
@@ -304,7 +304,7 @@ describe('reservation.history: elementos sin @Action', () => {
       { action: '', text: 'X' },
       { action: '', text: 'Y' },
     ]);
-    expect(warnings.map((w) => w.message)).toEqual(['itineraryHistory: 2 GeneralInfo sin Action (RPH 1)']);
+    expect(warnings.map((w) => w.message)).toEqual(['itineraryHistory: 2 GeneralInfo without Action (RPH 1)']);
   });
 
   it('un solo warning por tipo de elemento, con la cuenta, y en un orden fijo; sin RPH no lo menciona', async () => {
@@ -314,9 +314,9 @@ describe('reservation.history: elementos sin @Action', () => {
     const { session } = await openWith(xml(200, soap(historyRS(body))));
     const { warnings } = await session.reservation.history('ABC123');
     expect(warnings.map((w) => w.message)).toEqual([
-      'itineraryHistory: 4 GeneralInfo sin Action (RPH 2, 9)',
-      'itineraryHistory: 1 Remark sin Action',
-      'itineraryHistory: 2 Seat sin Action (RPH 2)',
+      'itineraryHistory: 4 GeneralInfo without Action (RPH 2, 9)',
+      'itineraryHistory: 1 Remark without Action',
+      'itineraryHistory: 2 Seat without Action (RPH 2)',
     ]);
   });
 

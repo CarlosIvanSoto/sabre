@@ -189,8 +189,8 @@ describe('reservation.history contra el fake', () => {
     expect(onRawResponse.mock.calls[0]?.[0].body).not.toContain('Action=');
     expect(result.transactions[0]).toMatchObject({ generalInfo: [{ action: '', text: 'INVOICE' }], seats: [{ action: '', number: '1.1' }] });
     expect(result.warnings.map((w) => [w.code, w.message])).toEqual([
-      ['HISTORY_ENTRY_WITHOUT_ACTION', 'itineraryHistory: 1 GeneralInfo sin Action (RPH 4)'],
-      ['HISTORY_ENTRY_WITHOUT_ACTION', 'itineraryHistory: 1 Seat sin Action (RPH 4)'],
+      ['HISTORY_ENTRY_WITHOUT_ACTION', 'itineraryHistory: 1 GeneralInfo without Action (RPH 4)'],
+      ['HISTORY_ENTRY_WITHOUT_ACTION', 'itineraryHistory: 1 Seat without Action (RPH 4)'],
     ]);
   });
 

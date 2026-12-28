@@ -2,8 +2,8 @@
 import { redact } from './redact.js';
 
 /**
- * Interfaz mínima de logger, compatible con `winston` y `console`.
- * Con `pino`, que invierte el orden: `info: (m, c) => pino.info(c, m)`.
+ * Minimal logger interface, compatible with `winston` and `console`. With `pino`, which reverses
+ * the order: `info: (m, c) => pino.info(c, m)`.
  */
 export interface SabreLogger {
   debug(message: string, context?: Record<string, unknown>): void;
@@ -14,7 +14,7 @@ export interface SabreLogger {
 
 export type SabreLogLevel = keyof SabreLogger;
 
-/** Eventos estables que emite el SDK como `message`. */
+/** Stable events that the SDK emits as `message`. */
 export type SabreLogEvent =
   | 'sabre.request.start'
   | 'sabre.request.end'

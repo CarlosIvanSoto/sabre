@@ -103,19 +103,19 @@ describe('buildCredentials', () => {
       const credentials = buildCredentials({ ...parts, ...app, authVersion: 'v2' });
       const config = { environment: 'sandbox', authVersion: 'v3', credentials } as never;
       expect(() => new Sabre(config)).toThrow(TypeError);
-      expect(() => new SabreLegacy(config)).toThrow("sabre-client: authVersion 'v3' no coincide con credentials.authVersion 'v2'");
+      expect(() => new SabreLegacy(config)).toThrow("sabre-client: authVersion 'v3' does not match credentials.authVersion 'v2'");
     });
 
     it('rechaza un credentials.authVersion desconocido', () => {
       const config = { environment: 'sandbox', credentials: { ...app, username: 'u', password: 'p', authVersion: 'v4' } };
-      expect(() => resolveConfig(config as never)).toThrow("sabre-client: credentials.authVersion debe ser 'v3' o 'v2'");
+      expect(() => resolveConfig(config as never)).toThrow("sabre-client: credentials.authVersion must be 'v3' or 'v2'");
     });
 
     it('credenciales a mano, sin marca, se comportan como en 0.4.0', () => {
       const v2 = { username: 'V1:2468:T9PK:AA', password: 'epr-pass' };
       expect(resolveConfig({ environment: 'sandbox', authVersion: 'v2', credentials: v2 }).authVersion).toBe('v2');
       expect(() => resolveConfig({ environment: 'sandbox', credentials: v2 } as never)).toThrow(
-        'sabre-client: credentials.clientId (requerido con authVersion v3)',
+        'sabre-client: credentials.clientId (required with authVersion v3)',
       );
     });
 

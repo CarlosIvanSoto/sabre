@@ -8,19 +8,19 @@
 const SABRE_ERROR_BRAND = Symbol.for('sabre-client.SabreError');
 
 export interface SabreErrorOptions {
-  /** Si la política de reintentos puede volver a intentar la operación. */
+  /** Whether the retry policy may attempt the operation again. */
   retryable: boolean;
-  /** Fragmento de la respuesta original sin transformar (JSON parseado o nodo XML). */
+  /** Fragment of the original response, untransformed (parsed JSON or XML node). */
   raw?: unknown;
   cause?: unknown;
 }
 
 /**
- * Base de todos los errores del SDK.
+ * Base of every SDK error.
  *
- * `raw` puede contener credenciales o datos de pasajero: no es enumerable, así que
- * no aparece en `JSON.stringify`, spreads ni serializadores de logs, pero sigue
- * accesible como `error.raw` para debugging. No lo vuelques a un logger sin sanitizar.
+ * `raw` can contain credentials or passenger data: it is not enumerable, so it does not show up in
+ * `JSON.stringify`, spreads or log serializers, but it is still available as `error.raw` for
+ * debugging. Do not dump it to a logger without sanitizing it.
  */
 export class SabreError extends Error {
   override name = 'SabreError';
@@ -63,13 +63,13 @@ export type SabreProtocol = 'rest' | 'soap';
 
 export interface SabreGatewayErrorOptions extends SabreErrorOptions {
   protocol: SabreProtocol;
-  /** HTTP status de la respuesta, si la hubo. */
+  /** HTTP status of the response, if there was one. */
   status?: number;
-  /** Código tal cual lo devuelve el gateway (`ERR.2SG.*`, `USG_*`), si viene en el body. */
+  /** Code exactly as the gateway returns it (`ERR.2SG.*`, `USG_*`), if it comes in the body. */
   code?: string;
 }
 
-/** Error de transporte/gateway (`ERR.2SG.*` + HTTP status en REST, `USG_*` en SOAP). */
+/** Transport/gateway error (`ERR.2SG.*` + HTTP status in REST, `USG_*` in SOAP). */
 export class SabreGatewayError extends SabreError {
   override name = 'SabreGatewayError';
   readonly protocol: SabreProtocol;
@@ -85,9 +85,9 @@ export class SabreGatewayError extends SabreError {
 }
 
 /**
- * Por qué una sesión SOAP no sirve: `'limit'` (más de 50 sesiones), `'invalid'` (uso
- * concurrente de la sesión), `'expired'` (sesión vencida) o `'blocked'` (creación de sesión
- * bloqueada para el usuario).
+ * Why a SOAP session cannot be used: `'limit'` (more than 50 sessions), `'invalid'` (concurrent use
+ * of the session), `'expired'` (expired session) or `'blocked'` (session creation blocked for the
+ * user).
  */
 export type SabreSessionErrorKind = 'limit' | 'invalid' | 'expired' | 'blocked';
 
@@ -96,8 +96,9 @@ export interface SabreSessionErrorOptions extends Omit<SabreGatewayErrorOptions,
 }
 
 /**
- * Error de la sesión SOAP de `SabreLegacy`. Se distingue con `instanceof` y `kind`, sin comparar
- * mensajes. La sesión que lo lanzó queda inutilizable: las llamadas siguientes lanzan sin red.
+ * Error of the SOAP session of `SabreLegacy`. Tell it apart with `instanceof` and `kind`, without
+ * comparing messages. The session that threw it becomes unusable: later calls throw without
+ * reaching the network.
  */
 export class SabreSessionError extends SabreGatewayError {
   override name = 'SabreSessionError';
@@ -110,13 +111,13 @@ export class SabreSessionError extends SabreGatewayError {
 }
 
 export interface SabreOrchestrationErrorOptions extends Omit<SabreErrorOptions, 'retryable'> {
-  /** `SP.PROVIDER_ERROR` o `SP.INTERNAL_ERROR`. */
+  /** `SP.PROVIDER_ERROR` or `SP.INTERNAL_ERROR`. */
   code: string;
 }
 
 /**
- * Error de servicio orquestado (`SP.*`), viaja dentro de una respuesta 200.
- * `SP.PROVIDER_ERROR` es reintentable; `SP.INTERNAL_ERROR` (y cualquier otro) no.
+ * Error of an orchestrated service (`SP.*`); it travels inside a 200 response. `SP.PROVIDER_ERROR`
+ * is retryable; `SP.INTERNAL_ERROR` (and any other) is not.
  */
 export class SabreOrchestrationError extends SabreError {
   override name = 'SabreOrchestrationError';
@@ -129,31 +130,31 @@ export class SabreOrchestrationError extends SabreError {
 }
 
 export interface SabreServiceErrorOptions extends Omit<SabreErrorOptions, 'retryable'> {
-  /** Servicio que originó el error, p. ej. `'createBooking'`. */
+  /** Service that caused the error, e.g. `'createBooking'`. */
   service: string;
-  /** Código tal cual lo documenta Sabre, sin normalizar. */
+  /** Code exactly as Sabre documents it, not normalized. */
   code: string;
 }
 
 export interface SabreBusinessErrorOptions extends SabreServiceErrorOptions {
   /**
-   * Solo para códigos que Sabre documenta como temporales en un servicio de lectura
-   * (p. ej. `Transmission timeout` de Bargain Finder Max). Por defecto `false`.
-   * La política de reintentos igual exige que la operación sea idempotente.
+   * Only for codes that Sabre documents as temporary in a read service (e.g. `Transmission timeout`
+   * of Bargain Finder Max). Default: `false`. The retry policy still requires the operation to be
+   * idempotent.
    */
   retryable?: boolean;
-  /** Avisos que llegaron junto con el error (p. ej. `category: WARNING` de Create Booking). */
+  /** Warnings that came along with the error (e.g. `category: WARNING` of Create Booking). */
   warnings?: readonly SabreWarning[];
   /**
-   * Otros errores que llegaron junto con este (p. ej. la causa real detrás de
-   * `NO_ITEMS_CANCELLED` en Cancel Booking).
+   * Other errors that came along with this one (e.g. the real cause behind `NO_ITEMS_CANCELLED` in
+   * Cancel Booking).
    */
   errors?: readonly SabreBusinessError[];
 }
 
 /**
- * Error del catálogo propio de un servicio. No es reintentable, salvo los códigos
- * temporales de servicios de lectura que se marcan con `retryable: true`.
+ * Error from a service's own catalog. It is not retryable, except for the temporary codes of read
+ * services, which are marked with `retryable: true`.
  */
 export class SabreBusinessError extends SabreError {
   override name = 'SabreBusinessError';
@@ -171,7 +172,7 @@ export class SabreBusinessError extends SabreError {
   }
 }
 
-/** Por qué el SDK no sabe si una escritura llegó a hacerse (ADR-031, ADR-034). */
+/** Why the SDK does not know whether a write was carried out (ADR-031, ADR-034). */
 export type SabreUncertainOutcomeReason =
   | 'UNABLE_TO_RETRIEVE_TICKETS'
   | 'FULFILLMENT_NOT_CONFIRMED'
@@ -205,7 +206,7 @@ export type SabreUncertainOutcomeReason =
    */
   | 'PARTIALLY_APPLIED';
 
-/** Un boleto que Sabre alcanzó a devolver en una respuesta incierta. */
+/** A ticket that Sabre did return in an uncertain response. */
 export interface SabreUncertainTicket {
   number: string;
   ticketStatusCode?: string;
@@ -214,49 +215,50 @@ export interface SabreUncertainTicket {
 
 export interface SabreUncertainOutcomeErrorOptions extends Omit<SabreErrorOptions, 'retryable'> {
   /**
-   * Método público sin `sabre.`: `'tickets.fulfill'`, `'tickets.void'`, `'booking.cancel'`,
-   * `'reservation.confirmAirSegments'` o `'reservation.removeAirSegments'`.
+   * Public method without `sabre.`: `'tickets.fulfill'`, `'tickets.void'`, `'booking.cancel'`,
+   * `'reservation.confirmAirSegments'` or `'reservation.removeAirSegments'`.
    */
   operation: string;
-  /** Vacío (`''`) en un `tickets.void` por `tickets`: ese request no lleva localizador. */
+  /** Empty (`''`) in a `tickets.void` by `tickets`: that request carries no locator. */
   confirmationId: string;
   reason: SabreUncertainOutcomeReason;
   tickets?: readonly SabreUncertainTicket[];
-  /** Los boletos del request, en un `tickets.void` por `tickets`. */
+  /** The tickets of the request, in a `tickets.void` by `tickets`. */
   requestedTickets?: readonly string[];
   warnings?: readonly SabreWarning[];
 }
 
 /**
- * La emisión, el void o el cambio de segmentos de un PNR (`reservation.confirmAirSegments`,
- * `reservation.removeAirSegments`, ADR-034) pudieron haberse hecho, o no: el SDK no lo sabe
- * (ADR-031). **No se reintenta**, ni automáticamente ni a ciegas: primero se verifica.
+ * The issuance, the void or the change to a PNR's segments (`reservation.confirmAirSegments`,
+ * `reservation.removeAirSegments`, ADR-034) may or may not have happened: the SDK does not know
+ * (ADR-031). **It is not retried**, neither automatically nor blindly: verify first.
  *
- * - Emisión (`tickets.fulfill`): con `sabre.tickets.verify`, pasando los `tickets` de este error
- *   como `expectedTickets`.
- * - Void (`tickets.void`, o `booking.cancel` con `VOID`): con `sabre.booking.get`, por el
- *   `ticketStatusCode` de `flightTickets` (`TV` es anulado). No con `tickets.verify`, que responde si se emitió.
- * - `reservation.*`: no hay boletos que verificar. Se cierra la sesión y se relee el PNR
- *   (`sabre.booking.get` o `GetReservationRQ`) en una sesión nueva.
+ * - Issuance (`tickets.fulfill`): with `sabre.tickets.verify`, passing the `tickets` of this error
+ *   as `expectedTickets`.
+ * - Void (`tickets.void`, or `booking.cancel` with `VOID`): with `sabre.booking.get`, by the
+ *   `ticketStatusCode` of `flightTickets` (`TV` means voided). Not with `tickets.verify`, which
+ *   answers whether the ticket was issued.
+ * - `reservation.*`: there are no tickets to verify. Close the session and read the PNR again
+ *   (`sabre.booking.get` or `GetReservationRQ`) in a new session.
  *
- * Además, según `reason`:
+ * Also, depending on `reason`:
  *
- * - Con `reason: 'NOT_COMMITTED'`, `tickets` trae siempre los boletos que Sabre devolvió con
- *   `isCommitted: false`: **esos boletos están emitidos**, aunque todavía no aparezcan en el PNR.
- *   No se vuelve a emitir.
- * - Con `reason: 'ABORTED'`, el `signal` se abortó con el request ya mandado; su motivo va en
- *   `cause` (el `AbortError`, el `TimeoutError` de `AbortSignal.timeout` o uno propio). Es
- *   la única excepción a que un abort se propague tal cual (ADR-011).
+ * - With `reason: 'NOT_COMMITTED'`, `tickets` always has the tickets that Sabre returned with
+ *   `isCommitted: false`: **those tickets are issued**, even if they do not show up in the PNR yet.
+ *   Do not issue them again.
+ * - With `reason: 'ABORTED'`, the `signal` was aborted after the request was sent; its reason goes
+ *   in `cause` (the `AbortError`, the `TimeoutError` of `AbortSignal.timeout` or one of your own).
+ *   It is the only exception to an abort being propagated as is (ADR-011).
  */
 export class SabreUncertainOutcomeError extends SabreError {
   override name = 'SabreUncertainOutcomeError';
   readonly operation: string;
-  /** Vacío (`''`) en un `tickets.void` por `tickets`: ese request no lleva localizador. */
+  /** Empty (`''`) in a `tickets.void` by `tickets`: that request carries no locator. */
   readonly confirmationId: string;
   readonly reason: SabreUncertainOutcomeReason;
-  /** Los boletos que Sabre alcanzó a devolver. */
+  /** The tickets that Sabre did return. */
   readonly tickets: readonly SabreUncertainTicket[];
-  /** Los boletos pedidos, solo en un `tickets.void` por `tickets`: son los que hay que verificar. */
+  /** The requested tickets, only in a `tickets.void` by `tickets`: they are the ones to verify. */
   readonly requestedTickets?: readonly string[];
   readonly warnings: readonly SabreWarning[];
 
@@ -272,8 +274,8 @@ export class SabreUncertainOutcomeError extends SabreError {
 }
 
 /**
- * Advertencia de un servicio (p. ej. `category: WARNING` de Create Booking, soft errors
- * de End Transaction): no es un fallo fatal. Nunca se reintenta automáticamente.
+ * Warning from a service (e.g. `category: WARNING` of Create Booking, soft errors of End
+ * Transaction): it is not a fatal failure. It is never retried automatically.
  */
 export class SabreWarning extends SabreError {
   override name = 'SabreWarning';

@@ -132,7 +132,7 @@ describe('SabreLegacy', () => {
     ['PCC inválido', v2({ username: 'V1:2468:T9PK12:AA' }), /el PCC de credentials\.username/],
     ['solo clientId', v2({ username: 'V1:2468:T9PK:AA', clientId }), /van juntos/],
     ['solo clientSecret', v2({ username: 'V1:2468:T9PK:AA', clientSecret }), /van juntos/],
-    ['config inválida', { environment: 'cert' } as never, /environment debe ser 'sandbox' o 'production'/],
+    ['config inválida', { environment: 'cert' } as never, /environment must be 'sandbox' or 'production'/],
   ])('falla en el constructor, sin red: %s', (_, input, message) => {
     const fetch = mockFetch();
     const withFetch = { ...input, fetch } as SabreConfig;

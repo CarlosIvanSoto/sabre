@@ -9,33 +9,33 @@ export type SabreEnvironment = 'sandbox' | 'production';
 
 export type SabreAuthVersion = 'v3' | 'v2';
 
-/** Credenciales para OAuth Token Create v3: Client ID/Secret más usuario EPR. */
+/** Credentials for OAuth Token Create v3: Client ID/Secret plus the EPR user. */
 export interface SabreCredentials {
   /**
-   * Versión de OAuth para la que se armaron. `buildCredentials` la pone; la config la usa cuando
-   * no trae su propio `authVersion`.
+   * OAuth version they were built for. `buildCredentials` sets it; the config uses it when it has
+   * no `authVersion` of its own.
    */
   authVersion?: 'v3';
   clientId: string;
   clientSecret: string;
-  /** Usuario EPR. */
+  /** EPR user. */
   username: string;
-  /** Contraseña EPR. */
+  /** EPR password. */
   password: string;
 }
 
-/** Credenciales para OAuth Token Create v2: solo EPR; `clientId`/`clientSecret` se ignoran. */
+/** Credentials for OAuth Token Create v2: EPR only; `clientId`/`clientSecret` are ignored. */
 export interface SabreCredentialsV2 {
   /**
-   * Versión de OAuth para la que se armaron. `buildCredentials` la pone, y con ella la config no
-   * necesita repetir `authVersion: 'v2'`.
+   * OAuth version they were built for. `buildCredentials` sets it, and with it the config does not
+   * need to repeat `authVersion: 'v2'`.
    */
   authVersion?: 'v2';
   clientId?: string;
   clientSecret?: string;
-  /** Usuario EPR. */
+  /** EPR user. */
   username: string;
-  /** Contraseña EPR. */
+  /** EPR password. */
   password: string;
 }
 
@@ -43,7 +43,7 @@ export interface SabreCredentialsV2 {
 export interface SabreConfigBase {
   environment: SabreEnvironment;
   logger?: SabreLogger;
-  /** Reintentos por defecto del cliente; cada request puede pisarlos. */
+  /** Default retries of the client; each request can override them. */
   retry?: Partial<RetryOptions>;
   /**
    * Timeout of each HTTP attempt, in milliseconds, response body included. Default: 80000 (80 s),
@@ -55,16 +55,16 @@ export interface SabreConfigBase {
    * issuance, a void or a PNR update that times out once sent throws `SabreUncertainOutcomeError`.
    */
   timeoutInMs?: number;
-  /** `fetch` a usar en lugar del global (tests, proxies, runtimes edge). */
+  /** `fetch` to use instead of the global one (tests, proxies, edge runtimes). */
   fetch?: typeof fetch;
   /**
-   * Almacén del token para reutilizarlo entre procesos (scripts, serverless). Sin él, el
-   * token se cachea solo en memoria.
+   * Token store, to reuse the token across processes (scripts, serverless). Without it, the token
+   * is cached in memory only.
    */
   tokenStore?: SabreTokenStore;
 }
 
-/** OAuth Token Create v3 (por defecto). */
+/** OAuth Token Create v3 (default). */
 export interface SabreConfigV3 extends SabreConfigBase {
   authVersion?: 'v3';
   credentials: SabreCredentials;
@@ -77,8 +77,8 @@ export interface SabreConfigV2 extends SabreConfigBase {
 }
 
 /**
- * OAuth Token Create v2 sin `authVersion` en la config: la versión sale de las credenciales,
- * como las devuelve `buildCredentials({ authVersion: 'v2', … })`.
+ * OAuth Token Create v2 without `authVersion` in the config: the version comes from the
+ * credentials, as returned by `buildCredentials({ authVersion: 'v2', … })`.
  */
 export interface SabreConfigV2FromCredentials extends SabreConfigBase {
   authVersion?: never;
@@ -86,11 +86,12 @@ export interface SabreConfigV2FromCredentials extends SabreConfigBase {
 }
 
 /**
- * Credenciales con su versión, sin saber cuál al compilar: lo que devuelve
- * `buildCredentials(options: BuildCredentialsOptions)`. Es un solo tipo y no la unión de
- * `BuiltCredentialsV3 | BuiltCredentialsV2`: con la unión, TypeScript aceptaría también un
- * `SabreCredentialsV2` sin marca, porque toma su `authVersion` opcional como discriminante. A
- * cambio, el tipo no exige `clientId`/`clientSecret` con `'v3'`: eso lo valida `resolveConfig`.
+ * Credentials that carry their version, without knowing which one at compile time: what
+ * `buildCredentials(options: BuildCredentialsOptions)` returns. It is a single type and not the
+ * union `BuiltCredentialsV3 | BuiltCredentialsV2`: with the union, TypeScript would also accept an
+ * unmarked `SabreCredentialsV2`, because it takes its optional `authVersion` as the discriminant.
+ * In exchange, the type does not require `clientId`/`clientSecret` with `'v3'`: `resolveConfig`
+ * validates that.
  */
 export interface SabreCredentialsAnyVersion {
   authVersion: SabreAuthVersion;
@@ -101,8 +102,8 @@ export interface SabreCredentialsAnyVersion {
 }
 
 /**
- * Config sin `authVersion`, con credenciales de `buildCredentials` cuya versión no se conoce al
- * compilar. La versión sale de la marca de las credenciales en runtime (Q-084, #159).
+ * Config without `authVersion`, with credentials from `buildCredentials` whose version is not known
+ * at compile time. The version comes from the mark on the credentials at runtime (#159).
  */
 export interface SabreConfigFromCredentials extends SabreConfigBase {
   authVersion?: never;
@@ -110,8 +111,8 @@ export interface SabreConfigFromCredentials extends SabreConfigBase {
 }
 
 /**
- * Config del cliente, discriminada por `authVersion`: el de la config o, si falta, el de
- * `credentials`. Sin ninguno de los dos, es v3.
+ * Client config, discriminated by `authVersion`: the one in the config or, if missing, the one in
+ * `credentials`. With neither, it is v3.
  */
 export type SabreConfig = SabreConfigV3 | SabreConfigV2 | SabreConfigV2FromCredentials | SabreConfigFromCredentials;
 
@@ -152,50 +153,50 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 function requireString(value: unknown, field: string): void {
-  if (typeof value !== 'string' || value.trim() === '') fail(`${field} es requerido y debe ser un string no vacío`);
+  if (typeof value !== 'string' || value.trim() === '') fail(`${field} is required and must be a non-empty string`);
 }
 
 export function resolveConfig(config: SabreConfig): ResolvedConfig {
-  if (!isObject(config)) fail('la config debe ser un objeto');
+  if (!isObject(config)) fail('the config must be an object');
 
   const { environment } = config;
   if (environment !== 'sandbox' && environment !== 'production') {
-    fail(`environment debe ser 'sandbox' o 'production' (recibido: ${JSON.stringify(environment)})`);
+    fail(`environment must be 'sandbox' or 'production' (received: ${JSON.stringify(environment)})`);
   }
 
   const configVersion = config.authVersion ?? undefined;
   if (configVersion !== undefined && configVersion !== 'v3' && configVersion !== 'v2') {
-    fail(`authVersion debe ser 'v3' o 'v2' (recibido: ${JSON.stringify(configVersion)})`);
+    fail(`authVersion must be 'v3' or 'v2' (received: ${JSON.stringify(configVersion)})`);
   }
 
   const { credentials } = config;
-  if (!isObject(credentials)) fail('credentials es requerido');
+  if (!isObject(credentials)) fail('credentials is required');
   // La marca que pone `buildCredentials`: evita repetir `authVersion` en la config (#148).
   const credentialsVersion = credentials.authVersion ?? undefined;
   if (credentialsVersion !== undefined && credentialsVersion !== 'v3' && credentialsVersion !== 'v2') {
-    fail(`credentials.authVersion debe ser 'v3' o 'v2' (recibido: ${JSON.stringify(credentialsVersion)})`);
+    fail(`credentials.authVersion must be 'v3' or 'v2' (received: ${JSON.stringify(credentialsVersion)})`);
   }
   if (configVersion !== undefined && credentialsVersion !== undefined && configVersion !== credentialsVersion) {
-    fail(`authVersion '${configVersion}' no coincide con credentials.authVersion '${credentialsVersion}'`);
+    fail(`authVersion '${configVersion}' does not match credentials.authVersion '${credentialsVersion}'`);
   }
   const authVersion: SabreAuthVersion = configVersion ?? credentialsVersion ?? 'v3';
   requireString(credentials.username, 'credentials.username');
   requireString(credentials.password, 'credentials.password');
   if (authVersion === 'v3') {
-    requireString(credentials.clientId, 'credentials.clientId (requerido con authVersion v3)');
-    requireString(credentials.clientSecret, 'credentials.clientSecret (requerido con authVersion v3)');
+    requireString(credentials.clientId, 'credentials.clientId (required with authVersion v3)');
+    requireString(credentials.clientSecret, 'credentials.clientSecret (required with authVersion v3)');
   }
 
   const { logger } = config;
   if (logger !== undefined) {
-    if (!isObject(logger)) fail('logger debe ser un objeto con debug/info/warn/error');
+    if (!isObject(logger)) fail('logger must be an object with debug/info/warn/error');
     for (const method of LOGGER_METHODS) {
-      if (typeof logger[method] !== 'function') fail(`logger.${method} debe ser una función`);
+      if (typeof logger[method] !== 'function') fail(`logger.${method} must be a function`);
     }
   }
 
   if (config.retry !== undefined) {
-    if (!isObject(config.retry)) fail('retry debe ser un objeto');
+    if (!isObject(config.retry)) fail('retry must be an object');
     validateRetryOptions(config.retry, 'retry');
   }
 
@@ -204,12 +205,12 @@ export function resolveConfig(config: SabreConfig): ResolvedConfig {
   const { tokenStore } = config;
   if (tokenStore !== undefined) {
     if (!isObject(tokenStore) || typeof tokenStore.get !== 'function' || typeof tokenStore.set !== 'function') {
-      fail('tokenStore debe ser un objeto con get(key) y set(key, token)');
+      fail('tokenStore must be an object with get(key) and set(key, token)');
     }
   }
 
   const fetchImpl = config.fetch ?? globalThis.fetch;
-  if (typeof fetchImpl !== 'function') fail('no hay fetch disponible: pasa config.fetch');
+  if (typeof fetchImpl !== 'function') fail('no fetch available: pass config.fetch');
 
   return {
     // Ya validado arriba: con v3 trae clientId/clientSecret; la marca de versión ya se resolvió.

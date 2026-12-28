@@ -176,7 +176,7 @@ describe('AuthManager con tokenStore', () => {
 
   it('la config rechaza un tokenStore sin get/set', () => {
     expect(() => resolveConfig(config({ tokenStore: { get: async () => undefined } as never }))).toThrow(
-      'tokenStore debe ser un objeto con get(key) y set(key, token)',
+      'tokenStore must be an object with get(key) and set(key, token)',
     );
   });
 });

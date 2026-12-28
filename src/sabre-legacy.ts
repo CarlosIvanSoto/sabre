@@ -11,10 +11,10 @@ export class SabreLegacy {
   readonly #transport: SoapTransport;
 
   /**
-   * Recibe la misma config que `Sabre`. Usuario, PCC y domain de la sesión salen de
-   * `credentials.username` (`V1:<user>:<PCC>:<domain>` o `<user>-<PCC>-<domain>`), y la versión
-   * de `SessionCreateRQ` de las credenciales: 2.0.0 con `clientId` y `clientSecret`, 1.0.0 sin
-   * ellos. Una config inválida lanza `TypeError` aquí, sin llamar a la red.
+   * Takes the same config as `Sabre`. The user, PCC and domain of the session come from
+   * `credentials.username` (`V1:<user>:<PCC>:<domain>` or `<user>-<PCC>-<domain>`), and the version
+   * of `SessionCreateRQ` from the credentials: 2.0.0 with `clientId` and `clientSecret`, 1.0.0
+   * without them. An invalid config throws `TypeError` here, without calling the network.
    */
   constructor(config: SabreConfig) {
     this.#config = resolveConfig(config);
@@ -26,24 +26,25 @@ export class SabreLegacy {
     return this.#config.environment;
   }
 
-  /** Endpoint SOAP del entorno. */
+  /** SOAP endpoint of the environment. */
   get baseUrl(): string {
     return this.#config.soapBaseUrl;
   }
 
   /**
-   * Abre una sesión SOAP. Quien la abre la cierra: `try { … } finally { await session.close() }`.
-   * Para el caso común, `withSession` la cierra sola. Con `keepAlive: true`, manda un ping a los
-   * 13 minutos de inactividad.
+   * Opens a SOAP session. Whoever opens it closes it:
+   * `try { … } finally { await session.close() }`. For the common case, `withSession` closes it for
+   * you. With `keepAlive: true`, it sends a ping after 13 minutes of inactivity.
    */
   openSession(options: OpenSessionOptions = {}): Promise<SabreSession> {
     return openSession(this.#transport, this.#session, options);
   }
 
   /**
-   * Abre una sesión, se la presta al callback y la cierra en un `finally`. Devuelve lo mismo que
-   * el callback y propaga su error. Si el cierre falla, emite `sabre.session.closeFailed` en
-   * `warn` y no pisa el resultado ni el error del callback.
+   * Opens a session, lends it to the callback and closes it in a `finally`. Returns what the
+   * callback returns and propagates its error. If the close fails, it emits
+   * `sabre.session.closeFailed` at `warn` and does not override the result or the error of the
+   * callback.
    *
    * The close uses the client's `timeoutInMs`, even after a call with a shorter one: if Sabre is
    * hanging, the result or the error of the callback can take that much longer to arrive (80 s by

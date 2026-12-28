@@ -401,7 +401,7 @@ Hay cuatro desenlaces:
 
 | Desenlace | Qué recibes | Qué hacer |
 | - | - | - |
-| Emitido | `status: 'issued'`, todos los boletos con `isCommitted: true` | Guardar `tickets` |
+| Emitido | `status: 'issued'`: hay boletos, ninguno con `isCommitted: false`, y no se reporta que falte nada. `isCommitted` puede no venir fuera de ATPCO (p. ej. NDC) | Guardar `tickets` |
 | Parcial | `status: 'partial'`: algunos boletos, y `PARTIAL_FULFILLMENT` o un error | Guardar los emitidos y verificar antes de completar |
 | No emitido | `SabreBusinessError` (`PRICE_MISMATCH`, `BOOKING_FULFILLED`…) o `SabreGatewayError` (400, 401, 403, 429) | Corregir la causa; no se emitió nada |
 | Incierto | `SabreUncertainOutcomeError`, con `reason`, `confirmationId`, `tickets` y `cause` | Verificar con `tickets.verify` antes de pensar en reintentar |

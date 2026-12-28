@@ -399,7 +399,7 @@ There are four outcomes:
 
 | Outcome | What you get | What to do |
 | - | - | - |
-| Issued | `status: 'issued'`, every ticket with `isCommitted: true` | Store `tickets` |
+| Issued | `status: 'issued'`: there are tickets, none of them with `isCommitted: false`, and nothing is reported as missing. `isCommitted` may not come outside ATPCO (e.g. NDC) | Store `tickets` |
 | Partial | `status: 'partial'`: some tickets, and `PARTIAL_FULFILLMENT` or an error | Store the issued ones and verify before completing |
 | Not issued | `SabreBusinessError` (`PRICE_MISMATCH`, `BOOKING_FULFILLED`…) or `SabreGatewayError` (400, 401, 403, 429) | Fix the cause; nothing was issued |
 | Uncertain | `SabreUncertainOutcomeError`, with `reason`, `confirmationId`, `tickets` and `cause` | Verify with `tickets.verify` before thinking of retrying |

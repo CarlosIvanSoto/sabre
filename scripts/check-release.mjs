@@ -1,8 +1,8 @@
-// Falla si la versión pedida no se puede publicar o promover (#329). Lo corre
+// Falla si la versión pedida no se puede publicar (#329). Lo corre
 // .github/workflows/publish.yml antes de cualquier otro paso. Solo lee: el registro de npm y el
 // historial de git, que tiene que estar completo (`fetch-depth: 0`).
 //
-//   RELEASE_ACTION=publish RELEASE_VERSION=1.2.3 RELEASE_DIST_TAG=next \
+//   RELEASE_VERSION=1.2.3 RELEASE_DIST_TAG=next \
 //     GITHUB_REF=refs/heads/main node scripts/check-release.mjs
 //
 // Sin GITHUB_SHA se comprueba HEAD.
@@ -31,7 +31,6 @@ const response = await fetch(`https://registry.npmjs.org/${name}`);
 if (!response.ok) throw new Error(`El registro de npm respondió ${response.status} al consultar ${name}.`);
 
 const problems = releaseProblems({
-  action: process.env.RELEASE_ACTION ?? '',
   version: process.env.RELEASE_VERSION ?? '',
   distTag: process.env.RELEASE_DIST_TAG ?? '',
   ref: process.env.GITHUB_REF ?? '',

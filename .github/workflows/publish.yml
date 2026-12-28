@@ -2,30 +2,27 @@ name: Publish
 
 # Publicación en npm con trusted publishing (OIDC) y provenance (#329, ADR-035). No hay ningún token
 # guardado. El workflow no publica: deja la versión en espera (`npm stage publish`) y el mantenedor la
-# aprueba en npm con 2FA. Un agente no dispara este workflow ni aprueba. El nombre de este archivo y el del environment `npm` están registrados en npmjs.com: si
-# cambian, hay que actualizar allí el trusted publisher. Pasos en CONTRIBUTING.md, «Publishing».
+# aprueba en npm con 2FA. Un agente no dispara este workflow ni aprueba.
+#
+# El nombre de este archivo y el del environment `npm` están registrados en npmjs.com: si cambian, hay
+# que actualizar allí el trusted publisher. Pasos en CONTRIBUTING.md, «Publishing».
 #
 # Solo arranca a mano. No se dispara al empujar un tag: subir un tag no debe publicar nada.
 on:
   workflow_dispatch:
     inputs:
-      action:
-        description: 'publish: deja en espera la versión de package.json. promote: mueve un dist-tag a una versión ya publicada.'
-        type: choice
-        options: [publish, promote]
-        default: publish
       version:
         description: 'Versión, sin «v» (p. ej. 1.2.3 o 1.2.3-rc.0).'
         type: string
         required: true
       dist_tag:
-        description: 'Dist-tag de npm. Para pasar a latest una versión ya publicada: promote y latest.'
+        description: 'Dist-tag que recibe la versión al aprobarla en npm.'
         type: choice
         options: [next, latest]
         default: next
 
 # Lo ve quien aprueba el despliegue. Termina en el commit que hay que revisar antes.
-run-name: ${{ inputs.action }} ${{ inputs.version }} en ${{ inputs.dist_tag }} (${{ github.sha }})
+run-name: stage ${{ inputs.version }} en ${{ inputs.dist_tag }} (${{ github.sha }})
 
 permissions:
   contents: read
@@ -48,20 +45,17 @@ jobs:
           node-version: '24'
       - run: node scripts/check-release.mjs
         env:
-          RELEASE_ACTION: ${{ inputs.action }}
           RELEASE_VERSION: ${{ inputs.version }}
           RELEASE_DIST_TAG: ${{ inputs.dist_tag }}
 
   # Los mismos jobs de la CI, sobre el commit que se va a publicar.
   ci:
-    if: inputs.action == 'publish'
     needs: preflight
     uses: ./.github/workflows/ci.yml
 
   # Arma el tarball en un job sin `id-token`: los scripts de las dependencias no corren nunca con
   # permiso para publicar. Sin caché de npm, para no construir lo publicado desde una caché ajena.
   pack:
-    if: inputs.action == 'publish'
     needs: ci
     runs-on: ubuntu-latest
     steps:
@@ -87,7 +81,6 @@ jobs:
           if-no-files-found: error
 
   stage:
-    if: inputs.action == 'publish'
     needs: pack
     runs-on: ubuntu-latest
     environment: npm
@@ -106,22 +99,6 @@ jobs:
       # termina con su stage id. `--provenance` explícito: sin él, si npm no puede generarla sigue,
       # sin avisar.
       - run: npm stage publish "./sabre-client-$VERSION.tgz" --tag "$DIST_TAG" --provenance --access public
-        env:
-          VERSION: ${{ inputs.version }}
-          DIST_TAG: ${{ inputs.dist_tag }}
-
-  promote:
-    if: inputs.action == 'promote'
-    needs: preflight
-    runs-on: ubuntu-latest
-    environment: npm
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: '24.24.0'
-      - run: npm dist-tag add "sabre-client@$VERSION" "$DIST_TAG"
         env:
           VERSION: ${{ inputs.version }}
           DIST_TAG: ${{ inputs.dist_tag }}

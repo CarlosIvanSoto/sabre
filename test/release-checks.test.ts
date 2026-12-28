@@ -1,15 +1,14 @@
-// scripts/lib/release.mjs (#329): lo que el workflow de publicación comprueba antes de publicar o
-// promover una versión.
+// scripts/lib/release.mjs (#329): lo que el workflow de publicación comprueba antes de publicar
+// una versión.
 import { describe, expect, it } from 'vitest';
 import { releaseProblems } from '../scripts/lib/release.mjs';
 
 const registry = {
   'dist-tags': { latest: '0.9.3', next: '0.10.0' },
-  versions: { '0.9.2': { deprecated: 'broken build' }, '0.9.3': {}, '0.10.0': {} },
+  versions: { '0.9.3': {}, '0.10.0': {} },
 };
 
 const publish = {
-  action: 'publish',
   version: '0.11.0',
   distTag: 'next',
   ref: 'refs/heads/main',
@@ -19,9 +18,7 @@ const publish = {
   registry,
 };
 
-const promote = { ...publish, action: 'promote', version: '0.10.0', distTag: 'latest' };
-
-describe('releaseProblems al publicar', () => {
+describe('releaseProblems', () => {
   it('acepta una versión nueva con su sección, en next o en latest, desde main o desde su tag', () => {
     expect(releaseProblems(publish)).toEqual([]);
     expect(releaseProblems({ ...publish, distTag: 'latest', ref: 'refs/tags/v0.11.0' })).toEqual([]);
@@ -94,29 +91,7 @@ describe('releaseProblems al publicar', () => {
     expect(releaseProblems({ ...publish, version, packageVersion: version, changelog })).toEqual([]);
   });
 
-  it('rechaza una acción o un dist-tag fuera de la lista', () => {
-    expect(releaseProblems({ ...publish, action: 'delete' })).toEqual([expect.stringMatching(/Acción desconocida/)]);
+  it('rechaza un dist-tag fuera de la lista', () => {
     expect(releaseProblems({ ...publish, distTag: 'beta' })).toEqual([expect.stringMatching(/Dist-tag no permitido/)]);
-  });
-});
-
-describe('releaseProblems al promover', () => {
-  it('acepta una versión publicada, sin mirar package.json ni el CHANGELOG', () => {
-    expect(releaseProblems({ ...promote, packageVersion: '0.11.0', changelog: '' })).toEqual([]);
-  });
-
-  it('puede hacer retroceder next o latest: es la forma de volver atrás', () => {
-    const back = { ...promote, version: '0.9.3', registry: { ...registry, 'dist-tags': { latest: '0.10.0', next: '0.10.0' } } };
-    expect(releaseProblems({ ...back, distTag: 'next' })).toEqual([]);
-    expect(releaseProblems({ ...back, distTag: 'latest' })).toEqual([]);
-  });
-
-  it.each([
-    ['un commit que no está en main', { onMain: false }, /no está en main/],
-    ['una versión que no está en npm', { version: '0.11.0' }, /no está publicada/],
-    ['una versión deprecada', { version: '0.9.2' }, /deprecada/],
-    ['el dist-tag que ya apunta a ella', { version: '0.9.3' }, /ya apunta/],
-  ])('rechaza %s', (_case, change, message) => {
-    expect(releaseProblems({ ...promote, ...change })).toEqual([expect.stringMatching(message)]);
   });
 });

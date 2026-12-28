@@ -1,4 +1,4 @@
-// Chequeos previos a publicar o promover una versión desde GitHub Actions (#329). Puro: no lee
+// Chequeos previos a publicar una versión desde GitHub Actions (#329). Puro: no lee
 // archivos, ni el entorno, ni la red. Lo corre scripts/check-release.mjs.
 
 // SemVer sin metadatos de build: npm los descarta al publicar.
@@ -47,10 +47,10 @@ function hasChangelogSection(changelog, version) {
  * `registry` es el documento del paquete en npm (`dist-tags` y `versions`); `onMain`, si el commit
  * de la corrida está en `main`.
  *
- * Publicar nunca hace retroceder un dist-tag. Promover sí puede: es la forma de volver atrás.
+ * Ningún dist-tag retrocede. El registro no muestra las versiones en espera de aprobación, así que
+ * de esas no avisa.
  */
-export function releaseProblems({ action, version, distTag, ref, onMain, packageVersion, changelog, registry }) {
-  if (action !== 'publish' && action !== 'promote') return [`Acción desconocida: «${action}».`];
+export function releaseProblems({ version, distTag, ref, onMain, packageVersion, changelog, registry }) {
   if (distTag !== 'next' && distTag !== 'latest') return [`Dist-tag no permitido: «${distTag}». Solo next o latest.`];
   if (!VERSION.test(version)) return [`«${version}» no es una versión válida. Se escribe como 1.2.3 o 1.2.3-rc.0, sin «v».`];
 
@@ -62,19 +62,12 @@ export function releaseProblems({ action, version, distTag, ref, onMain, package
   if (!onMain) problems.push('El commit de esta corrida no está en main.');
   if (distTag === 'latest' && isPrerelease(version)) problems.push(`Una prerelease (${version}) no va a latest.`);
 
-  if (action === 'publish') {
-    const current = registry['dist-tags'][distTag];
-    if (packageVersion !== version) problems.push(`package.json dice ${packageVersion} y se pidió publicar ${version}.`);
-    if (!hasChangelogSection(changelog, version)) problems.push(`Falta la sección «## [${version}] - AAAA-MM-DD» en CHANGELOG.md.`);
-    if (published) problems.push(`${version} ya está publicada en npm.`);
-    else if (current && !(distTag === 'latest' && isPrerelease(version)) && compare(version, current) <= 0) {
-      problems.push(`${version} no es mayor que ${distTag} (${current}): publicarla en ${distTag} lo haría retroceder.`);
-    }
-  } else if (!published) {
-    problems.push(`${version} no está publicada en npm; no hay nada que promover.`);
-  } else {
-    if (registry.versions[version].deprecated) problems.push(`${version} está deprecada en npm.`);
-    if (registry['dist-tags'][distTag] === version) problems.push(`${distTag} ya apunta a ${version}.`);
+  const current = registry['dist-tags'][distTag];
+  if (packageVersion !== version) problems.push(`package.json dice ${packageVersion} y se pidió publicar ${version}.`);
+  if (!hasChangelogSection(changelog, version)) problems.push(`Falta la sección «## [${version}] - AAAA-MM-DD» en CHANGELOG.md.`);
+  if (published) problems.push(`${version} ya está publicada en npm.`);
+  else if (current && !(distTag === 'latest' && isPrerelease(version)) && compare(version, current) <= 0) {
+    problems.push(`${version} no es mayor que ${distTag} (${current}): publicarla en ${distTag} lo haría retroceder.`);
   }
   return problems;
 }

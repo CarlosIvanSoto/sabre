@@ -196,7 +196,7 @@ describe('validate-daily-sales: recorrido', () => {
   it('del error de Sabre imprime paso, tipo y código, sin el mensaje ni los sobres', async () => {
     const { code, written, printed } = await run({
       dailySales: { P8X1: { ...TWO_DAYS.P8X1, '2026-11-11': { errorCode: '45100', transactions: [] } } },
-      rewrite: (body) => body.replace('sabre-client/testing: error 45100 forzado', FREE_TEXT),
+      rewrite: (body) => body.replace('sabre-client/testing: forced error 45100', FREE_TEXT),
     });
 
     expect(code).toBe(1);

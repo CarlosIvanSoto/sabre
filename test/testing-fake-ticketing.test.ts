@@ -221,12 +221,12 @@ describe('booking.cancel con VOID: PARTIALLY_APPLIED forzado (#298)', () => {
   });
 
   it.each([
-    ['un solo boleto', [{ number: '0010000000001' }], {}, 'al menos dos boletos', ['TE']],
+    ['un solo boleto', [{ number: '0010000000001' }], {}, 'at least two tickets', ['TE']],
     [
       'dos boletos, uno ya anulado',
       [{ number: '0010000000001', ticketStatusCode: 'TV' }, { number: '0010000000002' }],
       {},
-      'al menos dos boletos',
+      'at least two tickets',
       ['TV', 'TE'],
     ],
     [
@@ -353,7 +353,7 @@ describe('tickets.void contra el fake', () => {
   });
 
   it.each<[string, VoidTicketsRequest, string]>([
-    ['un solo boleto', { tickets: [A] }, 'al menos dos boletos'],
+    ['un solo boleto', { tickets: [A] }, 'at least two tickets'],
     ['ALLOW_PARTIAL_CANCEL', { tickets: [A, B], errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL' }, 'ALLOW_PARTIAL_CANCEL'],
   ])('PARTIALLY_APPLIED con %s se rechaza con un mensaje claro, sin anular ni gastar el desenlace', async (_label, request, message) => {
     const { sabre } = seeded({ ticketing: { void: [{ uncertain: 'PARTIALLY_APPLIED' }] } });
@@ -401,7 +401,7 @@ describe('tickets.void contra el fake', () => {
 
 describe('siembra inválida', () => {
   it.each([
-    [{ bookings: { abc: {} } }, 'localizador'],
+    [{ bookings: { abc: {} } }, 'locator'],
     [{ bookings: { ABCDEF: { flights: -1 } } }, 'flights'],
     [{ bookings: { ABCDEF: { tickets: [{ number: '12' }] } } }, 'number'],
     [{ bookings: { ABCDEF: { tickets: [{ number: '0010000000001', ticketStatusCode: 'RF' }] } } }, 'ticketStatusCode'],

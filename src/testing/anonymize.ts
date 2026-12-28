@@ -2,49 +2,49 @@
 // los scripts que graban fixtures. Exportada para que los consumidores no la repitan (ADR-027, D1).
 // Solo Web Standard APIs: corre en cualquier runtime.
 
-/** Qué dato real quedó en un texto: lo que devuelve `Anonymizer.leaks`. */
+/** Which real data was left in a text: what `Anonymizer.leaks` returns. */
 export type AnonymizerLeak = 'secreto' | 'localizador' | 'nombre' | 'línea del PNR' | 'token';
 
 export interface AnonymizerOptions {
   /**
-   * Valores que nunca deben quedar: credenciales, usuario, PCC. Cada uno pasa a `XXXX` donde
-   * aparezca. Se ignoran los que no son string o tienen menos de 3 caracteres.
+   * Values that must never be left: credentials, user, PCC. Each one becomes `XXXX` wherever it
+   * appears. Those that are not strings or have fewer than 3 characters are ignored.
    */
   secrets?: ReadonlyArray<string | undefined>;
 }
 
 /**
- * Una anonimización con memoria: el mismo localizador da siempre el mismo alias y el mismo
- * pasajero el mismo nombre falso, en todos los textos que pasen por ella. Una por grabación.
+ * An anonymization with memory: the same locator always gets the same alias and the same passenger
+ * the same fake name, in every text that goes through it. One per recording.
  */
 export interface Anonymizer {
   /**
-   * Un sobre SOAP o cualquier texto con su XML (también un JSON con XML adentro):
-   * - cada `UniqueID@ID` pasa a un alias (`AAAAAA`, `AAAAAB`…), y el localizador real se reemplaza
-   *   por su alias en todo el texto;
-   * - `PassengerName` a `PASAJERO/UNO`, `PASAJERO/DOS`…, y `Group` a `GRUPO`;
-   * - `AgentSine` a `AAA` (salvo `SABRE`), `PseudoCityCode` a `XXXX` y `LNIATA` a `XXXXXX`;
-   * - cada `<Text>` pasa por `maskLine`;
-   * - los `secrets`, a `XXXX`.
+   * A SOAP envelope or any text with its XML (also a JSON with XML inside):
+   * - each `UniqueID@ID` becomes an alias (`AAAAAA`, `AAAAAB`…), and the real locator is replaced
+   *   with its alias in the whole text;
+   * - `PassengerName` becomes `PASAJERO/UNO`, `PASAJERO/DOS`…, and `Group` becomes `GRUPO`;
+   * - `AgentSine` becomes `AAA` (except `SABRE`), `PseudoCityCode` becomes `XXXX` and `LNIATA`
+   *   becomes `XXXXXX`;
+   * - each `<Text>` goes through `maskLine`;
+   * - the `secrets` become `XXXX`.
    */
   anonymize(text: string): string;
   /**
-   * Una línea del PNR en formato de host. Las de la lista blanca (`isSafeHostLine`) quedan tal
-   * cual; en las demás, letras a `X` y dígitos a `9`. La cabecera `QUEUE LIST FOR <PCC>` solo
-   * tapa el PCC, y `RECEIVED FROM - ` conserva el prefijo. La línea de firma
-   * (`… HHMM/DDMMMYY <localizador> H`) conserva su forma, y el localizador solo si ya es un alias:
-   * de ella sale el localizador del PNR siguiente en `place` dentro de una cola. Llamarla después
-   * de dar alias a los localizadores.
+   * A PNR line in host format. Those in the allowlist (`isSafeHostLine`) stay as is; in the rest,
+   * letters become `X` and digits become `9`. The `QUEUE LIST FOR <PCC>` header only masks the PCC,
+   * and `RECEIVED FROM - ` keeps the prefix. The signature line (`… HHMM/DDMMMYY <locator> H`)
+   * keeps its shape, and the locator only if it is already an alias: that is where the locator of
+   * the next PNR comes from in `place` inside a queue. Call it after giving the locators an alias.
    */
   maskLine(line: string): string;
-  /** `maskLine` sobre cada línea de un párrafo, p. ej. `QueueItem.paragraph`. */
+  /** `maskLine` on each line of a paragraph, e.g. `QueueItem.paragraph`. */
   maskParagraph(lines: readonly string[]): string[];
-  /** El alias de un localizador: lo asigna la primera vez, en orden (`AAAAAA`, `AAAAAB`…). */
+  /** The alias of a locator: it is assigned the first time, in order (`AAAAAA`, `AAAAAB`…). */
   aliasOf(locator: string): string;
   /**
-   * Qué datos reales siguen en `text`, sin repetir: un `secret`, un localizador o un nombre que ya
-   * tienen alias, una línea del PNR que se enmascaró, o un token de sesión. Vacío si no queda
-   * ninguno. Sirve para no escribir una fixture que todavía trae datos reales.
+   * Which real data is still in `text`, without duplicates: a `secret`, a locator or a name that
+   * already has an alias, a PNR line that was masked, or a session token. Empty if there is none
+   * left. Use it to avoid writing a fixture that still has real data.
    */
   leaks(text: string): AnonymizerLeak[];
 }
@@ -63,9 +63,9 @@ const SAFE_LINES: readonly RegExp[] = [
 ];
 
 /**
- * Si una línea del PNR en formato de host queda tal cual al anonimizar: está en la lista blanca de
- * #96 (líneas vacías, avisos PIC como `011  SEE REMARKS`, títulos de sección como `REMARKS`, el fin
- * de cola).
+ * Whether a PNR line in host format stays as is when anonymizing: it is in the allowlist of #96
+ * (empty lines, PIC messages such as `011  SEE REMARKS`, section titles such as `REMARKS`, the end
+ * of the queue).
  */
 export function isSafeHostLine(line: string): boolean {
   return SAFE_LINES.some((pattern) => pattern.test(line));
@@ -76,7 +76,7 @@ const decode = (text: string) => text.replace(/&(amp|lt|gt|quot|apos);/g, (_, en
 const encode = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const masked = (text: string) => text.replace(/\p{L}/gu, 'X').replace(/\p{N}/gu, '9');
 
-/** Ver `Anonymizer`. */
+/** See `Anonymizer`. */
 export function createAnonymizer(options: AnonymizerOptions = {}): Anonymizer {
   const secrets = (options.secrets ?? [])
     .filter((value): value is string => typeof value === 'string' && value.length >= 3)

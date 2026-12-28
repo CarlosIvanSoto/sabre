@@ -2,33 +2,33 @@
 // los PCC que los pueden ver y sus instantes de modificación. Solo Web Standard APIs.
 import type { TripSearchErrorReason } from '../reservation/search-by-update-date.js';
 
-/** Un PNR para `reservation.searchByUpdateDate`. */
+/** A PNR for `reservation.searchByUpdateDate`. */
 export interface QueueFakeTripSearchReservation {
   locator: string;
-  /** El PCC que lo creó: con `anyBranch: false` solo sale para este PCC. */
+  /** The PCC that created it: with `anyBranch: false` it is only returned for this PCC. */
   createdBy: string;
-  /** Otros PCC que lo pueden ver (Branch Access): con `anyBranch: true` también sale para ellos. */
+  /** Other PCCs that can see it (Branch Access): with `anyBranch: true` it is returned for them too. */
   visibleTo?: readonly string[];
   /**
-   * Los instantes en que cambió (creación, remark, emisión, cancelación…), `Date` o ISO 8601 con
-   * zona. Sale en una búsqueda si alguno cae dentro de la ventana.
+   * The instants at which it changed (creation, remark, ticket issuance, cancellation…), `Date` or
+   * ISO 8601 with a zone. It is returned in a search if any of them falls within the window.
    */
   updatedAt: Date | string | ReadonlyArray<Date | string>;
-  /** Un PNR ya depurado ("Past Date"): sale con `INACTIVE` o `BOTH`, no con `ACTIVE`. */
+  /** A PNR already purged ("Past Date"): it is returned with `INACTIVE` or `BOTH`, not with `ACTIVE`. */
   pastDate?: boolean;
 }
 
 export interface QueueFakeTripSearch {
   reservations?: readonly QueueFakeTripSearchReservation[];
   /**
-   * El tope de la vista. Default 800 (la guía; el change log dice 500). Con más resultados que
-   * `maxItems` (y `maxItems` dentro del tope), responde `200206` sin lista, como Sabre en CERT
-   * (2026-11-16), y el SDK lanza `TOO_MANY_RESULTS`. Solo si `maxItems` pasa del tope y los
-   * resultados también, trae los primeros con `TotalResults` y la advertencia `200006`, y el SDK
-   * da `status: 'truncated'`: ese caso no se vio en Sabre (Q-136).
+   * The view limit. Default: 800 (the guide; the change log says 500). With more results than
+   * `maxItems` (and `maxItems` within the limit), it answers `200206` without a list, like Sabre in
+   * CERT (2026-11-16), and the SDK throws `TOO_MANY_RESULTS`. Only if `maxItems` is over the limit
+   * and the results are too, it returns the first ones with `TotalResults` and the `200006`
+   * warning, and the SDK gives `status: 'truncated'`: that case has not been seen in Sabre.
    */
   limit?: number;
-  /** Errores forzados, en orden: cada búsqueda consume el primero que queda. */
+  /** Forced errors, in order: each search consumes the first one left. */
   errors?: readonly TripSearchErrorReason[];
 }
 
@@ -68,7 +68,7 @@ function localFormatter(timeZone: string, label: string): Intl.DateTimeFormat {
       second: '2-digit',
     });
   } catch {
-    fail(`${label}: '${timeZone}' no es una zona IANA válida`);
+    fail(`${label}: '${timeZone}' is not a valid IANA time zone`);
   }
 }
 
@@ -96,7 +96,7 @@ interface Seeded {
 function toInstant(value: unknown, label: string): number {
   if (value instanceof Date && !Number.isNaN(value.getTime())) return value.getTime();
   if (typeof value === 'string' && INSTANT.test(value) && !Number.isNaN(Date.parse(value))) return Date.parse(value);
-  fail(`${label} debe ser un Date o un ISO 8601 con zona`);
+  fail(`${label} must be a Date or an ISO 8601 string with a zone`);
 }
 
 /** Lo que el fake necesita de un `Trip_SearchRQ` ya parseado, y lo que devuelve. */
@@ -117,22 +117,21 @@ export interface TripSearchFakeRequest {
 export function createTripSearchHandler(options: QueueFakeTripSearch | undefined, timeZone: string | undefined, now: () => Date) {
   const formatter = timeZone === undefined ? undefined : localFormatter(timeZone, 'tripSearchTimeZone');
   if (options !== undefined && formatter === undefined) {
-    fail('tripSearch necesita tripSearchTimeZone: la zona IANA en que Sabre lee la ventana, p. ej. America/Mexico_City (no tiene default)');
+    fail('tripSearch needs tripSearchTimeZone: the IANA time zone in which Sabre reads the window, e.g. America/Mexico_City (it has no default)');
   }
   const limit = options?.limit ?? 800;
-  if (!Number.isInteger(limit) || limit < 1) fail('tripSearch.limit debe ser un entero ≥ 1');
+  if (!Number.isInteger(limit) || limit < 1) fail('tripSearch.limit must be an integer ≥ 1');
   const errors = [...(options?.errors ?? [])];
-  for (const [index, reason] of errors.entries())
-    if (!(reason in FORCED)) fail(`tripSearch.errors[${index}]: '${String(reason)}' no es un reason de Trip Search`);
+  for (const [index, reason] of errors.entries()) if (!(reason in FORCED)) fail(`tripSearch.errors[${index}]: '${String(reason)}' is not a Trip Search reason`);
   const seeded: Seeded[] = (options?.reservations ?? []).map((reservation, index) => {
     const label = `tripSearch.reservations[${index}]`;
-    if (typeof reservation !== 'object' || reservation === null) fail(`${label} debe ser un objeto`);
-    if (!LOCATOR.test(reservation.locator)) fail(`${label}.locator debe tener 6 caracteres alfanuméricos en mayúscula`);
-    if (!PCC.test(reservation.createdBy)) fail(`${label}.createdBy debe ser un PCC de 3 o 4 letras mayúsculas o dígitos`);
+    if (typeof reservation !== 'object' || reservation === null) fail(`${label} must be an object`);
+    if (!LOCATOR.test(reservation.locator)) fail(`${label}.locator must have 6 uppercase alphanumeric characters`);
+    if (!PCC.test(reservation.createdBy)) fail(`${label}.createdBy must be a PCC of 3 or 4 uppercase letters or digits`);
     const visibleTo = reservation.visibleTo ?? [];
-    for (const pcc of visibleTo) if (!PCC.test(pcc)) fail(`${label}.visibleTo: '${pcc}' no es un PCC`);
+    for (const pcc of visibleTo) if (!PCC.test(pcc)) fail(`${label}.visibleTo: '${pcc}' is not a PCC`);
     const updatedAt = Array.isArray(reservation.updatedAt) ? reservation.updatedAt : [reservation.updatedAt];
-    if (updatedAt.length === 0) fail(`${label}.updatedAt necesita al menos un instante`);
+    if (updatedAt.length === 0) fail(`${label}.updatedAt needs at least one instant`);
     return {
       locator: reservation.locator,
       createdBy: reservation.createdBy,

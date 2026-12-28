@@ -160,14 +160,14 @@ describe('cola S en el fake', () => {
     const error = await rejection(
       legacyOf(fake).withSession((session) => session.queue.place({ to: [{ queue: 'S', instructionCode: 11 }], locators: ['DDDDDD'] })),
     );
-    expect((error as Error).message).toContain('place a la cola S no está simulado');
+    expect((error as Error).message).toContain('place to queue S is not simulated');
     expect(fake.messages()).toEqual([]);
   });
 
   it('un PNR en la S, o un mensaje vacío, lanza TypeError al crear el fake', () => {
     expect(() => createQueueFake({ queues: { S: [{ locator: 'AAAAAA' }] } })).toThrow(
-      "sabre-client/testing: queues['S'][0]: la S es la cola de mensajes; cada elemento es el texto de un mensaje (string[])",
+      "sabre-client/testing: queues['S'][0]: S is the message queue; each item is the text of a message (string[])",
     );
-    expect(() => createQueueFake({ queues: { S: [['', ' ']] } })).toThrow("sabre-client/testing: queues['S'][0]: el mensaje no puede estar vacío");
+    expect(() => createQueueFake({ queues: { S: [['', ' ']] } })).toThrow("sabre-client/testing: queues['S'][0]: the message cannot be empty");
   });
 });

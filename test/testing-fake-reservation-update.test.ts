@@ -445,7 +445,7 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
       reservationUpdate: { reservations: [both()], outcomes: [{ error: { code: '700432' }, removed: ['9'] }] },
     });
     expect(error).toBeInstanceOf(SabreUncertainOutcomeError);
-    expect(responses.join('')).toContain('removed con un id que no es una baja de ese Update');
+    expect(responses.join('')).toContain('removed with an id that is not a removal of that Update');
     expect(ids(fake.airSegments('AAAAAA'))).toEqual(['8/1:UN', '10/2:HX', '9/3:HK']);
   });
 
@@ -475,7 +475,7 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
       reservationUpdate: { reservations: [scheduleChange()], outcomes: [{ sideEffects: { '77': null } }] },
     });
     expect(error).toBeInstanceOf(SabreUncertainOutcomeError);
-    expect(responses.join('')).toContain("sideEffects de un segmento que no está en el PNR ('77')");
+    expect(responses.join('')).toContain("sideEffects of a segment that is not in the PNR ('77')");
   });
 
   it('{ notApplied: { status } } en una confirmación: CONFIRM-ALL no trae UpdateResult, así que es igual que notApplied', async () => {
@@ -534,12 +534,12 @@ describe('fake: confirmar y después borrar, como un cambio de horario completo'
 describe('fake: reservation.confirmAirSegments, siembra', () => {
   it.each([
     [{ reservations: [{ locator: 'abc', segments: [] }] }, /locator/],
-    [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'TK'), segment('1', 'HK')] }] }, /repetido/],
+    [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'TK'), segment('1', 'HK')] }] }, /repeated/],
     [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'tk')] }] }, /status/],
     [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'TK', { sequence: 0 })] }] }, /sequence/],
-    [{ reservations: [pnr(), pnr()] }, /dos veces/],
+    [{ reservations: [pnr(), pnr()] }, /twice/],
     [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'TK', { productId: '' })] }] }, /productId/],
-    [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'TK', { productId: '2' }), segment('2', 'HK')] }] }, /productId '2' está repetido/],
+    [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'TK', { productId: '2' }), segment('2', 'HK')] }] }, /productId '2' is repeated/],
     [{ outcomes: [{ uncertain: 'NOT_COMMITTED' }] }, /uncertain/],
     [{ outcomes: [{ error: {} }] }, /code/],
     [{ outcomes: ['otro'] }, /applied/],

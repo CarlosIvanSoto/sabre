@@ -8,17 +8,17 @@ import placeWithoutCodeInsideJson from '../../test/fixtures/queue.production-pla
 import emptyQueueJson from '../../test/fixtures/queue.production-walk-empty-queue.json';
 import walkJson from '../../test/fixtures/queue.production-walk.json';
 
-/** Una respuesta grabada: la operación del SDK, el HTTP status y el sobre SOAP tal cual llegó. */
+/** A recorded response: the SDK operation, the HTTP status and the SOAP envelope exactly as it arrived. */
 export interface RecordedResponse {
-  /** `operation` de `onRawResponse` (`'openSession'`, `'queue.access'`…) o `probe.*` si el script la mandó crudo. */
+  /** `operation` of `onRawResponse` (`'openSession'`, `'queue.access'`…) or `probe.*` if the script sent it raw. */
   operation: string;
   status: number;
   body: string;
 }
 
-/** Una corrida grabada: sus respuestas en el orden en que llegaron. */
+/** A recorded run: its responses in the order in which they arrived. */
 export interface RecordedFixture {
-  /** Fecha de la corrida, `YYYY-MM-DD` en UTC. */
+  /** Date of the run, `YYYY-MM-DD` in UTC. */
   recordedAt: string;
   responses: readonly RecordedResponse[];
 }
@@ -31,21 +31,21 @@ function fixture(json: { recordedAt: string; responses: readonly RecordedRespons
 }
 
 /**
- * Las corridas de producción del Tier 3. Cada una usa sus propios alias de localizador, así que
- * se pueden juntar en un fake con `queueFakePnrs` sin que choquen:
- * - `walk`: `AAAAAA`–`AAAAAD`; `place`: `AAAAAE`–`AAAAAF`;
- *   `placeWithoutInstructionCodeInside`: `AAAAAG`–`AAAAAH`.
+ * The production runs of Tier 3. Each one uses its own locator aliases, so they can be put together
+ * in a fake with `queueFakePnrs` without clashing:
+ * - `walk`: `AAAAAA`–`AAAAAD`; `place`: `AAAAAE`–`AAAAAF`; `placeWithoutInstructionCodeInside`:
+ *   `AAAAAG`–`AAAAAH`.
  *
- * Qué trae cada una:
- * - `walk`: `count`, `list`, `access` y `ignore` sobre una cola de 4 PNR hasta el fin de cola,
- *   más `I` y `QXI` fuera de una cola;
- * - `emptyQueue`: `access` y `list` sobre una cola vacía (`QUEUE SELECTED WAS EMPTY`);
- * - `place`: `place` fuera y dentro de una cola, y `remove` hasta el fin de cola;
- * - `placeWithoutInstructionCode` y `placeWithoutInstructionCodeInside`: `place` sin PIC, fuera
- *   (`INSTRUCTION NUMBER NOT IN RANGE`) y dentro de una cola (`NEED INSTRUCTION NUMBER`).
+ * What each one has:
+ * - `walk`: `count`, `list`, `access` and `ignore` on a queue of 4 PNRs up to the end of the queue,
+ *   plus `I` and `QXI` outside a queue;
+ * - `emptyQueue`: `access` and `list` on an empty queue (`QUEUE SELECTED WAS EMPTY`);
+ * - `place`: `place` outside and inside a queue, and `remove` up to the end of the queue;
+ * - `placeWithoutInstructionCode` and `placeWithoutInstructionCodeInside`: `place` without a PIC,
+ *   outside (`INSTRUCTION NUMBER NOT IN RANGE`) and inside a queue (`NEED INSTRUCTION NUMBER`).
  *
- * El `list` de `walk` se grabó sin `primaryPassenger: true` (sin `/LN`), así que ningún `Line`
- * trae `PassengerName` (#193).
+ * The `list` of `walk` was recorded without `primaryPassenger: true` (without `/LN`), so no `Line`
+ * has `PassengerName` (#193).
  */
 export const queueFixtures: Readonly<{
   walk: RecordedFixture;

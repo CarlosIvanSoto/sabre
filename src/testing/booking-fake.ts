@@ -6,29 +6,32 @@ import type { FlightToBook } from '../booking/create-booking-request.js';
 import type { SabreUncertainOutcomeReason } from '../errors/index.js';
 import { createShoppingHandler, FAKE_AIRLINE, fakeArrival, fakeFare, type FakeFlight, type ShoppingFakeCommand } from './shopping-fake.js';
 
-/** Un boleto sembrado o emitido por el fake. */
+/** A ticket seeded in the fake or issued by it. */
 export interface QueueFakeTicket {
   number: string;
-  /** `TE` vigente (por defecto) o `TV` anulado. */
+  /** `TE` valid (default) or `TV` voided. */
   ticketStatusCode?: 'TE' | 'TV';
-  /** `YYYY-MM-DD`; por defecto, el día de `now()`. */
+  /** `YYYY-MM-DD`. Default: the day of `now()`. */
   date?: string;
 }
 
-/** Una reserva sembrada para Get, Cancel y Fulfill sin pasar por Create. */
+/** A booking seeded for Get, Cancel and Fulfill without going through Create. */
 export interface QueueFakeBooking {
-  /** Cuántos vuelos tiene, sin ruta ni fecha; 1 por defecto. Los de `booking.create` son los del request. */
+  /**
+   * How many flights it has, without a route or a date. Default: 1. Those of `booking.create` are
+   * the ones in the request.
+   */
   flights?: number;
   tickets?: readonly QueueFakeTicket[];
 }
 
-/** Los rechazos de configuración del PCC vistos en CERT (2026-11-12), como `DOWNLINE_SERVICE_ERROR`. */
+/** The PCC configuration rejections seen in CERT (2026-11-12), as `DOWNLINE_SERVICE_ERROR`. */
 export type QueueFakeDownlineCause = 'INVALID_TICKET_STOCK' | 'COMMISSION_REQUIRED' | 'HARDCOPY_PRINTER' | 'SECURE_FLIGHT';
 
 /**
- * El desenlace del siguiente `tickets.fulfill`. Sin forzar, emite un boleto `TE` por pasajero
- * (uno por reserva en el fake), o responde `BOOKING_FULFILLED` si la reserva ya tiene boletos
- * vigentes.
+ * The outcome of the next `tickets.fulfill`. If not forced, it issues one `TE` ticket per passenger
+ * (one per booking in the fake), or answers `BOOKING_FULFILLED` if the booking already has valid
+ * tickets.
  */
 export type QueueFakeFulfillOutcome =
   | 'issued'
@@ -47,7 +50,7 @@ export type QueueFakeFulfillOutcome =
   /** Un error del catálogo de Fulfill que no emite (p. ej. `PRICE_MISMATCH`). */
   | { error: string; description?: string };
 
-/** El desenlace del siguiente `booking.cancel` con `VOID` o `tickets.void` que tenga boletos que anular. */
+/** The outcome of the next `booking.cancel` with `VOID` or `tickets.void` that has tickets to void. */
 export type QueueFakeVoidOutcome =
   | 'voided'
   /**
@@ -68,7 +71,7 @@ export type QueueFakeVoidOutcome =
    */
   | { uncertain: 'PARTIALLY_APPLIED' };
 
-/** Desenlaces forzados, en orden: cada llamada consume el primero que quede. */
+/** Forced outcomes, in order: each call consumes the first one left. */
 export interface QueueFakeTicketing {
   fulfill?: readonly QueueFakeFulfillOutcome[];
   void?: readonly QueueFakeVoidOutcome[];
@@ -210,24 +213,24 @@ function bookedFlights(value: unknown): FakeFlight[] {
 const appError = (type: string, description: string, category = 'APPLICATION_ERROR') => ({ category, type, description });
 
 function toTicket(value: unknown, label: string, today: string): Ticket {
-  if (typeof value !== 'object' || value === null) fail(`${label} debe ser un objeto`);
+  if (typeof value !== 'object' || value === null) fail(`${label} must be an object`);
   const ticket = value as QueueFakeTicket;
-  if (typeof ticket.number !== 'string' || !/^[0-9A-Z]{13}$/.test(ticket.number)) fail(`${label}.number debe ser un número de boleto de 13 caracteres`);
+  if (typeof ticket.number !== 'string' || !/^[0-9A-Z]{13}$/.test(ticket.number)) fail(`${label}.number must be a ticket number of 13 characters`);
   if (ticket.ticketStatusCode !== undefined && ticket.ticketStatusCode !== 'TE' && ticket.ticketStatusCode !== 'TV')
-    fail(`${label}.ticketStatusCode debe ser TE o TV`);
+    fail(`${label}.ticketStatusCode must be TE or TV`);
   return { number: ticket.number, ticketStatusCode: ticket.ticketStatusCode ?? 'TE', date: ticket.date ?? today, total: DEFAULT_TOTAL, committed: true };
 }
 
 function validateFulfillOutcome(value: unknown, label: string): QueueFakeFulfillOutcome {
   if (value === 'issued' || value === 'partial') return value;
-  if (typeof value !== 'object' || value === null) fail(`${label} debe ser 'issued', 'partial' o un objeto`);
+  if (typeof value !== 'object' || value === null) fail(`${label} must be 'issued', 'partial' or an object`);
   const outcome = value as Record<string, unknown>;
   if ('uncertain' in outcome) {
-    if (!FULFILL_REASONS.has(String(outcome.uncertain))) fail(`${label}.uncertain no es una reason de tickets.fulfill`);
+    if (!FULFILL_REASONS.has(String(outcome.uncertain))) fail(`${label}.uncertain is not a reason of tickets.fulfill`);
   } else if ('downline' in outcome) {
-    if (!(String(outcome.downline) in DOWNLINE_TEXT)) fail(`${label}.downline debe ser ${Object.keys(DOWNLINE_TEXT).join(', ')}`);
+    if (!(String(outcome.downline) in DOWNLINE_TEXT)) fail(`${label}.downline must be ${Object.keys(DOWNLINE_TEXT).join(', ')}`);
   } else if (typeof outcome.error !== 'string' || outcome.error === '') {
-    fail(`${label} debe tener uncertain, downline o error`);
+    fail(`${label} must have uncertain, downline or error`);
   }
   return value as QueueFakeFulfillOutcome;
 }
@@ -235,10 +238,10 @@ function validateFulfillOutcome(value: unknown, label: string): QueueFakeFulfill
 function validateVoidOutcome(value: unknown, label: string): QueueFakeVoidOutcome {
   if (value === 'voided') return value;
   if (typeof value !== 'object' || value === null || !VOID_REASONS.has(String((value as { uncertain?: unknown }).uncertain))) {
-    fail(`${label} debe ser 'voided' o { uncertain: ${[...VOID_REASONS].join(' | ')} }`);
+    fail(`${label} must be 'voided' or { uncertain: ${[...VOID_REASONS].join(' | ')} }`);
   }
   const { uncertain, voided } = value as { uncertain: string; voided?: unknown };
-  if (uncertain === 'PARTIALLY_APPLIED' && voided !== undefined) fail(`${label}.voided no aplica a PARTIALLY_APPLIED: siempre anula el primer boleto`);
+  if (uncertain === 'PARTIALLY_APPLIED' && voided !== undefined) fail(`${label}.voided does not apply to PARTIALLY_APPLIED: it always voids the first ticket`);
   return value as QueueFakeVoidOutcome;
 }
 
@@ -258,19 +261,19 @@ export function createBookingHandler(
   const today = () => now().toISOString().slice(0, 10);
   const bookings = new Map<string, Booking>();
   for (const [locator, seed] of Object.entries(options.bookings ?? {})) {
-    if (!LOCATOR.test(locator)) fail(`bookings['${locator}']: la clave debe ser un localizador de 6 caracteres alfanuméricos en mayúscula`);
-    if (typeof seed !== 'object' || seed === null) fail(`bookings['${locator}'] debe ser un objeto`);
-    if (seed.flights !== undefined && (!Number.isInteger(seed.flights) || seed.flights < 0)) fail(`bookings['${locator}'].flights debe ser un entero >= 0`);
-    if (seed.tickets !== undefined && !Array.isArray(seed.tickets)) fail(`bookings['${locator}'].tickets debe ser una lista`);
+    if (!LOCATOR.test(locator)) fail(`bookings['${locator}']: the key must be a locator of 6 uppercase alphanumeric characters`);
+    if (typeof seed !== 'object' || seed === null) fail(`bookings['${locator}'] must be an object`);
+    if (seed.flights !== undefined && (!Number.isInteger(seed.flights) || seed.flights < 0)) fail(`bookings['${locator}'].flights must be an integer >= 0`);
+    if (seed.tickets !== undefined && !Array.isArray(seed.tickets)) fail(`bookings['${locator}'].tickets must be a list`);
     bookings.set(locator, {
       flights: seededFlights(seed.flights ?? 1),
       tickets: (seed.tickets ?? []).map((ticket, index) => toTicket(ticket, `bookings['${locator}'].tickets[${index}]`, today())),
     });
   }
   const ticketing = options.ticketing ?? {};
-  if (typeof ticketing !== 'object' || ticketing === null) fail('ticketing debe ser un objeto');
-  if (ticketing.fulfill !== undefined && !Array.isArray(ticketing.fulfill)) fail('ticketing.fulfill debe ser una lista');
-  if (ticketing.void !== undefined && !Array.isArray(ticketing.void)) fail('ticketing.void debe ser una lista');
+  if (typeof ticketing !== 'object' || ticketing === null) fail('ticketing must be an object');
+  if (ticketing.fulfill !== undefined && !Array.isArray(ticketing.fulfill)) fail('ticketing.fulfill must be a list');
+  if (ticketing.void !== undefined && !Array.isArray(ticketing.void)) fail('ticketing.void must be a list');
   const fulfillQueue = (ticketing.fulfill ?? []).map((outcome, index) => validateFulfillOutcome(outcome, `ticketing.fulfill[${index}]`));
   const voidQueue = (ticketing.void ?? []).map((outcome, index) => validateVoidOutcome(outcome, `ticketing.void[${index}]`));
 
@@ -377,9 +380,9 @@ export function createBookingHandler(
       case 'ABORTED':
         return 'abort';
       case 'GATEWAY_5XX':
-        return json(503, { errorCode: 'ERR.2SG.PROVIDER.ERROR', message: 'sabre-client/testing: 503 forzado' });
+        return json(503, { errorCode: 'ERR.2SG.PROVIDER.ERROR', message: 'sabre-client/testing: forced 503' });
       case 'UNPARSEABLE':
-        return new Response('<html>sabre-client/testing: cuerpo ilegible forzado</html>', { status: 200 });
+        return new Response('<html>sabre-client/testing: forced unreadable body</html>', { status: 200 });
       case 'NOT_COMMITTED':
         return json(200, { timestamp: now().toISOString().slice(0, 19), tickets: ticketsOut(tickets), request: echo });
       default: {
@@ -407,7 +410,7 @@ export function createBookingHandler(
     const next = voidQueue[0];
     if (next !== undefined && next !== 'voided' && next.uncertain === 'PARTIALLY_APPLIED' && (partial || live.length < 2)) {
       // Un 400, y no un `throw` dentro de `fetch`: el SDK lo tomaría por un fallo de red incierto.
-      const reason = partial ? 'no se combina con ALLOW_PARTIAL_CANCEL' : 'necesita al menos dos boletos que anular';
+      const reason = partial ? 'cannot be combined with ALLOW_PARTIAL_CANCEL' : 'needs at least two tickets to void';
       const description = `sabre-client/testing: ticketing.void PARTIALLY_APPLIED ${reason}`;
       return { done: false, voidedTickets: [], forced: json(400, { errors: [{ code: 'NOT_SIMULATED', description }] }) };
     }
@@ -425,9 +428,9 @@ export function createBookingHandler(
         case 'ABORTED':
           return 'abort';
         case 'GATEWAY_5XX':
-          return json(503, { errorCode: 'ERR.2SG.PROVIDER.ERROR', message: 'sabre-client/testing: 503 forzado' });
+          return json(503, { errorCode: 'ERR.2SG.PROVIDER.ERROR', message: 'sabre-client/testing: forced 503' });
         case 'UNPARSEABLE':
-          return new Response('<html>sabre-client/testing: cuerpo ilegible forzado</html>', { status: 200 });
+          return new Response('<html>sabre-client/testing: forced unreadable body</html>', { status: 200 });
         case 'PARTIALLY_APPLIED':
           return json(200, { request: echo, voidedTickets, errors: [appError('UNABLE_TO_VOID_TICKET', 'Unable to void ticket.', 'CANCELLATION_ERROR')] });
         case 'INTERNAL_SERVER_TIMEOUT':
@@ -440,7 +443,7 @@ export function createBookingHandler(
           const category = partial ? 'WARNING' : 'APPLICATION_ERROR';
           return json(200, {
             request: echo,
-            errors: [appError('DOWNLINE_SERVICE_ERROR', 'sabre-client/testing: error del servicio downline forzado', category)],
+            errors: [appError('DOWNLINE_SERVICE_ERROR', 'sabre-client/testing: forced downline service error', category)],
           });
         }
         case 'END_TRANSACTION_PROBLEM':
@@ -557,7 +560,7 @@ export function createBookingHandler(
       case 'voidFlightTickets':
         return voidTickets(request);
       default:
-        return json(404, { errorCode: 'ERR.2SG.NOT_FOUND', message: `sabre-client/testing: ${path} no está simulado` });
+        return json(404, { errorCode: 'ERR.2SG.NOT_FOUND', message: `sabre-client/testing: ${path} is not simulated` });
     }
   };
 

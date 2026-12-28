@@ -91,11 +91,11 @@ describe('queue.activity contra el fake', () => {
   });
 
   it.each([
-    [{ '9': { numMessages: 3 } }, "activity['9'].numMessages sale de la cola del fake: no se siembra"],
-    [{ '9': { removido: 1 } }, "activity['9'].removido no es un contador de queue.activity"],
-    [{ '9': { ignored: -1 } }, "activity['9'].ignored debe ser un entero de 0 en adelante"],
-    [{ '9': [] }, "activity['9'] debe ser un objeto de contadores"],
-    [{ '999': { ignored: 1 } }, 'la cola 999 está fuera de 0–511'],
+    [{ '9': { numMessages: 3 } }, "activity['9'].numMessages comes from the fake's queue: it is not seeded"],
+    [{ '9': { removido: 1 } }, "activity['9'].removido is not a counter of queue.activity"],
+    [{ '9': { ignored: -1 } }, "activity['9'].ignored must be an integer of 0 or more"],
+    [{ '9': [] }, "activity['9'] must be an object of counters"],
+    [{ '999': { ignored: 1 } }, 'queue 999 is outside 0–511'],
   ])('activity inválido lanza TypeError: %j', (activity, message) => {
     expect(() => createQueueFake({ activity } as never)).toThrow(new TypeError(`sabre-client/testing: ${message}`));
   });
@@ -198,7 +198,7 @@ describe('reservation.history contra el fake', () => {
     const { legacy } = client({});
     const error = await rejection(legacy.withSession((session) => session.reservation.history('ZZZZZZ')));
     expect(error).toBeInstanceOf(SabreBusinessError);
-    expect((error as Error).message).toContain('no está en el fake');
+    expect((error as Error).message).toContain('is not in the fake');
   });
 
   it('dentro de una cola, el historial de otro PNR da NAK6 y el recorrido sigue (CERT, Q-102)', async () => {
@@ -219,11 +219,11 @@ describe('reservation.history contra el fake', () => {
   });
 
   it.each([
-    [{ abc: [] }, "histories['abc']: la clave debe ser un localizador de 6 caracteres alfanuméricos en mayúscula"],
-    [{ AAAAAA: {} }, "histories['AAAAAA'] debe ser una lista de transacciones"],
-    [{ AAAAAA: [{ generalInfo: [{ text: 'x' }] }] }, "histories['AAAAAA'][0].generalInfo[0].action debe ser un string (puede ser '')"],
-    [{ AAAAAA: [{ seats: [{}] }] }, "histories['AAAAAA'][0].seats[0].action debe ser un string (puede ser '')"],
-    [{ AAAAAA: [{ flightSegments: {} }] }, "histories['AAAAAA'][0].flightSegments debe ser una lista"],
+    [{ abc: [] }, "histories['abc']: the key must be a locator of 6 uppercase alphanumeric characters"],
+    [{ AAAAAA: {} }, "histories['AAAAAA'] must be a list of transactions"],
+    [{ AAAAAA: [{ generalInfo: [{ text: 'x' }] }] }, "histories['AAAAAA'][0].generalInfo[0].action must be a string (it can be '')"],
+    [{ AAAAAA: [{ seats: [{}] }] }, "histories['AAAAAA'][0].seats[0].action must be a string (it can be '')"],
+    [{ AAAAAA: [{ flightSegments: {} }] }, "histories['AAAAAA'][0].flightSegments must be a list"],
   ])('histories inválido lanza TypeError: %j', (histories, message) => {
     expect(() => createQueueFake({ histories } as never)).toThrow(new TypeError(`sabre-client/testing: ${message}`));
   });

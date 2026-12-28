@@ -3,7 +3,7 @@
 SDK de TypeScript para las APIs de Sabre, construido a partir del wiki de diseño
 `~/Obsidian/sabre-wiki`. Desde `0.3.0` es la rama `main` del repo. Nació como una
 reescritura desde cero, guiada solo por el wiki; la comparación con la implementación
-anterior está en `wiki/comparisons/rewrite-vs-main.md`.
+anterior está en `wiki/proyectos/sabre-client/comparaciones/rewrite-vs-main.md`.
 
 ## Fuente de verdad
 

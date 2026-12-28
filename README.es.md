@@ -1132,7 +1132,7 @@ Get Booking devuelve dónde se colocó el PNR como un remark con `type: 'QUEUE_P
 junta el PCC, la fecha, la cola y el PIC sin separadores. `parseQueuePlaceRemark(text)` lo separa:
 
 ```ts
-parseQueuePlaceRemark('MEX25SEP146/015'); // { pcc: 'MEX', date: '25SEP', queue: 146, pic: 15 }
+parseQueuePlaceRemark('Q1W25SEP146/015'); // { pcc: 'Q1W', date: '25SEP', queue: 146, pic: 15 }
 ```
 
 Devuelve `null` si el texto no tiene esa forma, o si el día, el mes, la cola (0–511) o el PIC

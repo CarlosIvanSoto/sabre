@@ -51,6 +51,7 @@ recording in the review notes.
 | `npm run api:check` | Builds, then fails if the public API differs from the reports in `etc/` |
 | `npm run api:update` | Builds, then rewrites the reports in `etc/` |
 | `npm run lint:package` | Builds, then checks the package with `publint` and `attw` |
+| `npm run size:check` | Builds, then fails if a small utility gets heavier or imports the XML parser |
 
 Before opening a pull request:
 
@@ -58,7 +59,7 @@ Before opening a pull request:
 npm run lint && npm run check:portable && npm run typecheck && npm run build && npm test
 ```
 
-CI also runs `api:check` and `lint:package`.
+CI also runs `api:check`, `size:check` and `lint:package`.
 
 ## Source code
 

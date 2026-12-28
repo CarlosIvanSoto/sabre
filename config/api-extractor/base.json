@@ -19,10 +19,10 @@
       "default": { "logLevel": "warning", "addToApiReportFile": true },
       // El SDK no usa las etiquetas @public/@beta: todo lo exportado es público.
       "ae-missing-release-tag": { "logLevel": "none" },
-      // Un símbolo de una firma pública que no se exporta. Desde #322 no hay ninguno: si aparece uno,
-      // entra al reporte y `api:check` falla. Se arregla exportándolo o sacándolo de la firma, no con
-      // `api:update`: el aviso lleva el número de línea del .d.ts y cambiaría con cualquier JSDoc.
-      "ae-forgotten-export": { "logLevel": "warning", "addToApiReportFile": true }
+      // Un símbolo de una firma pública que no se exporta. Desde #322 no hay ninguno. Va fuera del
+      // reporte a propósito: dentro, API Extractor no lo entrega como warning, y `api:update` lo dejaría
+      // aceptado. Así, scripts/api-report.mjs lo cuenta y fallan `api:check` y `api:update`.
+      "ae-forgotten-export": { "logLevel": "warning", "addToApiReportFile": false }
     },
     "tsdocMessageReporting": { "default": { "logLevel": "none" } }
   }

@@ -1457,7 +1457,8 @@ if (isSabreError(error) && error.name === 'SabreBusinessError') {
 }
 ```
 
-Both copies have to be `0.11.0` or later.
+Both copies have to be `0.11.0` or later. `isSabreError` only covers `SabreError` and its subclasses:
+the `TypeError` that the SDK throws for invalid input gives `false`.
 
 > [!WARNING]
 > `SabreError.raw` holds the original response fragment, untouched, for debugging. It **can

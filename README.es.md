@@ -1456,7 +1456,8 @@ if (isSabreError(error) && error.name === 'SabreBusinessError') {
 }
 ```
 
-Las dos copias tienen que ser `0.11.0` o posteriores.
+Las dos copias tienen que ser `0.11.0` o posteriores. `isSabreError` solo cubre `SabreError` y sus
+subclases: con el `TypeError` que lanza el SDK ante una entrada inválida da `false`.
 
 > [!WARNING]
 > `SabreError.raw` guarda el fragmento original de la respuesta, sin tocar, para debugging.

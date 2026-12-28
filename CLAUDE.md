@@ -33,7 +33,7 @@ anterior está en `wiki/comparisons/rewrite-vs-main.md`.
   `/testing`, `/anonymize`). La CI falla si la API cambia y el reporte no. Si el cambio es
   intencional: `npm run api:update` y subir los reportes en el mismo PR.
 - Todo símbolo que aparezca en una firma pública se exporta o se saca de la firma: si no,
-  `ae-forgotten-export` entra al reporte y `api:check` falla. Lo que arma el SDK por dentro se marca
+  `ae-forgotten-export` hace fallar `api:check` y también `api:update`. Lo que arma el SDK por dentro se marca
   `@internal`, y `stripInternal` (`tsup.config.ts`) lo saca de los `.d.ts` (#322).
 - `npm run lint:package` corre `publint` y `attw` sobre el tarball. Usa el perfil `esm-only`
   porque el paquete es solo ESM por decisión (ADR-010, `configuracion-logging-y-build`: build

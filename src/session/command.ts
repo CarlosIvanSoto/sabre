@@ -13,27 +13,26 @@ const NAMESPACE = 'http://webservices.sabre.com/sabreXML/2011/10';
 
 export interface SabreCommandOptions extends RequestOptions {
   /**
-   * `true` solo si el comando es una lectura (`W/PT¥*`, `DC¥…`): entra en la política de
-   * reintentos. Por defecto `false`, porque el SDK no sabe si un comando cambia algo.
+   * `true` only if the command is a read (`W/PT¥*`, `DC¥…`): the retry policy then applies to it.
+   * Default: `false`, because the SDK does not know whether a command changes anything.
    */
   idempotent?: boolean;
 }
 
 export interface SabreCommandResponse {
   /**
-   * La pantalla tal como la devuelve Sabre (`Response`), sin interpretar y sin recortar: las
-   * pantallas van alineadas por columna y pueden empezar con un espacio (` 17MAR  WED…`). Recortar
-   * es decisión de quien la lee. Un mensaje de host (`DUTY CODE 9 REQUIRED`, `FORMAT`) llega aquí:
-   * no lanza.
+   * The screen as Sabre returns it (`Response`), not interpreted and not trimmed: screens are
+   * aligned by column and can start with a space (` 17MAR  WED…`). Trimming is up to the reader. A
+   * host message (`DUTY CODE 9 REQUIRED`, `FORMAT`) comes here: it does not throw.
    */
   text: string;
-  /** Los `stl:Warning` de la respuesta. No lanzan. */
+  /** The `stl:Warning` items of the response. They do not throw. */
   warnings: SabreWarning[];
-  /** `eb:MessageId` de la respuesta, el dato que pide soporte de Sabre. */
+  /** `eb:MessageId` of the response, which Sabre support asks for. */
   messageId: string | undefined;
   /**
-   * `eb:Timestamp` de la respuesta de Sabre, en ISO 8601 UTC (`"2026-11-06T17:34:16Z"`). A
-   * diferencia de las fechas del host, trae año y zona. Falta si Sabre no lo manda.
+   * `eb:Timestamp` of Sabre's response, in ISO 8601 UTC (`"2026-11-06T17:34:16Z"`). Unlike the host
+   * dates, it has a year and a zone. Missing if Sabre does not send it.
    */
   respondedAt?: string;
 }
@@ -58,13 +57,15 @@ export function commandToken(command: string): string {
 
 /** Valida el comando y arma la request. Sin reintento salvo `idempotent: true`. */
 export function sabreCommandRequest(command: string, options: SabreCommandOptions): SessionRequest {
-  if (typeof command !== 'string' || command.trim() === '') fail('command es requerido y debe ser un string no vacío');
+  if (typeof command !== 'string' || command.trim() === '') fail('command is required and must be a non-empty string');
   const length = sabreCommandLength(command);
   if (length > MAX_COMMAND_LENGTH) {
-    fail(`command mide ${length} y el máximo es ${MAX_COMMAND_LENGTH} (!, %, $, &, ¥ y § cuentan 2); Sabre respondería REQUEST EXCEEDED MAXIMUM LENGTH`);
+    fail(
+      `command is ${length} long and the maximum is ${MAX_COMMAND_LENGTH} (!, %, $, &, ¥ and § count as 2); Sabre would answer REQUEST EXCEEDED MAXIMUM LENGTH`,
+    );
   }
   const { idempotent = false, ...requestOptions } = options;
-  if (typeof idempotent !== 'boolean') fail('idempotent debe ser un boolean');
+  if (typeof idempotent !== 'boolean') fail('idempotent must be a boolean');
   return {
     service: SABRE_COMMAND_SERVICE,
     action: 'SabreCommandLLSRQ',
@@ -82,7 +83,7 @@ export function sabreCommandRequest(command: string, options: SabreCommandOption
  */
 export function parseSabreCommandResponse(response: SoapResponse): SabreCommandResponse {
   if (response.payloadName !== 'SabreCommandLLSRS') {
-    throw new SabreGatewayError(`${SABRE_COMMAND_SERVICE}: respuesta no reconocida (${response.payloadName})`, {
+    throw new SabreGatewayError(`${SABRE_COMMAND_SERVICE}: unrecognized response (${response.payloadName})`, {
       protocol: 'soap',
       status: response.status,
       retryable: false,

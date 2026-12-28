@@ -96,13 +96,13 @@ describe('SessionCreateRQ', () => {
   it('una respuesta sin BinarySecurityToken es un SabreGatewayError', async () => {
     const error = await rejection(legacy(mockFetch(xml(200, soap(createRS())))).client.openSession());
     expect(error).toBeInstanceOf(SabreGatewayError);
-    expect((error as Error).message).toBe('sessionCreate: la respuesta no trae BinarySecurityToken');
+    expect((error as Error).message).toBe('sessionCreate: the response has no BinarySecurityToken');
   });
 
   it('un SessionCreateRS sin status Approved es un SabreGatewayError', async () => {
     const error = await rejection(legacy(mockFetch(xml(200, soap(createRS('Rejected'), tokenHeader(SESSION_TOKEN))))).client.openSession());
     expect(error).toBeInstanceOf(SabreGatewayError);
-    expect((error as Error).message).toBe('sessionCreate: SessionCreateRS con status Rejected');
+    expect((error as Error).message).toBe('sessionCreate: SessionCreateRS with status Rejected');
   });
 
   it('USG_RESOURCE_UNAVAILABLE no se reintenta', async () => {
@@ -509,7 +509,7 @@ describe('ping', () => {
     const error = await rejection(session.ping());
     expect(error).toBeInstanceOf(SabreGatewayError);
     expect(error).not.toBeInstanceOf(SabreSessionError);
-    expect(error).toMatchObject({ message: 'ping: OTA_PingRS con error: Invalid version', code: 'VER', status: 200, retryable: false });
+    expect(error).toMatchObject({ message: 'ping: OTA_PingRS with an error: Invalid version', code: 'VER', status: 200, retryable: false });
     expect((error as SabreGatewayError).raw).toContain('>[REDACTED]</wsse:BinarySecurityToken>');
   });
 
@@ -518,7 +518,7 @@ describe('ping', () => {
     const session = await legacy(mockFetch(opened(), xml(200, soap(empty)))).client.openSession();
     const error = await rejection(session.ping());
     expect(error).toBeInstanceOf(SabreGatewayError);
-    expect((error as Error).message).toBe('ping: respuesta no reconocida (sin OTA_PingRS/Success)');
+    expect((error as Error).message).toBe('ping: unrecognized response (without OTA_PingRS/Success)');
   });
 
   it('es idempotente: se reintenta ante un fallo de red', async () => {
@@ -685,7 +685,7 @@ describe('idleMs y keepAlive', () => {
     const fetch = mockFetch();
     const error = await rejection(legacy(fetch).client.openSession({ keepAlive: 'yes' as never }));
     expect(error).toBeInstanceOf(TypeError);
-    expect((error as Error).message).toBe('sabre-client: keepAlive debe ser un boolean');
+    expect((error as Error).message).toBe('sabre-client: keepAlive must be a boolean');
     expect(fetch).not.toHaveBeenCalled();
   });
 });

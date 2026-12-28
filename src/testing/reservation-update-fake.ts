@@ -3,7 +3,7 @@
 // `session.reservation.confirmAirSegments` y `removeAirSegments` sin red. El fake guarda el estado de cada PNR: lo que
 // hace el SDK (`noop`, `SEGMENTS_CHANGED`, `SEGMENT_NOT_FOUND`, `SEGMENT_ID_MISMATCH`,
 // `SEGMENT_STATUS_NOT_ALLOWED`, `UNEXPECTED_CHANGE`) sale de releerlo, igual que con Sabre. Ver
-// sabre-wiki/wiki/proyectos/sabre-client/decisiones/confirmar-cambio-de-horario.md. Solo Web
+// ADR-034. Solo Web
 // Standard APIs.
 
 /** Un segmento aéreo sembrado, con los campos que el SDK lee de `Segment/Air` y `Segment/Product`. */

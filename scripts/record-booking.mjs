@@ -26,7 +26,7 @@
 // El pasajero ya es sintético (TEST/PASSENGER, test@example.com). Antes de guardar se redactan
 // además los PCC, el usuario EPR, el número DK y cualquier dato de contacto o de persona que
 // devuelva Sabre (ver "Datos de pasajero en fixtures grabadas" en
-// sabre-wiki/wiki/sdk/estrategia-de-testing.md).
+// ADR-007).
 import { rmSync, writeFileSync } from 'node:fs';
 import { buildBookingFlightDetails, buildRevalidateItineraryRequest, Sabre, SabreBusinessError, SabreError } from '../dist/index.js';
 import { futureTicketing } from '../examples/booking-lifecycle.mjs';

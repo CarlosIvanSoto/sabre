@@ -1,8 +1,7 @@
 // `session.reservation.removeAirSegments` (ADR-034, #269): borra del PNR los segmentos viejos de un
 // cambio de horario (`UN`/`HX`) que elige el consumidor, con un `ProductUpdate op="D"` por segmento
 // en un solo `UpdateReservationRQ`, después de releer el PNR y comprobar que cada segmento existe y
-// está en un estado permitido. Ver sabre-wiki/wiki/proyectos/sabre-client/decisiones/
-// confirmar-cambio-de-horario.md.
+// está en un estado permitido. Ver ADR-034.
 import { respondedAtField } from '../http/soap-transport.js';
 import {
   AirSegmentUpdate,

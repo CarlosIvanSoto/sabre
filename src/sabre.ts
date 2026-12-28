@@ -1,4 +1,4 @@
-// Cliente REST. Ver sabre-wiki/wiki/sdk/arquitectura-clientes-transporte.md.
+// Cliente REST. Ver ADR-002.
 import { Air } from './air/air.js';
 import { AuthManager } from './auth/auth-manager.js';
 import { BookingManagement } from './booking/booking-management.js';

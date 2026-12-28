@@ -287,7 +287,7 @@ const AAA_SHAPE = '(?<![A-Z0-9])([A-Z0-9]{3,4})\\.([A-Z0-9]{3,4})\\*([A-Z0-9]{2,
 
 /**
  * Lee la pantalla de `AAA<PCC>`. El host contesta, en la primera línea, `<PCC nuevo>.<home>*<sine>.<duty>`
- * (`8AYC.H8GI*AWS.A` al pasar a 8AYC, comandos-de-host y emision-de-boletos). Solo cuenta como cambio
+ * (`8AYC.H8GI*AWS.A` al pasar a 8AYC, ADR-021 y emision-de-boletos). Solo cuenta como cambio
  * esa línea con el PCC pedido: cualquier otra pantalla (un error, una línea con otro PCC, una
  * pantalla vacía) no lo confirma. Pura: no llama a nada.
  *

@@ -1,5 +1,5 @@
 // Redacción obligatoria antes de que cualquier dato llegue al logger.
-// Ver sabre-wiki/wiki/sdk/configuracion-logging-y-build.md.
+// Ver ADR-010.
 
 export const REDACTED = '[REDACTED]';
 
@@ -74,7 +74,7 @@ const BINARY_SECURITY_TOKEN =
  *
  * Trabaja sobre el texto, sin parsear ni volver a serializar: el resto del sobre queda byte
  * a byte (indentación, orden de atributos, prefijos y `eb:MessageHeader`). Un sobre sin
- * token, o con el token vacío, vuelve idéntico. Ver sabre-wiki/wiki/sdk/respuesta-cruda-soap.md
+ * token, o con el token vacío, vuelve idéntico. Ver ADR-016
  * (opción D).
  */
 export function redactSoapEnvelope(envelope: string): string {

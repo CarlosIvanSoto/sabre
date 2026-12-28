@@ -1,4 +1,4 @@
-// Un solo juego de variables para REST y SOAP (wiki: configuracion-logging-y-build, ADR-010):
+// Un solo juego de variables para REST y SOAP (ADR-010):
 //
 //   SABRE_USERNAME       usuario EPR solo, sin PCC ni domain
 //   SABRE_PCC            PCC de las credenciales (el group del EPR)

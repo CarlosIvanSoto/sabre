@@ -12,7 +12,7 @@ Closes #
 ## Referencias del wiki
 
 <!-- Páginas de sabre-wiki que fijan el diseño de lo implementado. -->
-- `wiki/sdk/...`
+- ADR-NNN (resumen en `docs/decisions/`)
 
 ## Cómo se probó
 
@@ -26,7 +26,7 @@ Closes #
 - [ ] Tests unitarios con `fetch` mockeado (sin red real)
 - [ ] Solo Web Standard APIs: nada de `node:*`, `fs` ni `Buffer` en `src/`
 - [ ] Ningún secreto ni dato de pasajero llega al `logger` sin redactar
-- [ ] Superficie pública alineada con `wiki/sdk/convenciones-de-nombres-y-versionado.md`
+- [ ] Superficie pública alineada con ADR-004
 - [ ] Hallazgos devueltos al wiki
 
 ## Hallazgos para el wiki

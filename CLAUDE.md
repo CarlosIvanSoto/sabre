@@ -7,8 +7,11 @@ anterior está en `wiki/comparisons/rewrite-vs-main.md`.
 
 ## Fuente de verdad
 
-- Diseño y decisiones: `~/Obsidian/sabre-wiki/wiki/sdk/` (ADRs en estado `decidido`).
-- Planes y fases: las páginas `tipo: plan` de `~/Obsidian/sabre-wiki/wiki/sdk/` (`plan-tier-*.md`).
+- Diseño y decisiones: `~/Obsidian/sabre-wiki/wiki/proyectos/sabre-client/decisiones/` (ADRs en
+  estado `decidido`). Es la fuente completa.
+- En el repo, las decisiones se citan por ID (`ADR-NNN`), nunca por ruta del wiki. `docs/decisions/`
+  tiene un resumen de cada ADR que el repo cita: si citas uno nuevo, agrega su resumen.
+- Planes y fases: las páginas `tipo: plan` de `~/Obsidian/sabre-wiki/wiki/proyectos/sabre-client/planes/`.
 - Request/response y errores: `~/Obsidian/sabre-wiki/wiki/entities/` y `wiki/concepts/`.
 - Si el wiki no responde algo, no se inventa: se pregunta al usuario o se abre un issue
   de tipo `decisión` o `fuente`.
@@ -16,7 +19,7 @@ anterior está en `wiki/comparisons/rewrite-vs-main.md`.
 ## Implementación anterior (`0.2.x`)
 
 - Vive en la rama `legacy/0.2` (tag `legacy-0.2-final`) y en `archive/wip-2026-07`, sin
-  historial común con `main`. Ver `wiki/sdk/destino-de-main.md`.
+  historial común con `main`. Ver ADR-020.
 - Se puede leer como referencia, pero no se fusiona en bloque: cada pieza que se rescate
   entra por un issue propio, con su fuente en el wiki.
 
@@ -36,8 +39,8 @@ anterior está en `wiki/comparisons/rewrite-vs-main.md`.
   `ae-forgotten-export` hace fallar `api:check` y también `api:update`. Lo que arma el SDK por dentro se marca
   `@internal`, y `stripInternal` (`tsup.config.ts`) lo saca de los `.d.ts` (#322).
 - `npm run lint:package` corre `publint` y `attw` sobre el tarball. Usa el perfil `esm-only`
-  porque el paquete es solo ESM por decisión (ADR-010, `configuracion-logging-y-build`: build
-  ESM, CJS descartado por ahora).
+  porque el paquete es solo ESM por decisión (ADR-010: build ESM,
+  CJS descartado por ahora).
 
 ## Git
 

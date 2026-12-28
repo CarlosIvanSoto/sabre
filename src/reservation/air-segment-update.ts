@@ -1,7 +1,7 @@
 // El flujo común de las escrituras de ADR-034 (`confirmAirSegments`, #268, y `removeAirSegments`,
 // #269): la lectura `Stateful`, el `UpdateReservationRQ` con End Transaction y sin reintentos, la
-// clasificación de sus fallos (no escrito, incierto) y el `IgnoreTransaction`. Ver sabre-wiki/wiki/
-// proyectos/sabre-client/decisiones/confirmar-cambio-de-horario.md, «Precisiones de diseño».
+// clasificación de sus fallos (no escrito, incierto) y el `IgnoreTransaction`. Ver
+// ADR-034, «Precisiones de diseño».
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import {
   SabreBusinessError,

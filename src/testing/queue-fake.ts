@@ -1,7 +1,7 @@
 // Fake de colas para los tests de los consumidores: un `fetch` que responde como Sabre a la sesión
 // SOAP, a Queue Management, a las ventas del día (ADR-030) y a los cambios de itinerario (ADR-034;
 // ver reservation-update-fake.ts), y en REST a la búsqueda, la revalidación y los asientos (#326; ver
-// shopping-fake.ts) y a la reserva y la emisión (F3.1, ADR-031; ver booking-fake.ts), sin red. Ver sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md
+// shopping-fake.ts) y a la reserva y la emisión (F3.1, ADR-031; ver booking-fake.ts), sin red. Ver ADR-018
 // (punto 7 y su decisión). Se publica en `sabre-client/testing`, fuera del bundle principal.
 //
 // Las respuestas imitan lo observado en producción (#95, #96 y #97): la cola vacía como

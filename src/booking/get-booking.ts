@@ -1,5 +1,5 @@
 // Get Booking (`POST /v1/trip/orders/getBooking`).
-// Ver sabre-wiki/wiki/sdk/gestion-de-reserva.md y sabre-wiki/wiki/sources/get-booking.md.
+// Ver ADR-014 y sabre-wiki/wiki/sources/get-booking.md.
 import { type SabreBusinessError, SabreError, type SabreWarning } from '../errors/index.js';
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';

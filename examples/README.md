@@ -87,7 +87,7 @@ código ni en la línea de comandos.
 `run-booking-lifecycle.mjs` reserva el primer itinerario que Revalidate acepte, lo verifica con
 Get Booking, deja una ventana de revisión, lo cancela y comprueba que quedó sin vuelos. La lógica
 está en `booking-lifecycle.mjs`, con tests en `fetch` mockeado. Es la secuencia de prueba de
-`sabre-wiki/wiki/sdk/gestion-de-reserva.md`.
+ADR-014.
 
 1. BFM y Revalidate, como `air-booking-flow.mjs`.
 2. **Confirmación**: muestra vuelo, clase, precio y pasajero, y espera que escribas `reservar`.

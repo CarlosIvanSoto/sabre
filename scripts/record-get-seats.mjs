@@ -7,7 +7,7 @@
 //   SABRE_ENVIRONMENT=production node --env-file=.env.production scripts/record-get-seats.mjs connection
 //
 // Todo es de solo lectura (BFM, Revalidate y Get Seats por payload), así que se permite en
-// producción (decisión del 2026-10-31 en sabre-wiki/wiki/sdk/plan-tier-2.md). Cualquier URL de
+// producción (decisión del 2026-10-31 en sabre-wiki/wiki/proyectos/sabre-client/planes/plan-tier-2.md). Cualquier URL de
 // /v1/trip/orders/ corta la corrida antes de salir a la red.
 //
 // Variables: las mismas que scripts/record-bfm.mjs, más SABRE_ENVIRONMENT (sandbox por defecto),

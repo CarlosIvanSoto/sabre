@@ -1,5 +1,5 @@
 // Ciclo de vida de una reserva: Create → Get → (revisión) → Cancel → Get.
-// Es la secuencia de prueba de sabre-wiki/wiki/sdk/gestion-de-reserva.md (pasos 4 a 7) con la
+// Es la secuencia de prueba de ADR-014 (pasos 4 a 7) con la
 // política del piloto de producción de sabre-wiki/wiki/concepts/prevencion-de-adm.md (#47, #50).
 // Solo usa la API pública del SDK y Web Standard APIs. Lo corre run-booking-lifecycle.mjs y lo
 // cubren los tests con `fetch` mockeado; el lock, la confirmación y la espera llegan inyectados.

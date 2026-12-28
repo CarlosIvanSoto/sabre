@@ -1,6 +1,6 @@
 // Clasificación de errores de negocio en `groupedItineraryResponse.messages[]`, compartida por
 // los servicios que responden con ese modelo (Bargain Finder Max, Revalidate Itinerary).
-// Ver sabre-wiki/wiki/sdk/manejo-y-mapeo-de-errores.md.
+// Ver ADR-011.
 import { SabreBusinessError, SabreError } from '../errors/index.js';
 import type { ItineraryMessage } from './grouped-itinerary.js';
 

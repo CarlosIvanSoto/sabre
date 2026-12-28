@@ -1,5 +1,5 @@
 // Place Queue Message (`QueuePlaceLLSRQ` 2.0.4): colocar PNR en colas. Ver
-// sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md (punto 2, "place"),
+// ADR-018 (punto 2, "place"),
 // wiki/sources/place-queue-message-v2-0-4-design.md y wiki/sources/sabre-legacy-client-1-0-8.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreGatewayError, type SabreWarning } from '../errors/index.js';

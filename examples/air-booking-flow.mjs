@@ -1,6 +1,6 @@
 // Flujo de Air Booking: Bargain Finder Max → Revalidate Itinerary → (Get Seats) → Create Booking.
 // Solo usa la API pública del SDK y Web Standard APIs. Lo corre run-air-booking-flow.mjs y lo
-// cubren los tests con `fetch` mockeado. Ver sabre-wiki/wiki/sdk/alcance-inicial-air-booking.md.
+// cubren los tests con `fetch` mockeado. Ver ADR-009.
 import { buildBookingFlightDetails, buildRevalidateItineraryRequest, buildSeatAvailabilityRequest, SabreBusinessError } from 'sabre-client';
 
 /** Pasajero sintético: el ejemplo nunca usa datos reales. */

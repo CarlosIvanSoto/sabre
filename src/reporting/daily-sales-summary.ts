@@ -16,26 +16,26 @@ export type DailySalesDocumentType = 'TKT' | 'EMD' | 'RFND' | 'RFEMD' | 'MCO';
 export type DailySalesSettlementType = 'TAT' | 'TCH' | 'TKT' | 'NDC';
 
 export interface DailySalesSummaryRequest {
-  /** PCC del reporte. Sin él, Sabre usa el home PCC del token. Otro PCC necesita Branch Access. */
+  /** PCC of the report. Without it, Sabre uses the home PCC of the token. Another PCC needs Branch Access. */
   pcc?: string;
-  /** `'YYYY-MM-DD'`. Sin ella, Sabre da el día en curso. Una sola fecha, sin rango. */
+  /** `'YYYY-MM-DD'`. Without it, Sabre returns the current day. A single date, not a range. */
   date?: string;
-  /** Un solo tipo de documento. Sin él, todos. */
+  /** A single document type. Without it, all of them. */
   documentType?: DailySalesDocumentType;
-  /** Un solo tipo de settlement. */
+  /** A single settlement type. */
   settlementType?: DailySalesSettlementType;
-  /** La aerolínea, por código (2 caracteres) o número (3 dígitos). */
+  /** The airline, by code (2 characters) or number (3 digits). */
   airline?: { code?: string; number?: string };
-  /** Todas las transacciones de ese documento. Sabre recomienda no combinarlo con otros filtros. */
+  /** Every transaction of that document. Sabre recommends not combining it with other filters. */
   documentNumber?: string;
 }
 
 export type DailySalesSummaryOptions = RequestOptions;
 
-/** Un pago de la transacción. Los importes van como string, tal cual llegan. */
+/** A payment of the transaction. Amounts are strings, exactly as they arrive. */
 export interface DailySalesPaymentDetail {
   fop: string;
-  /** `Cash` o `Credit`. */
+  /** `Cash` or `Credit`. */
   category: string;
   cardType?: string;
   amount: string;
@@ -47,9 +47,9 @@ export interface DailySalesPayments {
   details: DailySalesPaymentDetail[];
 }
 
-/** Un movimiento del día: una venta, un reembolso, un void… */
+/** A transaction of the day: a sale, a refund, a void… */
 export interface DailySalesTransaction {
-  /** El reembolso llega como `RFD`, aunque la guía dice `RFND` (producción). */
+  /** The refund comes as `RFD`, although the guide says `RFND` (production). */
   documentType: 'TKT' | 'EMD' | 'RFD' | 'RFND' | 'RFEMD' | 'MCO' | (string & {});
   transactionCode: 'SALE' | 'RFND' | 'CNCL' | 'VOID' | (string & {});
   /** `A` additional collection, `E` even exchange, `N` net remit, `P`, `R`, `SF`, `V` void, `X` cancel refund. */
@@ -66,8 +66,9 @@ export interface DailySalesTransaction {
   agentSine: string;
   agentPseudoCity?: string;
   /**
-   * Fecha y hora **tal como llegan, sin zona**: `'YYYY-MM-DDTHH:MM:SS.sss'`. En producción vienen
-   * en hora local del PCC (México); el SDK no las convierte porque no conoce la zona.
+   * Date and time **exactly as they arrive, without a zone**: `'YYYY-MM-DDTHH:MM:SS.sss'`. In
+   * production they come in the PCC's local time (Mexico); the SDK does not convert them because it
+   * does not know the zone.
    */
   transactionDateTime: string;
   electronicDocument?: boolean;
@@ -76,7 +77,7 @@ export interface DailySalesTransaction {
   automatedRefund?: boolean;
 }
 
-/** Un total de `TotalDailySales`: por tipo de transacción, settlement y moneda. */
+/** A total of `TotalDailySales`: by transaction type, settlement and currency. */
 export interface DailySalesTotal {
   transactionType: string;
   settlementType: string;
@@ -88,24 +89,25 @@ export interface DailySalesTotal {
 
 export interface DailySalesSummaryResult {
   /**
-   * - `complete`: el reporte entero;
-   * - `incomplete`: Sabre no pudo leer algunos documentos (`failedDocuments`); faltan transacciones;
-   * - `deferred`: Sabre lo dejó en caché (`deferred.reportId`) o sigue corriendo. El SDK no pide
-   *   `CachedReportRQ`: hay que volver a pedir el reporte más tarde.
+   * - `complete`: the whole report;
+   * - `incomplete`: Sabre could not read some documents (`failedDocuments`); transactions are
+   *   missing;
+   * - `deferred`: Sabre left it in cache (`deferred.reportId`) or it is still running. The SDK does
+   *   not request `CachedReportRQ`: request the report again later.
    *
-   * Solo `complete` es el día entero.
+   * Only `complete` is the whole day.
    */
   status: 'complete' | 'incomplete' | 'deferred';
   pcc: string;
   agencyName?: string;
-  /** `DSHeader`/`DailySalesReport` `ReportDate`, tal cual. */
+  /** `DSHeader`/`DailySalesReport` `ReportDate`, as is. */
   reportDate?: string;
   transactions: DailySalesTransaction[];
   totals: DailySalesTotal[];
-  /** Los documentos de `Error status="Incomplete"`. */
+  /** The documents of `Error status="Incomplete"`. */
   failedDocuments?: string[];
   deferred?: { reportId?: string; chunkNumber?: number; maxChunks?: number; queryStillRunning: boolean };
-  /** `eb:Timestamp` de la respuesta, en ISO 8601 UTC. */
+  /** `eb:Timestamp` of the response, in ISO 8601 UTC. */
   respondedAt?: string;
 }
 
@@ -119,20 +121,19 @@ export function validateDailySalesSummaryRequest(request: DailySalesSummaryReque
   const fail = (detail: string): never => {
     throw new TypeError(`sabre-client: reporting.dailySalesSummary: ${detail}`);
   };
-  if (request.pcc !== undefined && !PCC.test(request.pcc)) fail('pcc debe tener 3 o 4 letras mayúsculas o dígitos');
+  if (request.pcc !== undefined && !PCC.test(request.pcc)) fail('pcc must have 3 or 4 uppercase letters or digits');
   if (request.date !== undefined && (!DATE.test(request.date) || Number.isNaN(Date.parse(`${request.date}T00:00:00Z`)))) {
-    fail("date debe tener la forma 'YYYY-MM-DD'");
+    fail("date must have the form 'YYYY-MM-DD'");
   }
-  if (request.documentType !== undefined && !DOCUMENT_TYPES.includes(request.documentType)) fail(`documentType debe ser ${DOCUMENT_TYPES.join(', ')}`);
-  if (request.settlementType !== undefined && !SETTLEMENT_TYPES.includes(request.settlementType))
-    fail(`settlementType debe ser ${SETTLEMENT_TYPES.join(', ')}`);
+  if (request.documentType !== undefined && !DOCUMENT_TYPES.includes(request.documentType)) fail(`documentType must be ${DOCUMENT_TYPES.join(', ')}`);
+  if (request.settlementType !== undefined && !SETTLEMENT_TYPES.includes(request.settlementType)) fail(`settlementType must be ${SETTLEMENT_TYPES.join(', ')}`);
   if (request.airline !== undefined) {
     const { code, number } = request.airline;
-    if (code === undefined && number === undefined) fail('airline necesita code o number');
-    if (code !== undefined && !/^[A-Z0-9]{2}$/.test(code)) fail('airline.code debe tener 2 caracteres');
-    if (number !== undefined && !/^\d{3}$/.test(number)) fail('airline.number debe tener 3 dígitos');
+    if (code === undefined && number === undefined) fail('airline needs code or number');
+    if (code !== undefined && !/^[A-Z0-9]{2}$/.test(code)) fail('airline.code must have 2 characters');
+    if (number !== undefined && !/^\d{3}$/.test(number)) fail('airline.number must have 3 digits');
   }
-  if (request.documentNumber !== undefined && !/^\d{10,15}$/.test(request.documentNumber)) fail('documentNumber debe tener de 10 a 15 dígitos');
+  if (request.documentNumber !== undefined && !/^\d{10,15}$/.test(request.documentNumber)) fail('documentNumber must have 10 to 15 digits');
 }
 
 /**
@@ -232,7 +233,7 @@ function readTransaction(value: unknown, response: SoapResponse): DailySalesTran
   const transactionCode = text(details.TransactionCode);
   const transactionDateTime = text(transaction.TransactionDateTime);
   if (documentType === undefined || documentNumber === undefined || transactionCode === undefined || transactionDateTime === undefined) {
-    throw malformed('Transaction sin DocumentType, DocumentNumber, TransactionCode o TransactionDateTime', response);
+    throw malformed('Transaction without DocumentType, DocumentNumber, TransactionCode or TransactionDateTime', response);
   }
   const airline = transaction.AirlineCode;
   const commission = node(transaction.Commission);
@@ -357,7 +358,7 @@ export function parseDailySalesSummaryResponse(response: SoapResponse, fallbackP
 }
 
 function malformed(detail: string, response: SoapResponse): SabreGatewayError {
-  return new SabreGatewayError(`${DAILY_SALES_SUMMARY_SERVICE}: respuesta no reconocida (${detail})`, {
+  return new SabreGatewayError(`${DAILY_SALES_SUMMARY_SERVICE}: unrecognized response (${detail})`, {
     protocol: 'soap',
     retryable: false,
     raw: response.raw,

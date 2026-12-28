@@ -7,82 +7,22 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Added
+## [0.11.0] - 2026-12-27
 
-- `timeoutInMs`, in the configuration of `Sabre` and `SabreLegacy` and in the options of every
-  request: the timeout of each HTTP attempt, in milliseconds. The call wins over the client, and
-  `Infinity` disables it. (#323)
-- The `sabre-client/testing` fake answers Bargain Finder Max, Revalidate Itinerary and Get Seats (by
-  reservation payload and by `pnrLocator`), so the whole flow runs without the network, from the
-  search to the void. The flights and prices are made up and always the same. `fake.calls` records
-  `bargainFinderMax`, `revalidateItinerary` and `getSeats`. (#326)
-- `fake.ticketing.next({ fulfill, void })` chooses the next ticketing outcome on a fake that is
-  already running. It goes before the outcomes still pending. (#326)
-- `isSabreError(error)` tells whether an error is a `SabreError` or one of its subclasses,
-  `SabreWarning` included. The `TypeError` that the SDK throws for invalid input is not one: it gives
-  `false`. Unlike `instanceof SabreError`, it also works with two copies of the package: two versions
-  in `node_modules`, or a client kept across a hot reload. Both copies have to be this version or
-  later. `instanceof` works as before. (#322)
-- The interfaces that the public types extend now have a public name: `SabreConfigBase`,
-  `BuildCredentialsOptionsBase`, `VoidTicketsRequestBase`, `QueueParagraphSegmentBase` and
-  `AirSegmentUpdateOptions`. (#322)
-- `sabre-client/testing` also exports, as types, those of the main entry that its own types mention:
-  `SabreUncertainOutcomeReason`, `TripSearchErrorReason`, `QueueActivityCounters`, `QueueRef`,
-  `DailySalesTransaction`, `DailySalesPayments`, `DailySalesPaymentDetail` and the
-  `ReservationHistory*` ones (`Transaction`, `FlightSegment`, `Seat`, `Text` and `Accounting`). (#322)
+The breaking changes known before `1.0.0` go in this version: a default timeout of 80 s per HTTP
+attempt, a reviewed list of exports, and the SDK's messages in English. Everything that can break
+your code is under **BREAKING**, and
+[Upgrading from 0.10](README.md#upgrading-from-010) says what to do in each case. The
+`sabre-client/testing` fake now covers the whole flow, from the search to the void, and small
+utilities no longer pull the whole SDK into a browser bundle. It is published under the `next`
+dist-tag first, and `0.9.3` stays on `latest`: if you come from `0.9.3`, the entries of `0.10.0`
+marked **Behavior change** apply to you too.
 
-### Changed
-
-- **Behavior change**: every HTTP attempt, REST or SOAP, now times out after 80 s, response body
-  included. Before, a request without a `signal` waited forever. A REST read that times out is
-  retried and then throws `SabreGatewayError` with `retryable: true`; with the defaults, one that
-  always hangs takes up to 323.5 s to fail. A read in a SOAP session is not retried after a timeout:
-  it throws `SabreGatewayError` with `retryable: false` at the first one, and the session may not work
-  for the next call, because Sabre may still be running the previous entry. `tickets.fulfill`,
-  `tickets.void`, `booking.cancel` with `VOID` and the update of `reservation.confirmAirSegments` and
-  `removeAirSegments` throw `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and any other
-  write throws `SabreGatewayError` with `retryable: false`; none of them is retried. (#323)
-- The `signal` that a custom `fetch` receives is one of the SDK's, which aborts with the consumer's
-  (same `reason`) or with the timeout. (#323)
-- An abort of the consumer's `signal` now rejects the call right away, with the signal's `reason`,
-  even if a custom `fetch` ignores the `signal`. (#323)
-- In the `sabre-client/testing` fake, `booking.get` returns the flights and seats sent to
-  `booking.create`, with `startDate` on the first departure, instead of `XX100`, `XX101`… Bookings
-  seeded in `bookings` stay the same. (#326)
-- The type declarations no longer show the internal constructors and methods of `Air`,
-  `BookingManagement`, `TicketsManagement`, `QueueManagement`, `SessionReservation`,
-  `SessionReporting` and `SabreSession`. These classes are exported only as types: the SDK creates
-  them. (#322)
-- Importing a small utility from `sabre-client` no longer pulls the whole SDK into a browser bundle.
-  With esbuild, minified, `sabreCommandLength` goes from 121 KB to 125 bytes, and `Sabre` from 158 KB
-  to 40 KB, because it no longer brings the SOAP code and the XML parser. The package now has one file
-  per module instead of a single `dist/index.js`. The imports and the public API stay the same. In
-  Node.js, the first `import` of the package takes a few milliseconds more. (#324)
-- **BREAKING**: the values that `leaks()` returns (`AnonymizerLeak`, in `sabre-client/anonymize` and
-  `sabre-client/testing`) are now in English. Code that compares them has to change; code that only
-  checks that the list is empty does not. (#335)
-
-  | Before | Now |
-  | --- | --- |
-  | `'secreto'` | `'secret'` |
-  | `'localizador'` | `'locator'` |
-  | `'nombre'` | `'name'` |
-  | `'línea del PNR'` | `'pnrLine'` |
-  | `'token'` | `'token'` (same) |
-
-- **Behavior change**: the messages of the errors and warnings that the SDK creates, its log texts and
-  the JSDoc are now in English; before, they were in Spanish. For example, `fallo de red` in a
-  `SabreGatewayError` is now `network failure`. Messages are not part of the API contract and can
-  change in any version: do not compare them. A `SabreGatewayError` from a network failure or a
-  timeout has no `status`, but that alone does not identify it: an unrecognized response in
-  `reporting.dailySalesSummary` or `reservation.searchByUpdateDate` has no `status` either. The
-  classes, `code`, `reason` and the names of the logger events stay the same, and the texts that come
-  from Sabre are still returned as they are. (#335)
-
-### Removed
+### BREAKING
 
 - **BREAKING**: 11 exports of `sabre-client` that no public function takes or returns, or that are
-  internal values, and one rename. Only the names change: every method behaves as before. (#322)
+  internal values, are removed, and one is renamed. Only the names change: every method behaves as
+  before. (#322)
 
   | Before | Use instead |
   | --- | --- |
@@ -97,6 +37,90 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   | `CONFIRM_AIR_SEGMENTS_OPERATION` | The literal `'reservation.confirmAirSegments'` |
   | `REMOVE_AIR_SEGMENTS_OPERATION` | The literal `'reservation.removeAirSegments'` |
   | `TRIP_SEARCH_MAX_ITEMS` | Leave out `maxItems` to ask for the maximum (`800` today) |
+
+- **BREAKING**: the values that `leaks()` returns (`AnonymizerLeak`, in `sabre-client/anonymize` and
+  `sabre-client/testing`) are now in English. Code that compares them has to change; code that only
+  checks that the list is empty does not. (#335)
+
+  | Before | Now |
+  | --- | --- |
+  | `'secreto'` | `'secret'` |
+  | `'localizador'` | `'locator'` |
+  | `'nombre'` | `'name'` |
+  | `'línea del PNR'` | `'pnrLine'` |
+  | `'token'` | `'token'` (same) |
+
+- **Behavior change**: every HTTP attempt, REST or SOAP, now times out after 80 s, response body
+  included. Before, a request without a `signal` waited forever. A REST read that times out is
+  retried and then throws `SabreGatewayError` with `retryable: true`; with the defaults, one that
+  always hangs takes up to 323.5 s to fail. A read in a SOAP session is not retried after a timeout:
+  it throws `SabreGatewayError` with `retryable: false` at the first one, and the session may not work
+  for the next call, because Sabre may still be running the previous entry. `tickets.fulfill`,
+  `tickets.void`, `booking.cancel` with `VOID` and the update of `reservation.confirmAirSegments` and
+  `removeAirSegments` throw `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and any other
+  write throws `SabreGatewayError` with `retryable: false`; none of them is retried. That includes
+  opening a session (`openSession`, `withSession`): Sabre may have opened it, and it cannot be closed,
+  so it counts towards the limit of 50 until it expires. Do not reopen in a loop. (#323)
+- **Behavior change**: the messages of the errors and warnings that the SDK creates, its log texts and
+  the JSDoc are now in English; before, they were in Spanish. For example, `fallo de red` in a
+  `SabreGatewayError` is now `network failure`. Messages are not part of the API contract and can
+  change in any version: do not compare them. A `SabreGatewayError` from a network failure or a
+  timeout has no `status`, but that alone does not identify it: an unrecognized response in
+  `reporting.dailySalesSummary` or `reservation.searchByUpdateDate` has no `status` either. The
+  classes, `code`, `reason` and the names of the logger events stay the same, and the texts that come
+  from Sabre are still returned as they are. (#335)
+- **Behavior change**: the `signal` that a custom `fetch` receives is one of the SDK's, which aborts
+  with the consumer's (same `reason`) or with the timeout. It now comes in every request, also when
+  the call has none (unless `timeoutInMs` is `Infinity`). (#323)
+- **Behavior change**: an abort of the consumer's `signal` now rejects the call right away, with the
+  signal's `reason`, even if a custom `fetch` ignores the `signal`. (#323)
+- **Behavior change**: in the `sabre-client/testing` fake, `booking.get` returns the flights and seats
+  sent to `booking.create`, with `startDate` on the first departure, instead of `XX100`, `XX101`…
+  Bookings seeded in `bookings` stay the same. (#326)
+- **BREAKING**, only in the types of `sabre-client/testing`: `QueueFakeCommand` has three new values
+  (`bargainFinderMax`, `revalidateItinerary` and `getSeats`), so an exhaustive `switch` over it stops
+  compiling, and `QueueFake` has a new required member, `ticketing`, so an object of your own typed as
+  `QueueFake` needs it too. (#326)
+
+### Added
+
+- `timeoutInMs`, in the configuration of `Sabre` and `SabreLegacy` and in the options of every
+  request: the timeout of each HTTP attempt, in milliseconds. The call wins over the client, and
+  `Infinity` disables it. (#323)
+- `isSabreError(error)` tells whether an error is a `SabreError` or one of its subclasses,
+  `SabreWarning` included. The `TypeError` that the SDK throws for invalid input is not one: it gives
+  `false`. Unlike `instanceof SabreError`, it also works with two copies of the package: two versions
+  in `node_modules`, or a client kept across a hot reload. Both copies have to be this version or
+  later. `instanceof` works as before. (#322)
+- The interfaces that the public types extend now have a public name: `SabreConfigBase`,
+  `BuildCredentialsOptionsBase`, `VoidTicketsRequestBase`, `QueueParagraphSegmentBase` and
+  `AirSegmentUpdateOptions`. (#322)
+- The `sabre-client/testing` fake answers Bargain Finder Max, Revalidate Itinerary and Get Seats (by
+  reservation payload and by `pnrLocator`), so the whole flow runs without the network, from the
+  search to the void. The flights and prices are made up and always the same, and a ticket for those
+  flights costs what the search said. `fake.calls` records `bargainFinderMax`, `revalidateItinerary`
+  and `getSeats`, three new values of `QueueFakeCommand`. (#326)
+- `fake.ticketing.next({ fulfill, void })` chooses the next ticketing outcome on a fake that is
+  already running. It goes before the outcomes still pending. Its types are
+  `QueueFakeTicketingControl` and `QueueFakeNextOutcomes`. (#326)
+- `sabre-client/testing` also exports, as types, those of the main entry that its own types mention:
+  `SabreUncertainOutcomeReason`, `TripSearchErrorReason`, `QueueActivityCounters`, `QueueRef`,
+  `DailySalesTransaction`, `DailySalesPayments`, `DailySalesPaymentDetail` and the
+  `ReservationHistory*` ones (`Transaction`, `FlightSegment`, `Seat`, `Text` and `Accounting`). (#322)
+
+### Changed
+
+- Importing a small utility from `sabre-client` no longer pulls the whole SDK into a browser bundle.
+  With esbuild, minified, `sabreCommandLength` goes from 121 KB to 125 bytes, and `Sabre` from 158 KB
+  to 40 KB, because it no longer brings the SOAP code and the XML parser. The package now has one file
+  per module instead of a single `dist/index.js`. The imports and the public API stay the same. Only
+  code that reads files of `dist/` by path, which was never supported, notices it: `dist/index.js`
+  needs the files next to it, and `dist/anonymize.js` is now `dist/anonymize/index.js`. In Node.js,
+  the first `import` of the package takes a few milliseconds more. (#324)
+- The type declarations no longer show the internal constructors and methods of `Air`,
+  `BookingManagement`, `TicketsManagement`, `QueueManagement`, `SessionReservation`,
+  `SessionReporting` and `SabreSession`. These classes are exported only as types: the SDK creates
+  them. (#322)
 
 ## [0.10.0] - 2026-12-18
 
@@ -851,7 +875,8 @@ and queues). Get Ancillaries is NDC only and moved to after `0.3.0`.
 
 - The whole `0.2.4` API. There is no compatibility layer.
 
-[Unreleased]: https://github.com/CarlosIvanSoto/sabre/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/CarlosIvanSoto/sabre/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/CarlosIvanSoto/sabre/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/CarlosIvanSoto/sabre/compare/v0.9.3...v0.10.0
 [0.9.3]: https://github.com/CarlosIvanSoto/sabre/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/CarlosIvanSoto/sabre/compare/v0.9.1...v0.9.2

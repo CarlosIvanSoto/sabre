@@ -1,7 +1,6 @@
 // Send Sabre Command (`SabreCommandLLSRQ` 2.0.0): un comando de host dentro de la sesión, con la
-// pantalla como texto crudo. Ver sabre-wiki/wiki/proyectos/sabre-client/decisiones/comandos-de-host.md
-// (ADR-021) y wiki/entities/send-sabre-command.md. Request como `sabre-legacy-client@1.0.8` y el
-// script de configuración de agencia del 2026-11-03.
+// pantalla como texto crudo. Ver ADR-021 y wiki/entities/send-sabre-command.md. Request como
+// `sabre-legacy-client@1.0.8` y el script de configuración de agencia del 2026-11-03.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreGatewayError, type SabreWarning } from '../errors/index.js';
 import { respondedAtField, type SoapResponse, textOf, untrimmedPayload, xmlEscape } from '../http/soap-transport.js';

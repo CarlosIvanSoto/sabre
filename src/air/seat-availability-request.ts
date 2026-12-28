@@ -1,6 +1,6 @@
 // Armado de `SeatAvailabilityByPayloadRq` de Get Seats desde un itinerario de BFM/Revalidate.
 // El mapeo está inferido: ver la tabla "Armado del request desde el itinerario revalidado" en
-// sabre-wiki/wiki/sdk/get-seats-en-el-sdk.md.
+// ADR-017.
 import { definedOnly } from '../config.js';
 import type { SeatAvailabilityByPayloadRq, SeatFareComponent, SeatPassengerPayloadRq, SeatSegmentPayloadRq } from './get-seats.js';
 import type { FareComponent, Itinerary, ItineraryGroup } from './grouped-itinerary.js';

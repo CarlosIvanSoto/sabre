@@ -1,8 +1,8 @@
 // Retrieve Itinerary y Update Itinerary en STL 1.19 (`GetReservationRQ` y `UpdateReservationRQ`,
 // `pnrbuilder/v1_19`): los requests `Stateful`, el parser de las dos respuestas, `IgnoreTransactionRQ`
 // y el error de negocio de las escrituras de ADR-034. Lo comparten `confirmAirSegments` (#268) y
-// `removeAirSegments` (#269). Ver sabre-wiki/wiki/proyectos/sabre-client/decisiones/
-// confirmar-cambio-de-horario.md, wiki/entities/update-itinerary.md y wiki/sources/update-itinerary-*.md.
+// `removeAirSegments` (#269). Ver ADR-034,
+// wiki/entities/update-itinerary.md y wiki/sources/update-itinerary-*.md.
 import { SabreBusinessError, type SabreBusinessErrorOptions, SabreGatewayError } from '../errors/index.js';
 import { asArray, type SoapResponse, textOf, xmlEscape } from '../http/soap-transport.js';
 import type { SessionRequest } from '../session/session.js';

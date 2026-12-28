@@ -1,5 +1,5 @@
 // Fechas de host sin año → strings ISO, con la regla del año. Ver
-// sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md (punto 3 y decisiones de la revisión).
+// ADR-018 (punto 3 y decisiones de la revisión).
 
 /**
  * Cómo se elige el año cuando el texto no lo trae:

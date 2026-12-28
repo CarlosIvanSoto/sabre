@@ -1,4 +1,4 @@
-// Respuesta cruda de Sabre por request. Ver sabre-wiki/wiki/sdk/respuesta-cruda.md.
+// Respuesta cruda de Sabre por request. Ver ADR-015.
 
 /**
  * Respuesta tal cual llegó de Sabre, para guardarla junto al resultado tipado.

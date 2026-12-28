@@ -95,8 +95,9 @@ not expect it, fix the code instead.
   what they describe updates **both in the same pull request**.
 - Changes that users can notice get an entry under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md).
 - Design decisions are recorded as ADRs and cited by ID (`ADR-NNN`) in code, issues and pull
-  requests. The full ADRs live in the private design wiki. If a change contradicts one, or needs a
-  decision that does not exist yet, raise it in the issue first.
+  requests. [docs/decisions/](docs/decisions/README.md) has a short summary (in Spanish) of every ADR
+  the repository cites; the full ADRs live in the private design wiki. If a change contradicts one,
+  or needs a decision that does not exist yet, raise it in the issue first.
 
 ## Tests and fixtures
 

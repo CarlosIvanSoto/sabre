@@ -1,5 +1,4 @@
-// Cliente SOAP. Ver sabre-wiki/wiki/sdk/arquitectura-clientes-transporte.md y
-// tier-3-sesion-y-colas-soap.md.
+// Cliente SOAP. Ver ADR-002 y ADR-018.
 import { type ResolvedConfig, resolveConfig, type SabreConfig, type SabreEnvironment } from './config.js';
 import { SoapTransport } from './http/soap-transport.js';
 import { resolveSessionCredentials, type SessionCredentials } from './session/credentials.js';

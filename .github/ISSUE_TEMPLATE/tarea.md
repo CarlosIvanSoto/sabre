@@ -8,7 +8,7 @@ labels: []
 ## Fase
 
 <!-- Fase del plan a la que pertenece. Ej.: Fase 1 — Auth -->
-Plan: `sabre-wiki/wiki/sdk/plan-tier-1.md` → Fase X
+Plan: `sabre-wiki/wiki/proyectos/sabre-client/planes/plan-….md` → Fase X
 
 ## Tipo
 
@@ -24,7 +24,7 @@ Plan: `sabre-wiki/wiki/sdk/plan-tier-1.md` → Fase X
 ## Referencias del wiki
 
 <!-- Páginas de sabre-wiki que fijan el diseño. El código sale de aquí, no de otra implementación. -->
-- `wiki/sdk/...`
+- ADR-NNN (resumen en `docs/decisions/`)
 - `wiki/entities/...`
 
 ## Alcance
@@ -50,7 +50,7 @@ Plan: `sabre-wiki/wiki/sdk/plan-tier-1.md` → Fase X
 - [ ] Tests unitarios con `fetch` mockeado (sin red real)
 - [ ] Solo Web Standard APIs: nada de `node:*`, `fs` ni `Buffer` en `src/`
 - [ ] Ningún secreto ni dato de pasajero llega al `logger` sin redactar
-- [ ] Superficie pública alineada con `wiki/sdk/convenciones-de-nombres-y-versionado.md`
+- [ ] Superficie pública alineada con ADR-004
 - [ ] Hallazgos devueltos al wiki (abajo)
 
 ## Hallazgos para el wiki

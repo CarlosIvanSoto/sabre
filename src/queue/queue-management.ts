@@ -1,5 +1,5 @@
 // Módulo de dominio `session.queue` (Queue Management). Las operaciones viven en la sesión porque
-// necesitan su estado. Ver sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md (punto 2 y
+// necesitan su estado. Ver ADR-018 (punto 2 y
 // decisiones de la revisión).
 import { SabreBusinessError, SabreGatewayError, SabreSessionError } from '../errors/index.js';
 import type { EventLogger } from '../logging/logger.js';

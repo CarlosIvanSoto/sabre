@@ -1,5 +1,5 @@
 // Get Queue Activity (`QueueAnalysisLLSRQ` 2.0.0). Ver
-// sabre-wiki/wiki/proyectos/sabre-client/decisiones/tier-4-colas-avanzadas.md (A1),
+// ADR-027 (A1),
 // wiki/sources/get-queue-activity-v2-0-0-design.md y wiki/entities/queue-management.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreGatewayError, type SabreWarning } from '../errors/index.js';

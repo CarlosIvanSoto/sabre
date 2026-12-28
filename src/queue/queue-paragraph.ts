@@ -1,5 +1,5 @@
 // Parser best-effort del párrafo de cola (un PNR en formato de host). Ver
-// sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md (punto 3 y decisiones de la revisión).
+// ADR-018 (punto 3 y decisiones de la revisión).
 import { referenceDay, resolveHostDate } from './host-date.js';
 
 export interface QueueParagraphOptions {

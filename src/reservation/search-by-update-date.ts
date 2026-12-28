@@ -1,6 +1,5 @@
 // Search For Itineraries por fecha de modificación (`Trip_SearchRQ` 4.5.0, vista `TripSearchTN`).
-// Ver sabre-wiki/wiki/proyectos/sabre-client/decisiones/trip-search-por-fecha-de-modificacion.md
-// (ADR-033), wiki/sources/trip-searchrq-v4-5-0.md y wiki/entities/search-for-itineraries.md.
+// Ver ADR-033, wiki/sources/trip-searchrq-v4-5-0.md y wiki/entities/search-for-itineraries.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreBusinessError, type SabreBusinessErrorOptions, SabreGatewayError } from '../errors/index.js';
 import { asArray, type SoapResponse, textOf, xmlEscape } from '../http/soap-transport.js';

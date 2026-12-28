@@ -1,7 +1,7 @@
 // Arma el `credentials` de la config a partir de un solo juego de partes. El mismo objeto sirve
 // para `Sabre` (REST) y para `SabreLegacy` (SOAP); la versión de OAuth solo cambia el formato
-// del username. Ver sabre-wiki/wiki/proyectos/sabre-client/decisiones/configuracion-logging-y-build.md
-// (ADR-010, #134) y wiki/entities/oauth-token-create.md (formato del EPR por versión).
+// del username. Ver ADR-010 (#134) y wiki/entities/oauth-token-create.md (formato del EPR
+// por versión).
 import type { SabreAuthVersion, SabreCredentials, SabreCredentialsV2 } from '../config.js';
 import { isPseudoCityCode } from '../session/credentials.js';
 

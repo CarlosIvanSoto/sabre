@@ -1,4 +1,4 @@
-// Get Queue Count (`QueueCountLLSRQ` 2.2.1). Ver sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md
+// Get Queue Count (`QueueCountLLSRQ` 2.2.1). Ver ADR-018
 // (punto 2) y wiki/entities/queue-management.md (Get Queue Count y respuestas reales).
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreGatewayError, type SabreWarning } from '../errors/index.js';

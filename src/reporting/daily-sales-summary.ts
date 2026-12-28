@@ -1,5 +1,5 @@
 // Ventas del día: el «Summary» del DQB (`TKT_TravelAgencyReportsRQ` / `DailySalesSummaryRQ` 1.2.2).
-// Ver sabre-wiki/wiki/proyectos/sabre-client/decisiones/ventas-del-dia-summary.md (ADR-030) y
+// Ver ADR-030 y
 // wiki/sources/display-audit-trail-user-guide-v4.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreBusinessError, SabreGatewayError } from '../errors/index.js';

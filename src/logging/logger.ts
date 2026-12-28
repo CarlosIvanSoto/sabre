@@ -1,4 +1,4 @@
-// Logger inyectable. Ver sabre-wiki/wiki/sdk/configuracion-logging-y-build.md.
+// Logger inyectable. Ver ADR-010.
 import { redact } from './redact.js';
 
 /**

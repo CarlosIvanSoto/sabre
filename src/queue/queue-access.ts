@@ -1,5 +1,5 @@
 // Access Queue (`QueueAccessLLSRQ` 2.1.1): entrar a una cola y navegarla. Ver
-// sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md (puntos 2, 3 y 4) y
+// ADR-018 (puntos 2, 3 y 4) y
 // wiki/sources/access-queue-v2-1-1-design.md.
 import { XMLParser } from 'fast-xml-parser';
 import type { RequestOptions } from '../air/bargain-finder-max.js';

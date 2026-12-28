@@ -1410,8 +1410,8 @@ import { isSafeHostLine } from 'sabre-client/anonymize';
   las de una lista blanca (`isSafeHostLine`: líneas vacías, avisos PIC como `011  SEE REMARKS`,
   títulos de sección, el fin de cola). En las demás, las letras pasan a `X` y los dígitos a `9`. La
   línea de firma conserva su forma, y su localizador solo si ya es un alias.
-- `leaks(text)` lista los datos reales que siguen en `text` (`'secreto'`, `'localizador'`,
-  `'nombre'`, `'línea del PNR'`, `'token'`): úsalo antes de escribir un archivo.
+- `leaks(text)` lista los datos reales que siguen en `text` (`'secret'`, `'locator'`,
+  `'name'`, `'pnrLine'`, `'token'`): úsalo antes de escribir un archivo.
 - Usa un anonimizador por grabación. Es una regla, no una garantía: revisa lo que guardas.
 
 ## Manejo de errores

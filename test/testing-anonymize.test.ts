@@ -115,13 +115,7 @@ describe('createAnonymizer: leaks', () => {
     const anonymizer = createAnonymizer({ secrets: ['T9PK'] });
     anonymizer.anonymize(ACCESS);
     expect(anonymizer.leaks(anonymizer.anonymize(ACCESS))).toEqual([]);
-    expect(anonymizer.leaks('T9PK QWERTY QWERTY PEREZ/JUAN 1.1PEREZ/JUAN MR Shared/IDL:IceSess')).toEqual([
-      'secreto',
-      'localizador',
-      'nombre',
-      'línea del PNR',
-      'token',
-    ]);
+    expect(anonymizer.leaks('T9PK QWERTY QWERTY PEREZ/JUAN 1.1PEREZ/JUAN MR Shared/IDL:IceSess')).toEqual(['secret', 'locator', 'name', 'pnrLine', 'token']);
   });
 });
 

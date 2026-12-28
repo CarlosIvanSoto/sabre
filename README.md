@@ -1410,8 +1410,8 @@ import { isSafeHostLine } from 'sabre-client/anonymize';
   whitelist stay as they are (`isSafeHostLine`: empty lines, PIC notices like `011  SEE REMARKS`,
   section titles, the end of the queue). In the others, letters become `X` and digits `9`. The
   signature line keeps its shape, and its locator only if it is already an alias.
-- `leaks(text)` lists the real data still in `text` (`'secreto'`, `'localizador'`, `'nombre'`,
-  `'línea del PNR'`, `'token'`): use it before writing a file.
+- `leaks(text)` lists the real data still in `text` (`'secret'`, `'locator'`, `'name'`,
+  `'pnrLine'`, `'token'`): use it before writing a file.
 - Use one anonymizer per recording. It is a rule, not a guarantee: check what you store.
 
 ## Error handling

@@ -14,7 +14,7 @@ export interface Anonymizer {
 }
 
 // @public
-export type AnonymizerLeak = 'secreto' | 'localizador' | 'nombre' | 'línea del PNR' | 'token';
+export type AnonymizerLeak = 'secret' | 'locator' | 'name' | 'pnrLine' | 'token';
 
 // @public (undocumented)
 export interface AnonymizerOptions {

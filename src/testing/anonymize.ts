@@ -3,7 +3,7 @@
 // Solo Web Standard APIs: corre en cualquier runtime.
 
 /** Which real data was left in a text: what `Anonymizer.leaks` returns. */
-export type AnonymizerLeak = 'secreto' | 'localizador' | 'nombre' | 'línea del PNR' | 'token';
+export type AnonymizerLeak = 'secret' | 'locator' | 'name' | 'pnrLine' | 'token';
 
 export interface AnonymizerOptions {
   /**
@@ -149,10 +149,10 @@ export function createAnonymizer(options: AnonymizerOptions = {}): Anonymizer {
 
   function leaks(text: string): AnonymizerLeak[] {
     const found: AnonymizerLeak[] = [
-      ...secrets.filter((secret) => text.includes(secret)).map((): AnonymizerLeak => 'secreto'),
-      ...[...locatorAliases.keys()].filter((locator) => text.includes(locator)).map((): AnonymizerLeak => 'localizador'),
-      ...[...realNames.keys()].filter((realName) => realName.length >= 3 && text.includes(realName)).map((): AnonymizerLeak => 'nombre'),
-      ...[...maskedLines].filter((line) => text.includes(line)).map((): AnonymizerLeak => 'línea del PNR'),
+      ...secrets.filter((secret) => text.includes(secret)).map((): AnonymizerLeak => 'secret'),
+      ...[...locatorAliases.keys()].filter((locator) => text.includes(locator)).map((): AnonymizerLeak => 'locator'),
+      ...[...realNames.keys()].filter((realName) => realName.length >= 3 && text.includes(realName)).map((): AnonymizerLeak => 'name'),
+      ...[...maskedLines].filter((line) => text.includes(line)).map((): AnonymizerLeak => 'pnrLine'),
       ...(/IceSess|Shared\/IDL/.test(text) ? (['token'] as const) : []),
     ];
     return [...new Set(found)];

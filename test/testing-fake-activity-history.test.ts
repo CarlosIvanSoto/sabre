@@ -14,7 +14,7 @@ function client(options: QueueFakeOptions) {
   const legacy = new SabreLegacy({
     environment: 'production',
     authVersion: 'v2',
-    credentials: { username: 'V1:7971:ABCD:AA', password: 'epr-pass' },
+    credentials: { username: 'V1:2468:ABCD:AA', password: 'epr-pass' },
     fetch: fake.fetch,
     retry: { maxRetries: 0 },
   });
@@ -267,7 +267,7 @@ describe('el fake y CERT dentro de una cola (fixture activity.sandbox-in-queue-o
       recorded('queue.exit')[0]!,
       recorded('close')[0]!,
     );
-    const legacy = new SabreLegacy({ environment: 'production', authVersion: 'v2', credentials: { username: 'V1:7971:ABCD:AA', password: 'x' }, fetch });
+    const legacy = new SabreLegacy({ environment: 'production', authVersion: 'v2', credentials: { username: 'V1:2468:ABCD:AA', password: 'x' }, fetch });
     expect(await walk(legacy)).toEqual({ count: [1, 0], numMessages: [1, 0], historyAccepted: true });
   });
 

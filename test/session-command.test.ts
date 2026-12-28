@@ -33,7 +33,7 @@ function legacy(fetch: typeof globalThis.fetch, retry: SabreConfig['retry'] = { 
   const config: SabreConfig = {
     environment: 'production',
     authVersion: 'v2',
-    credentials: { username: 'V1:7971:T9PK:AA', password: 'epr-pass' },
+    credentials: { username: 'V1:2468:T9PK:AA', password: 'epr-pass' },
     fetch,
     logger,
     retry,

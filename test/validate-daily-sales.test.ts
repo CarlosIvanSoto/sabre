@@ -53,7 +53,7 @@ async function run({ dailySales = TWO_DAYS, failOn, rewrite, fictional }: Setup 
   const legacy = new SabreLegacy({
     environment: 'sandbox',
     authVersion: 'v2',
-    credentials: { username: 'V1:7971:ABCD:AA', password: 'epr-pass' },
+    credentials: { username: 'V1:2468:ABCD:AA', password: 'epr-pass' },
     fetch: async (input, init) => {
       if (failOn?.(String(init?.body))) throw new TypeError('fetch failed');
       const response = await fake.fetch(input, init);

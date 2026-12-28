@@ -28,7 +28,7 @@ function setup() {
   const legacy = new SabreLegacy({
     environment: 'production',
     authVersion: 'v2',
-    credentials: { username: 'V1:7971:ABCD:AA', password: 'epr-pass' },
+    credentials: { username: 'V1:2468:ABCD:AA', password: 'epr-pass' },
     fetch: fake.fetch,
   });
   return { fake, legacy };
@@ -76,7 +76,7 @@ describe('examples/queue-review.mjs contra sabre-client/testing', () => {
     const legacy = new SabreLegacy({
       environment: 'production',
       authVersion: 'v2',
-      credentials: { username: 'V1:7971:ABCD:AA', password: 'epr-pass' },
+      credentials: { username: 'V1:2468:ABCD:AA', password: 'epr-pass' },
       fetch: fake.fetch,
     });
     expect(await reviewQueue(legacy, options)).toEqual({ visited: 0, ended: 'empty', decisions: [] });

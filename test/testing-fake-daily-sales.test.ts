@@ -11,7 +11,7 @@ function client(options: QueueFakeOptions) {
   const legacy = new SabreLegacy({
     environment: 'production',
     authVersion: 'v2',
-    credentials: { username: 'V1:7971:ABCD:AA', password: 'epr-pass' },
+    credentials: { username: 'V1:2468:ABCD:AA', password: 'epr-pass' },
     fetch: fake.fetch,
     retry: { maxRetries: 0 },
   });
@@ -67,7 +67,7 @@ describe('reporting.dailySalesSummary contra el fake', () => {
       new SabreLegacy({
         environment: 'production',
         authVersion: 'v2',
-        credentials: { username: 'V1:7971:ABCD:AA', password: 'epr-pass' },
+        credentials: { username: 'V1:2468:ABCD:AA', password: 'epr-pass' },
         fetch: fake.fetch,
         retry: { maxRetries: 0 },
       }).withSession((session) => session.reporting.dailySalesSummary({ pcc: 'P8X1' }));

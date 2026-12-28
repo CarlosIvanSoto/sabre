@@ -346,7 +346,7 @@ describe('timeout dentro de una sesión SOAP', () => {
   };
   // Con los reintentos por defecto: el Update no los usa.
   const legacy = (fetch: typeof globalThis.fetch) =>
-    new SabreLegacy({ environment: 'production', credentials: { username: 'V1:7971:T9PK:AA', password: 'epr-pass' }, authVersion: 'v2', fetch });
+    new SabreLegacy({ environment: 'production', credentials: { username: 'V1:2468:T9PK:AA', password: 'epr-pass' }, authVersion: 'v2', fetch });
   const open = async (...replies: Reply[]) => {
     const { fetch, state } = network([sessionOpened, ...replies]);
     return { session: await legacy(fetch).openSession(), state };

@@ -23,7 +23,7 @@ function legacy(fetch: typeof globalThis.fetch, credentials: Record<string, unkn
   const config: SabreConfig = {
     environment: 'production',
     authVersion: 'v2',
-    credentials: { username: 'V1:7971:T9PK:AA', password, ...credentials } as never,
+    credentials: { username: 'V1:2468:T9PK:AA', password, ...credentials } as never,
     fetch,
     logger,
     retry: { maxRetries: 0 },
@@ -61,7 +61,7 @@ describe('SessionCreateRQ', () => {
     expect(tag(envelope, 'eb:Action')).toBe('SessionCreateRQ');
     expect(tag(envelope, 'eb:CPAId')).toBe('T9PK');
     expect(envelope).toContain(
-      `<wsse:UsernameToken><wsse:Username>7971</wsse:Username><wsse:Password>${password}</wsse:Password><Organization>T9PK</Organization><Domain>AA</Domain><ClientId>${clientId}</ClientId><ClientSecret>${clientSecret}</ClientSecret></wsse:UsernameToken>`,
+      `<wsse:UsernameToken><wsse:Username>2468</wsse:Username><wsse:Password>${password}</wsse:Password><Organization>T9PK</Organization><Domain>AA</Domain><ClientId>${clientId}</ClientId><ClientSecret>${clientSecret}</ClientSecret></wsse:UsernameToken>`,
     );
   });
 
@@ -74,7 +74,7 @@ describe('SessionCreateRQ', () => {
       '<soap-env:Body><SessionCreateRQ xmlns="http://www.opentravel.org/OTA/2002/11" Version="1.0.0" returnContextID="true"><POS><Source PseudoCityCode="T9PK"/></POS></SessionCreateRQ></soap-env:Body>',
     );
     expect(envelope).toContain(
-      `<wsse:UsernameToken><wsse:Username>7971</wsse:Username><wsse:Password>${password}</wsse:Password><Organization>T9PK</Organization><Domain>AA</Domain></wsse:UsernameToken>`,
+      `<wsse:UsernameToken><wsse:Username>2468</wsse:Username><wsse:Password>${password}</wsse:Password><Organization>T9PK</Organization><Domain>AA</Domain></wsse:UsernameToken>`,
     );
     expect(envelope).not.toContain('ClientId');
     expect(envelope).not.toContain('ClientSecret');
@@ -90,7 +90,7 @@ describe('SessionCreateRQ', () => {
 
     expect(calls).toContainEqual(['info', 'sabre.session.open', { version: '2.0.0', pseudoCityCode: 'T9PK' }]);
     const logged = JSON.stringify(calls);
-    for (const secret of [password, clientId, clientSecret, SESSION_TOKEN, '7971']) expect(logged).not.toContain(secret);
+    for (const secret of [password, clientId, clientSecret, SESSION_TOKEN, '2468']) expect(logged).not.toContain(secret);
   });
 
   it('una respuesta sin BinarySecurityToken es un SabreGatewayError', async () => {

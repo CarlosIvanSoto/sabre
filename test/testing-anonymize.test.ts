@@ -73,8 +73,8 @@ describe('createAnonymizer: anonymize', () => {
   });
 
   it('tapa el LNIATA, los secretos (el más largo primero) e ignora los de menos de 3 caracteres', () => {
-    const anonymizer = createAnonymizer({ secrets: ['V1:7971', 'V1:7971:T9PK', 'ab', undefined] });
-    expect(anonymizer.anonymize('<HostCommand LNIATA="ABC123">V1:7971:T9PK y V1:7971 ab</HostCommand>')).toBe(
+    const anonymizer = createAnonymizer({ secrets: ['V1:2468', 'V1:2468:T9PK', 'ab', undefined] });
+    expect(anonymizer.anonymize('<HostCommand LNIATA="ABC123">V1:2468:T9PK y V1:2468 ab</HostCommand>')).toBe(
       '<HostCommand LNIATA="XXXXXX">XXXX y XXXX ab</HostCommand>',
     );
   });

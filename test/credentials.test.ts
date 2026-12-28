@@ -44,16 +44,16 @@ describe('buildCredentials', () => {
   });
 
   it.each<[string, Record<string, unknown>, string]>([
-    ['user vacío', { ...parts, ...app, user: '' }, 'sabre-client: user es requerido y debe ser un string no vacío'],
-    ['password ausente', { ...parts, ...app, password: undefined }, 'sabre-client: password es requerido'],
-    ['PCC de 5 caracteres', { ...parts, ...app, pcc: 'T9PK1' }, 'sabre-client: pcc debe tener 3 o 4 caracteres'],
-    ['un group en lugar de PCC', { ...parts, ...app, pcc: 'DEVCENTER' }, 'sabre-client: pcc debe tener 3 o 4'],
-    ['domain vacío', { ...parts, ...app, domain: '' }, 'sabre-client: domain es requerido'],
-    ['domain con separador', { ...parts, ...app, domain: 'A-A' }, "sabre-client: domain no puede contener '-' ni ':'"],
-    ['v3 sin clientId/clientSecret', parts, 'sabre-client: clientId (requerido con authVersion v3)'],
-    ['clientId sin clientSecret', { ...parts, authVersion: 'v2', clientId: 'x' }, 'sabre-client: clientId y clientSecret van juntos'],
-    ['clientId vacío en v2', { ...parts, authVersion: 'v2', clientId: '', clientSecret: 'y' }, 'sabre-client: clientId es requerido'],
-    ['authVersion desconocida', { ...parts, ...app, authVersion: 'v4' }, "sabre-client: authVersion debe ser 'v3' o 'v2'"],
+    ['user vacío', { ...parts, ...app, user: '' }, 'sabre-client: user is required and must be a non-empty string'],
+    ['password ausente', { ...parts, ...app, password: undefined }, 'sabre-client: password is required'],
+    ['PCC de 5 caracteres', { ...parts, ...app, pcc: 'T9PK1' }, 'sabre-client: pcc must have 3 or 4'],
+    ['un group en lugar de PCC', { ...parts, ...app, pcc: 'DEVCENTER' }, 'sabre-client: pcc must have 3 or 4'],
+    ['domain vacío', { ...parts, ...app, domain: '' }, 'sabre-client: domain is required'],
+    ['domain con separador', { ...parts, ...app, domain: 'A-A' }, "sabre-client: domain cannot contain '-' or ':'"],
+    ['v3 sin clientId/clientSecret', parts, 'sabre-client: clientId (required with authVersion v3)'],
+    ['clientId sin clientSecret', { ...parts, authVersion: 'v2', clientId: 'x' }, 'sabre-client: clientId and clientSecret go together'],
+    ['clientId vacío en v2', { ...parts, authVersion: 'v2', clientId: '', clientSecret: 'y' }, 'sabre-client: clientId is required'],
+    ['authVersion desconocida', { ...parts, ...app, authVersion: 'v4' }, "sabre-client: authVersion must be 'v3' or 'v2'"],
   ])('rechaza %s con TypeError', (_, options, message) => {
     expect(() => buildCredentials(options as unknown as BuildCredentialsOptions)).toThrow(TypeError);
     expect(() => buildCredentials(options as unknown as BuildCredentialsOptions)).toThrow(message);

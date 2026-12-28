@@ -3,9 +3,9 @@ import { SabreError } from '../errors/index.js';
 import type { EventLogger } from '../logging/logger.js';
 
 export interface RetryOptions {
-  /** Reintentos después de la primera llamada (3 → hasta 4 llamadas en total). */
+  /** Retries after the first call (3 → up to 4 calls in total). */
   maxRetries: number;
-  /** Delay base del backoff exponencial, en milisegundos. */
+  /** Base delay of the exponential backoff, in milliseconds. */
   baseDelayMs: number;
 }
 
@@ -26,10 +26,10 @@ export function shouldRetry(error: unknown, idempotent: boolean): boolean {
 
 export function validateRetryOptions(retry: Partial<RetryOptions>, where: string): void {
   if (retry.maxRetries !== undefined && !(Number.isInteger(retry.maxRetries) && retry.maxRetries >= 0)) {
-    throw new TypeError(`sabre-client: ${where}.maxRetries debe ser un entero >= 0`);
+    throw new TypeError(`sabre-client: ${where}.maxRetries must be an integer >= 0`);
   }
   if (retry.baseDelayMs !== undefined && !(Number.isFinite(retry.baseDelayMs) && retry.baseDelayMs >= 0)) {
-    throw new TypeError(`sabre-client: ${where}.baseDelayMs debe ser un número >= 0`);
+    throw new TypeError(`sabre-client: ${where}.baseDelayMs must be a number >= 0`);
   }
 }
 

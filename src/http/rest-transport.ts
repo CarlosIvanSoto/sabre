@@ -249,7 +249,7 @@ export class RestTransport {
       const error = timedOut
         ? // Una escritura pudo haberse hecho: `retryable: false`, para que nadie la repita a ciegas.
           new SabreGatewayError(`${request.service}: ${cause.message}`, { protocol: 'rest', retryable: request.idempotent, cause })
-        : new SabreGatewayError(`${request.service}: fallo de red (${describe(cause)})`, { protocol: 'rest', retryable: true, cause });
+        : new SabreGatewayError(`${request.service}: network failure (${describe(cause)})`, { protocol: 'rest', retryable: true, cause });
       this.#log.emit('error', 'sabre.request.end', { ...logContext, durationMs: Date.now() - startedAt, error });
       throw error;
     }

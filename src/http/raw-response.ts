@@ -1,33 +1,34 @@
 // Respuesta cruda de Sabre por request. Ver ADR-015.
 
 /**
- * Respuesta tal cual llegó de Sabre, para guardarla junto al resultado tipado.
+ * Response exactly as it came from Sabre, to store it next to the typed result.
  *
- * ⚠️ El `body` trae datos de pasajeros (PII). El SDK nunca lo envía al logger; quien usa
- * `onRawResponse` responde por dónde lo guarda.
+ * ⚠️ The `body` carries passenger data (PII). The SDK never sends it to the logger; whoever uses
+ * `onRawResponse` is responsible for where it is stored.
  */
 export interface SabreRawResponse {
-  /** Método público sin `sabre.`, p. ej. `'booking.get'` o `'air.bargainFinderMax'`. */
+  /** Public method without `sabre.`, e.g. `'booking.get'` or `'air.bargainFinderMax'`. */
   operation: string;
   protocol: 'rest' | 'soap';
-  /** HTTP status del intento que se entrega. */
+  /** HTTP status of the attempt that is delivered. */
   status: number;
   headers: Headers;
   /**
-   * Texto tal cual llegó, sin parsear. `''` si vino vacío. En SOAP es el sobre completo, con
-   * una sola modificación: el valor de cada `BinarySecurityToken` va como `[REDACTED]`.
+   * Text exactly as it arrived, unparsed. `''` if it came empty. In SOAP it is the full envelope,
+   * with a single change: the value of each `BinarySecurityToken` is replaced with `[REDACTED]`.
    */
   body: string;
-  /** Intentos HTTP hechos, contando los reintentos (1 si no hubo). */
+  /** HTTP attempts made, retries included (1 if there were none). */
   attempts: number;
 }
 
 /**
- * Se llama una sola vez por operación, con la respuesta del último intento HTTP, antes de
- * devolver o de lanzar: también si termina en `SabreBusinessError` o `SabreGatewayError`. No
- * se llama si ningún intento tuvo respuesta HTTP, ni con las llamadas de token.
+ * Called only once per operation, with the response of the last HTTP attempt, before returning or
+ * throwing: also when it ends in a `SabreBusinessError` or a `SabreGatewayError`. It is not called
+ * if no attempt got an HTTP response, nor for the token calls.
  *
- * Es síncrono y su retorno se ignora. Si lanza, el SDK lo atrapa, emite
- * `sabre.request.rawResponseHookFailed` al logger (sin el body) y la operación sigue.
+ * It is synchronous and its return value is ignored. If it throws, the SDK catches it, emits
+ * `sabre.request.rawResponseHookFailed` to the logger (without the body) and the operation
+ * continues.
  */
 export type SabreRawResponseCallback = (raw: SabreRawResponse) => void;

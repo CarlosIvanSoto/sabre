@@ -117,7 +117,7 @@ export interface SoapResponse {
   payloadName: string;
   /** Los `stl:Warning` de `stl:ApplicationResults`. */
   warnings: SabreWarning[];
-  /** `eb:MessageId` de la respuesta, el dato que pide soporte de Sabre. */
+  /** `eb:MessageId` of the response, which Sabre support asks for. */
   messageId: string | undefined;
   /** `eb:Timestamp` de la respuesta, en UTC con `Z` (ver `respondedAtOf`). */
   respondedAt: string | undefined;
@@ -283,7 +283,7 @@ export class SoapTransport {
         ? // Una escritura pudo haberse hecho, y una lectura puede seguir en curso en la sesión:
           // `retryable: false`, para que nadie repita la llamada a ciegas.
           new SabreGatewayError(`${request.service}: ${cause.message}`, { protocol: 'soap', retryable: false, cause })
-        : new SabreGatewayError(`${request.service}: fallo de red (${describe(cause)})`, { protocol: 'soap', retryable: false, cause });
+        : new SabreGatewayError(`${request.service}: network failure (${describe(cause)})`, { protocol: 'soap', retryable: false, cause });
       this.#log.emit('error', 'sabre.request.end', { ...logContext, durationMs: Date.now() - startedAt, error });
       throw error;
     }
@@ -328,7 +328,7 @@ export class SoapTransport {
   ): Pick<SoapResponse, 'payload' | 'payloadName' | 'warnings'> {
     const { service } = request;
     if (document === undefined) {
-      throw new SabreGatewayError(`${service}: HTTP ${response.status}, la respuesta no es un sobre SOAP`, {
+      throw new SabreGatewayError(`${service}: HTTP ${response.status}, the response is not a SOAP envelope`, {
         protocol: 'soap',
         status: response.status,
         retryable: false,
@@ -343,7 +343,7 @@ export class SoapTransport {
     const [payloadName, payloadValue] = firstElement(document.Body);
     const payload = asNode(payloadValue);
     if (payloadName === undefined || payload === undefined) {
-      throw new SabreGatewayError(`${service}: HTTP ${response.status}, el sobre SOAP no trae payload`, {
+      throw new SabreGatewayError(`${service}: HTTP ${response.status}, the SOAP envelope has no payload`, {
         protocol: 'soap',
         status: response.status,
         retryable: false,
@@ -572,7 +572,7 @@ function resultEntry(node: unknown): { code: string; description: string } {
   }
   const type = nonEmpty(entry['@type']);
   const description = [
-    messages.join(' / ') || type || 'sin detalle',
+    messages.join(' / ') || type || 'no detail',
     ...shortTexts.filter((short) => !messages.includes(short)).map((short) => `(${short})`),
   ].join(' ');
   return { code: code ?? shortTexts[0] ?? type ?? 'UNKNOWN', description };

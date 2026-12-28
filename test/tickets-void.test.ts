@@ -158,7 +158,7 @@ describe('tickets.void: no anulado', () => {
 
 describe('tickets.void: incierto (ADR-031)', () => {
   it.each<[string, () => Response | Error, string]>([
-    ['un fallo de red', () => new TypeError('fetch failed'), 'TRANSPORT'],
+    ['un network failure', () => new TypeError('fetch failed'), 'TRANSPORT'],
     ['un 500', () => json(500, {}), 'GATEWAY_5XX'],
     ['un 503', () => json(503, {}), 'GATEWAY_5XX'],
     ['un 504', () => json(504, {}), 'GATEWAY_5XX'],

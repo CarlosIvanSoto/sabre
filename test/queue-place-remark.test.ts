@@ -1,14 +1,13 @@
-// parseQueuePlaceRemark (#163, A4 de ADR-027). Las formas reales son de Q-090 (producción,
-// 2026-11-06). Los PCC de los demás casos son inventados (ABC, Z9Z9, AB12), salvo HDQ.
+// parseQueuePlaceRemark (#163, A4 de ADR-027). La forma es la de Q-090.
 import { describe, expect, it } from 'vitest';
 import { parseQueuePlaceRemark } from '../src/index.js';
 
 describe('parseQueuePlaceRemark: las formas de Q-090', () => {
   it.each([
-    ['MEX25SEP146/015', { pcc: 'MEX', date: '25SEP', queue: 146, pic: 15 }],
+    ['Q1W25SEP146/015', { pcc: 'Q1W', date: '25SEP', queue: 146, pic: 15 }],
     ['HDQ05JUL313/036', { pcc: 'HDQ', date: '05JUL', queue: 313, pic: 36 }],
-    ['MEX15AUG134/015', { pcc: 'MEX', date: '15AUG', queue: 134, pic: 15 }],
-    ['MEX17AUG146/015', { pcc: 'MEX', date: '17AUG', queue: 146, pic: 15 }],
+    ['Q1W15AUG134/015', { pcc: 'Q1W', date: '15AUG', queue: 134, pic: 15 }],
+    ['Q1W17AUG146/015', { pcc: 'Q1W', date: '17AUG', queue: 146, pic: 15 }],
   ])('%s', (text, expected) => {
     expect(parseQueuePlaceRemark(text)).toEqual(expected);
   });
@@ -30,29 +29,29 @@ describe('parseQueuePlaceRemark: PCC de 3 y 4 caracteres', () => {
 describe('parseQueuePlaceRemark: un texto inválido da null', () => {
   it.each([
     ['', 'vacío'],
-    ['MEX25SEP146', 'sin PIC'],
-    ['MEX25SEP/015', 'sin cola'],
-    ['MEX 25SEP146/015', 'con separadores'],
-    ['MEX25SEP146-015', 'otro separador'],
-    ['MX25SEP146/015', 'PCC de 2'],
+    ['Q1W25SEP146', 'sin PIC'],
+    ['Q1W25SEP/015', 'sin cola'],
+    ['Q1W 25SEP146/015', 'con separadores'],
+    ['Q1W25SEP146-015', 'otro separador'],
+    ['QW25SEP146/015', 'PCC de 2'],
     ['ABCDE25SEP146/015', 'PCC de 5'],
-    ['MEX5SEP146/015', 'día de un dígito'],
-    ['MEX00SEP146/015', 'día 00'],
-    ['MEX32SEP146/015', 'día 32'],
-    ['MEX25SET146/015', 'mes que no existe'],
-    ['mex25sep146/015', 'minúsculas'],
-    ['MEX25SEP512/015', 'cola 512'],
-    ['MEX25SEP1460/015', 'cola de 4 dígitos'],
-    ['MEX25SEP146/192', 'PIC 192'],
-    ['MEX25SEP146/199', 'PIC 199'],
-    ['MEX25SEP146/255', 'PIC 255'],
-    ['MEX25SEP146/015X', 'texto de más'],
+    ['Q1W5SEP146/015', 'día de un dígito'],
+    ['Q1W00SEP146/015', 'día 00'],
+    ['Q1W32SEP146/015', 'día 32'],
+    ['Q1W25SET146/015', 'mes que no existe'],
+    ['q1w25sep146/015', 'minúsculas'],
+    ['Q1W25SEP512/015', 'cola 512'],
+    ['Q1W25SEP1460/015', 'cola de 4 dígitos'],
+    ['Q1W25SEP146/192', 'PIC 192'],
+    ['Q1W25SEP146/199', 'PIC 199'],
+    ['Q1W25SEP146/255', 'PIC 255'],
+    ['Q1W25SEP146/015X', 'texto de más'],
   ])('%j (%s)', (text) => {
     expect(parseQueuePlaceRemark(text)).toBeNull();
   });
 
   it('un valor que no es string da null sin lanzar', () => {
-    for (const value of [undefined, null, 146, { text: 'MEX25SEP146/015' }]) {
+    for (const value of [undefined, null, 146, { text: 'Q1W25SEP146/015' }]) {
       expect(parseQueuePlaceRemark(value as unknown as string)).toBeNull();
     }
   });

@@ -18,7 +18,7 @@ const DESIGN_ITEM = queueRS(
  * Valores anonimizados.
  */
 const REAL_ITEM = (locator = 'QWERTY') =>
-  `<QueueAccessRS xmlns="http://webservices.sabre.com/sabreXML/2011/10" xmlns:stl="http://services.sabre.com/STL/v01" Version="2.1.0"><stl:ApplicationResults status="Complete">${success}</stl:ApplicationResults><Line Number="1"><DateTime>2024-05-15T13:24</DateTime><POS><Source AgentSine="AB1" PseudoCityCode="H8GI"/></POS><UniqueID ID="${locator}"/></Line><Paragraph><Text>011  SEE REMARKS</Text><Text>1.1PEREZ/JUAN</Text><Text>H8GI.H8GI*AB1 1230/15MAY24 ${locator} H</Text></Paragraph></QueueAccessRS>`;
+  `<QueueAccessRS xmlns="http://webservices.sabre.com/sabreXML/2011/10" xmlns:stl="http://services.sabre.com/STL/v01" Version="2.1.0"><stl:ApplicationResults status="Complete">${success}</stl:ApplicationResults><Line Number="1"><DateTime>2024-05-15T13:24</DateTime><POS><Source AgentSine="AB1" PseudoCityCode="T9PK"/></POS><UniqueID ID="${locator}"/></Line><Paragraph><Text>011  SEE REMARKS</Text><Text>1.1PEREZ/JUAN</Text><Text>T9PK.T9PK*AB1 1230/15MAY24 ${locator} H</Text></Paragraph></QueueAccessRS>`;
 
 const END_IN_PARAGRAPH = queueRS(success, `<Paragraph><Text>${END}</Text></Paragraph>`);
 const END_IN_WARNING = queueRS(`${success}${entry('Warning', 'WARN.SWS.HOST.WARNING_RETURNED', END)}`);
@@ -60,7 +60,7 @@ describe('queue.access: request', () => {
     await session.queue.access({ queue: 12 });
     expect(sentTag(sentBody(fetch, 1), 'eb:Action')).toBe('QueueAccessLLSRQ');
     expect(body(fetch, 1)).toBe(
-      '<QueueAccessRQ Version="2.1.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueIdentifier Number="12" PseudoCityCode="H8GI"/></QueueAccessRQ>',
+      '<QueueAccessRQ Version="2.1.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueIdentifier Number="12" PseudoCityCode="T9PK"/></QueueAccessRQ>',
     );
   });
 
@@ -80,7 +80,7 @@ describe('queue.access: request', () => {
       ],
     });
     expect(body(fetch, 1)).toContain(
-      '<QueueIdentifier Number="0" PseudoCityCode="H8GI"/><Selection Function="AL" Criteria="DL"/><Selection Function="AC" Criteria="HL"/></QueueAccessRQ>',
+      '<QueueIdentifier Number="0" PseudoCityCode="T9PK"/><Selection Function="AL" Criteria="DL"/><Selection Function="AC" Criteria="HL"/></QueueAccessRQ>',
     );
   });
 
@@ -154,8 +154,8 @@ describe('queue.access: respuesta', () => {
       item: {
         locator: 'QWERTY',
         placedAt: '2024-05-15T13:24',
-        placedBy: { agentSine: 'AB1', pseudoCityCode: 'H8GI' },
-        paragraph: ['011  SEE REMARKS', '1.1PEREZ/JUAN', 'H8GI.H8GI*AB1 1230/15MAY24 QWERTY H'],
+        placedBy: { agentSine: 'AB1', pseudoCityCode: 'T9PK' },
+        paragraph: ['011  SEE REMARKS', '1.1PEREZ/JUAN', 'T9PK.T9PK*AB1 1230/15MAY24 QWERTY H'],
       },
       warnings: [],
     });
@@ -265,7 +265,7 @@ describe('navegación', () => {
     const { fetch, session } = await inside(ok(REAL_ITEM('NEXT01')));
     await session.queue.remove({ from: [{ queue: 2, pcc: '7TZA' }, { queue: 3 }, { queue: 'S', pcc: 'G7HE' }] });
     expect(body(fetch, 2)).toContain(
-      '<Navigation Action="QR"/><QueueIdentifier Number="2" PseudoCityCode="7TZA"/><QueueIdentifier Number="3" PseudoCityCode="H8GI"/><QueueIdentifier Number="S" PseudoCityCode="G7HE"/></QueueAccessRQ>',
+      '<Navigation Action="QR"/><QueueIdentifier Number="2" PseudoCityCode="7TZA"/><QueueIdentifier Number="3" PseudoCityCode="T9PK"/><QueueIdentifier Number="S" PseudoCityCode="G7HE"/></QueueAccessRQ>',
     );
   });
 
@@ -293,7 +293,7 @@ describe('navegación', () => {
     const { fetch, session } = await inside(ok(EXIT_OK), ok(REAL_ITEM()));
     await session.queue.exit();
     await session.queue.access({ queue: 13 });
-    expect(body(fetch, 3)).toContain('<QueueIdentifier Number="13" PseudoCityCode="H8GI"/>');
+    expect(body(fetch, 3)).toContain('<QueueIdentifier Number="13" PseudoCityCode="T9PK"/>');
   });
 
   it.each([

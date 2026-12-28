@@ -15,7 +15,7 @@ function session(body: string) {
   const config: SabreConfig = {
     environment: 'sandbox',
     authVersion: 'v2',
-    credentials: { username: 'V1:7971:H8GI:AA', password: 'epr-pass' },
+    credentials: { username: 'V1:2468:T9PK:AA', password: 'epr-pass' },
     fetch,
     retry: { maxRetries: 0 },
   };

@@ -1134,7 +1134,7 @@ packs the PCC, the date, the queue and the PIC with no separators. `parseQueuePl
 splits it:
 
 ```ts
-parseQueuePlaceRemark('MEX25SEP146/015'); // { pcc: 'MEX', date: '25SEP', queue: 146, pic: 15 }
+parseQueuePlaceRemark('Q1W25SEP146/015'); // { pcc: 'Q1W', date: '25SEP', queue: 146, pic: 15 }
 ```
 
 It returns `null` if the text does not have that shape, or if the day, month, queue (0–511) or PIC

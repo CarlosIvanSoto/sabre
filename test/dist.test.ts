@@ -59,7 +59,7 @@ describe('build ESM de sabre-client/testing (dist/)', () => {
     const legacy = new dist.SabreLegacy({
       environment: 'production',
       authVersion: 'v2',
-      credentials: { username: 'V1:7971:ABCD:AA', password: 'x' },
+      credentials: { username: 'V1:2468:ABCD:AA', password: 'x' },
       fetch: fake.fetch,
     });
     const result = await legacy.withSession((session) => session.queue.process({ queue: 12 }, () => ({ action: 'remove' })));
@@ -72,7 +72,7 @@ describe('build ESM de sabre-client/testing (dist/)', () => {
     const legacy = new dist.SabreLegacy({
       environment: 'production',
       authVersion: 'v2',
-      credentials: { username: 'V1:7971:ABCD:AA', password: 'x' },
+      credentials: { username: 'V1:2468:ABCD:AA', password: 'x' },
       fetch: fake.fetch,
     });
     const error = await legacy

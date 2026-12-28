@@ -17,15 +17,15 @@ import queueWalk from './fixtures/queue.production-walk.json';
 /** Un sobre de `access` con datos inventados que parecen reales. */
 const ACCESS = [
   '<QueueAccessRS><Line Number="1"><DateTime>2026-11-05T10:07</DateTime><Group>7</Group>',
-  '<PassengerName>PEREZ/JUAN</PassengerName><POS><Source AgentSine="J7K" PseudoCityCode="H8GI"/></POS>',
+  '<PassengerName>PEREZ/JUAN</PassengerName><POS><Source AgentSine="J7K" PseudoCityCode="T9PK"/></POS>',
   '<UniqueID ID="QWERTY"/></Line><Paragraph>',
-  '<Text>QUEUE LIST FOR H8GI  QUEUE 12</Text>',
+  '<Text>QUEUE LIST FOR T9PK  QUEUE 12</Text>',
   '<Text> 1.1PEREZ/JUAN MR</Text>',
   '<Text>011  SEE REMARKS</Text>',
   '<Text>REMARKS</Text>',
   '<Text>RECEIVED FROM - JUAN &amp; ANA</Text>',
-  '<Text>H8GI.H8GI*AJ7 1948/01JUN26 QWERTY H</Text>',
-  '<Text>H8GI.H8GI*AJ7 1948/01JUN26 ZXCVBN H</Text>',
+  '<Text>T9PK.T9PK*AJ7 1948/01JUN26 QWERTY H</Text>',
+  '<Text>T9PK.T9PK*AJ7 1948/01JUN26 ZXCVBN H</Text>',
   '</Paragraph></QueueAccessRS>',
 ].join('');
 
@@ -44,7 +44,7 @@ describe('createAnonymizer: anonymize', () => {
     // La firma conserva su forma; el localizador queda solo si ya es un alias.
     expect(out).toContain('<Text>X9XX.X9XX*XX9 9999/99XXX99 AAAAAA H</Text>');
     expect(out).toContain('<Text>X9XX.X9XX*XX9 9999/99XXX99 XXXXXX H</Text>');
-    for (const real of ['QWERTY', 'PEREZ', 'JUAN', 'J7K', 'H8GI', 'ZXCVBN']) expect(out).not.toContain(real);
+    for (const real of ['QWERTY', 'PEREZ', 'JUAN', 'J7K', 'T9PK', 'ZXCVBN']) expect(out).not.toContain(real);
   });
 
   it('el mismo localizador da el mismo alias en todos los textos, también fuera de UniqueID', () => {
@@ -73,8 +73,8 @@ describe('createAnonymizer: anonymize', () => {
   });
 
   it('tapa el LNIATA, los secretos (el más largo primero) e ignora los de menos de 3 caracteres', () => {
-    const anonymizer = createAnonymizer({ secrets: ['V1:7971', 'V1:7971:H8GI', 'ab', undefined] });
-    expect(anonymizer.anonymize('<HostCommand LNIATA="ABC123">V1:7971:H8GI y V1:7971 ab</HostCommand>')).toBe(
+    const anonymizer = createAnonymizer({ secrets: ['V1:2468', 'V1:2468:T9PK', 'ab', undefined] });
+    expect(anonymizer.anonymize('<HostCommand LNIATA="ABC123">V1:2468:T9PK y V1:2468 ab</HostCommand>')).toBe(
       '<HostCommand LNIATA="XXXXXX">XXXX y XXXX ab</HostCommand>',
     );
   });
@@ -87,14 +87,14 @@ describe('createAnonymizer: anonymize', () => {
 
 describe('createAnonymizer: maskLine, maskParagraph e isSafeHostLine', () => {
   it('maskParagraph enmascara cada línea como dentro de <Text>, y también los secretos', () => {
-    const anonymizer = createAnonymizer({ secrets: ['H8GI'] });
+    const anonymizer = createAnonymizer({ secrets: ['T9PK'] });
     expect(anonymizer.maskParagraph(['011  SEE REMARKS', ' 1.1PEREZ/JUAN', '', 'END OF DISPLAY FOR REQUESTED DATA'])).toEqual([
       '011  SEE REMARKS',
       ' 9.9XXXXX/XXXX',
       '',
       'END OF DISPLAY FOR REQUESTED DATA',
     ]);
-    expect(anonymizer.maskLine('QUEUE LIST FOR H8GI  QUEUE 1')).toBe('QUEUE LIST FOR XXXX  QUEUE 1');
+    expect(anonymizer.maskLine('QUEUE LIST FOR T9PK  QUEUE 1')).toBe('QUEUE LIST FOR XXXX  QUEUE 1');
   });
 
   it.each([
@@ -112,10 +112,10 @@ describe('createAnonymizer: maskLine, maskParagraph e isSafeHostLine', () => {
 
 describe('createAnonymizer: leaks', () => {
   it('encuentra lo que se tapó y sigue en otro texto, sin repetir', () => {
-    const anonymizer = createAnonymizer({ secrets: ['H8GI'] });
+    const anonymizer = createAnonymizer({ secrets: ['T9PK'] });
     anonymizer.anonymize(ACCESS);
     expect(anonymizer.leaks(anonymizer.anonymize(ACCESS))).toEqual([]);
-    expect(anonymizer.leaks('H8GI QWERTY QWERTY PEREZ/JUAN 1.1PEREZ/JUAN MR Shared/IDL:IceSess')).toEqual([
+    expect(anonymizer.leaks('T9PK QWERTY QWERTY PEREZ/JUAN 1.1PEREZ/JUAN MR Shared/IDL:IceSess')).toEqual([
       'secreto',
       'localizador',
       'nombre',

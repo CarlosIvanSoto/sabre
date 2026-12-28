@@ -8,7 +8,7 @@ const END = 'END OF DISPLAY FOR REQUESTED DATA';
 
 const item = (locator: string) => queueRS(success, `<Line><UniqueID ID="${locator}"/></Line><Paragraph><Text>011  SEE REMARKS</Text></Paragraph>`);
 const placed = (locator: string) =>
-  `<QueuePlaceRS xmlns="http://webservices.sabre.com/sabreXML/2011/10" xmlns:stl="http://services.sabre.com/STL/v01" Version="2.0.4"><stl:ApplicationResults status="Complete">${success}</stl:ApplicationResults><Text>1.1PEREZ/JUAN</Text><Text>H8GI.H8GI*AB1 1230/18FEB25 ${locator} H</Text></QueuePlaceRS>`;
+  `<QueuePlaceRS xmlns="http://webservices.sabre.com/sabreXML/2011/10" xmlns:stl="http://services.sabre.com/STL/v01" Version="2.0.4"><stl:ApplicationResults status="Complete">${success}</stl:ApplicationResults><Text>1.1PEREZ/JUAN</Text><Text>T9PK.T9PK*AB1 1230/18FEB25 ${locator} H</Text></QueuePlaceRS>`;
 const end = queueRS(success, `<Paragraph><Text>${END}</Text></Paragraph>`);
 const exited = queueRS(success);
 
@@ -44,7 +44,7 @@ describe('queue.process', () => {
     expect(result).toEqual({ visited: 3, ended: 'end-of-display' });
     expect(seen).toEqual(['AAA111', 'BBB222', 'CCC333']);
     expect(sent(fetch)).toEqual(['Q', 'QR', 'QP', 'I']);
-    expect(sentBody(fetch, 3)).toContain('<QueueIdentifier Number="50" PrefatoryInstructionCode="11" PseudoCityCode="H8GI"/>');
+    expect(sentBody(fetch, 3)).toContain('<QueueIdentifier Number="50" PrefatoryInstructionCode="11" PseudoCityCode="T9PK"/>');
     expect(session.queue.state).toBe('outside');
   });
 

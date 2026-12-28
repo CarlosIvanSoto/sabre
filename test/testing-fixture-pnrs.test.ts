@@ -5,7 +5,7 @@ import { SabreLegacy } from '../src/index.js';
 import { createQueueFake, queueFakePnrs, queueFixtures } from '../src/testing/index.js';
 
 const legacy = (fetch: typeof globalThis.fetch) =>
-  new SabreLegacy({ environment: 'production', authVersion: 'v2', credentials: { username: 'V1:7971:ABCD:AA', password: 'x' }, fetch });
+  new SabreLegacy({ environment: 'production', authVersion: 'v2', credentials: { username: 'V1:2468:ABCD:AA', password: 'x' }, fetch });
 
 /** La línea de firma anonimizada con su forma: `… 9999/99XXX99 <alias> H`. */
 const SIGNATURE = /\s9999\/99XXX99\s+([A-Z]{6})\s+H\s*$/;

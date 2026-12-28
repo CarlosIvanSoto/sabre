@@ -902,7 +902,7 @@ describe('resolveSessionPcc', () => {
   });
 
   it('valida el PCC: alfanumérico, mayúsculas, 3 o 4 caracteres', () => {
-    for (const ok of ['P8A', 'P8AB', '8AYC', 'H8GI', '123']) expect(isPcc(ok), ok).toBe(true);
+    for (const ok of ['P8A', 'P8AB', '7TZA', 'T9PK', '123']) expect(isPcc(ok), ok).toBe(true);
     for (const bad of ['', 'P8', 'P8ABC', 'p8ab', 'P8 B', 'P8A¥', 'P8A\nI', 'P8A/B', 'AAAP8AB', 'P8AB ', undefined, 8]) {
       expect(isPcc(bad), String(bad)).toBe(false);
       if (typeof bad === 'string') expect(resolveSessionPcc({ SABRE_SESSION_PCC: bad === '' ? 'x' : bad }).error, bad).toMatch(/PCC de 3 o 4/);
@@ -929,8 +929,8 @@ describe('resolveSessionPcc', () => {
 describe('aaaCommand', () => {
   it('arma AAA<PCC> y nada más', () => {
     expect(aaaCommand('P8AB')).toBe('AAAP8AB');
-    expect(aaaCommand('8AYC')).toBe('AAA8AYC');
-    expect(aaaCommand('H8G')).toBe('AAAH8G');
+    expect(aaaCommand('7TZA')).toBe('AAA7TZA');
+    expect(aaaCommand('T9P')).toBe('AAAT9P');
   });
 
   it('no arma un comando con un PCC que no lo es', () => {
@@ -942,21 +942,21 @@ describe('aaaCommand', () => {
 
 describe('parseAaaScreen: sin ella el script aborta antes de leer o escribir', () => {
   it('confirma solo la línea <PCC>.<home>*<sine>.<duty> con el PCC pedido', () => {
-    expect(parseAaaScreen('8AYC.H8GI*AWS.A\nNO MESSAGE..12NOV', '8AYC')).toEqual({
+    expect(parseAaaScreen('7TZA.T9PK*AWS.A\nNO MESSAGE..12NOV', '7TZA')).toEqual({
       ok: true,
-      reason: 'el host confirma el AAA 8AYC',
-      activePcc: '8AYC',
-      home: 'H8GI',
+      reason: 'el host confirma el AAA 7TZA',
+      activePcc: '7TZA',
+      home: 'T9PK',
       sine: 'AWS',
     });
     expect(parseAaaScreen('  P8AB.BX3*AWS.A', 'P8AB').ok).toBe(true);
-    expect(parseAaaScreen('\r\n8AYC.H8GI*AWS.A\r\n', '8AYC').ok).toBe(true);
+    expect(parseAaaScreen('\r\n7TZA.T9PK*AWS.A\r\n', '7TZA').ok).toBe(true);
   });
 
   it('no confirma si el host quedó en otro PCC', () => {
-    const result = parseAaaScreen('H8GI.H8GI*AWS.A', 'P8AB');
-    expect(result).toMatchObject({ ok: false, activePcc: 'H8GI', home: 'H8GI', sine: 'AWS' });
-    expect(result.reason).toMatch(/quedó en H8GI, no en P8AB/);
+    const result = parseAaaScreen('T9PK.T9PK*AWS.A', 'P8AB');
+    expect(result).toMatchObject({ ok: false, activePcc: 'T9PK', home: 'T9PK', sine: 'AWS' });
+    expect(result.reason).toMatch(/quedó en T9PK, no en P8AB/);
   });
 
   it('no confirma una pantalla de error ni una vacía', () => {
@@ -981,7 +981,7 @@ describe('parseAaaScreen: sin ella el script aborta antes de leer o escribir', (
 
 describe('anonymizeAaaScreen', () => {
   it('deja el PCC y el home en XXXX y la sine en AAA', () => {
-    expect(anonymizeAaaScreen('8AYC.H8GI*AWS.A\nNO MESSAGE..12NOV', ['8AYC', 'H8GI'])).toBe('XXXX.XXXX*AAA.A\nNO MESSAGE..12NOV');
+    expect(anonymizeAaaScreen('7TZA.T9PK*AWS.A\nNO MESSAGE..12NOV', ['7TZA', 'T9PK'])).toBe('XXXX.XXXX*AAA.A\nNO MESSAGE..12NOV');
     // Un home que no está en los secretos también se tapa: sale de la forma de la línea.
     expect(anonymizeAaaScreen('P8AB.BX3*JDOE.9', [])).toBe('XXXX.XXXX*AAA.9');
   });
@@ -992,7 +992,7 @@ describe('anonymizeAaaScreen', () => {
   });
 
   it('tapa por forma toda línea <PCC>.<home>*<sine>.<duty>, no solo la primera (M-1)', () => {
-    const screen = 'P8AB.H8GI*AWS.A\nNO MESSAGE..12NOV\nANTES H7QZ.K2LM*JDOE.B\nOTRA  Z9Y8.Q1W2*XY.C';
+    const screen = 'P8AB.T9PK*AWS.A\nNO MESSAGE..12NOV\nANTES H7QZ.K2LM*JDOE.B\nOTRA  Z9Y8.Q1W2*XY.C';
     // Ninguno de esos valores está en los secretos conocidos: salen de la forma.
     expect(anonymizeAaaScreen(screen, [])).toBe('XXXX.XXXX*AAA.A\nNO MESSAGE..12NOV\nANTES XXXX.XXXX*AAA.B\nOTRA  XXXX.XXXX*AAA.C');
     // Una pantalla de error que cita la forma tampoco deja el home ni la sine.
@@ -1000,14 +1000,14 @@ describe('anonymizeAaaScreen', () => {
   });
 
   it('la pantalla anonimizada no deja un PCC real', () => {
-    const screen = anonymizeAaaScreen('P8AB.H8GI*AWS.A\nP8AB ACTIVE', ['P8AB', 'H8GI']);
-    expect(screen).not.toMatch(/P8AB|H8GI|AWS/);
+    const screen = anonymizeAaaScreen('P8AB.T9PK*AWS.A\nP8AB ACTIVE', ['P8AB', 'T9PK']);
+    expect(screen).not.toMatch(/P8AB|T9PK|AWS/);
   });
 });
 
 describe('aaaScreenValues', () => {
   it('saca el PCC, el home y la sine de cada línea con la forma, no solo de la primera', () => {
-    expect(aaaScreenValues('P8AB.H8GI*AWS.A\nNO MESSAGE..12NOV\nANTES H7QZ.K2LM*JDOE.B')).toEqual(['P8AB', 'H8GI', 'AWS', 'H7QZ', 'K2LM', 'JDOE']);
+    expect(aaaScreenValues('P8AB.T9PK*AWS.A\nNO MESSAGE..12NOV\nANTES H7QZ.K2LM*JDOE.B')).toEqual(['P8AB', 'T9PK', 'AWS', 'H7QZ', 'K2LM', 'JDOE']);
     expect(aaaScreenValues('NOT AUTHORIZED')).toEqual([]);
     expect(aaaScreenValues(undefined)).toEqual([]);
   });
@@ -1127,12 +1127,12 @@ describe('parseContextChange', () => {
   const ok = {
     ApplicationResults: { '@status': 'Complete' },
     SecurityToken: { '@Updated': 'true', '#text': token },
-    Text: ['P8AB.H8GI*AWS.A', 'NO MESSAGE..30JAN'],
+    Text: ['P8AB.T9PK*AWS.A', 'NO MESSAGE..30JAN'],
   };
 
   it('confirma con Complete y un Text que empieza con el PCC', () => {
     const result = parseContextChange(ok, 'P8AB');
-    expect(result).toMatchObject({ ok: true, status: 'Complete', tokenUpdated: true, screen: 'P8AB.H8GI*AWS.A\nNO MESSAGE..30JAN' });
+    expect(result).toMatchObject({ ok: true, status: 'Complete', tokenUpdated: true, screen: 'P8AB.T9PK*AWS.A\nNO MESSAGE..30JAN' });
     expect(result.reason).toMatch(/confirma el cambio de contexto a P8AB/);
   });
 
@@ -1153,7 +1153,7 @@ describe('parseContextChange', () => {
   });
 
   it('el Text puede ser un solo string', () => {
-    expect(parseContextChange({ ...ok, Text: 'P8AB.H8GI*AWS.A' }, 'P8AB')).toMatchObject({ ok: true, screen: 'P8AB.H8GI*AWS.A' });
+    expect(parseContextChange({ ...ok, Text: 'P8AB.T9PK*AWS.A' }, 'P8AB')).toMatchObject({ ok: true, screen: 'P8AB.T9PK*AWS.A' });
   });
 
   it('no confirma si el status no es Complete, falta o es de otro PCC', () => {
@@ -1161,7 +1161,7 @@ describe('parseContextChange', () => {
     expect(parseContextChange({ ...ok, ApplicationResults: undefined }, 'P8AB').reason).toMatch(/sin status/);
     expect(parseContextChange({ ...ok, Text: undefined }, 'P8AB').reason).toMatch(/no trae Text/);
     expect(parseContextChange({ ...ok, Text: ['', '  '] }, 'P8AB').reason).toMatch(/no trae Text/);
-    expect(parseContextChange({ ...ok, Text: ['H8GI.H8GI*AWS.A'] }, 'P8AB').reason).toMatch(/no empieza con P8AB/);
+    expect(parseContextChange({ ...ok, Text: ['T9PK.T9PK*AWS.A'] }, 'P8AB').reason).toMatch(/no empieza con P8AB/);
     expect(parseContextChange(undefined, 'P8AB')).toMatchObject({ ok: false, tokenUpdated: false, screen: '' });
   });
 });

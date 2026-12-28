@@ -15,7 +15,7 @@ function client(options: QueueFakeOptions) {
   const legacy = new SabreLegacy({
     environment: 'production',
     authVersion: 'v2',
-    credentials: { username: 'V1:7971:ABCD:AA', password: 'epr-pass' },
+    credentials: { username: 'V1:2468:ABCD:AA', password: 'epr-pass' },
     fetch: fake.fetch,
     retry: { maxRetries: 0 },
   });
@@ -461,7 +461,7 @@ describe('queueFixtures', () => {
   it('se pueden servir con un fetch mockeado', async () => {
     const responses = queueFixtures.walk.responses.filter((response) => ['openSession', 'queue.access'].includes(response.operation));
     const fetch = mockFetch(...responses.map((response) => xml(response.status, response.body)));
-    const legacy = new SabreLegacy({ environment: 'production', authVersion: 'v2', credentials: { username: 'V1:7971:XXXX:AA', password: 'x' }, fetch });
+    const legacy = new SabreLegacy({ environment: 'production', authVersion: 'v2', credentials: { username: 'V1:2468:XXXX:AA', password: 'x' }, fetch });
     const session = await legacy.openSession();
     expect(await session.queue.access({ queue: 2 })).toMatchObject({ done: false, kind: 'pnr', item: { locator: 'AAAAAA' } });
   });

@@ -6,7 +6,7 @@ import { MAX_QUEUE_NUMBER } from './queue-ref.js';
 
 /** Un remark `QUEUE_PLACE` ya separado en sus partes. */
 export interface QueuePlaceRemark {
-  /** El PCC de la cola, de 3 o 4 caracteres alfanuméricos (`'MEX'`, `'AB12'`). */
+  /** El PCC de la cola, de 3 o 4 caracteres alfanuméricos (`'Q1W'`, `'AB12'`). */
   pcc: string;
   /**
    * La fecha de la colocación, `DDMMM` sin año, tal cual llegó (`'25SEP'`). El año se resuelve con
@@ -22,7 +22,7 @@ export interface QueuePlaceRemark {
 const MONTHS = new Set(['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']);
 
 /**
- * `PCC` + `DDMMM` + cola + `/` + PIC, sin separadores: `MEX25SEP146/015`. El mes son las tres letras
+ * `PCC` + `DDMMM` + cola + `/` + PIC, sin separadores: `Q1W25SEP146/015`. El mes son las tres letras
  * que van antes de la cola, así que un PCC de 4 caracteres que termina en dígito (`AB1205JUL…`) no
  * se confunde con el día.
  */
@@ -30,8 +30,8 @@ const REMARK = /^([A-Z0-9]{3,4})(\d{2})([A-Z]{3})(\d{1,3})\/(\d{1,3})$/;
 
 /**
  * Parsea el `text` de un remark `QUEUE_PLACE` de Get Booking (`remarks[].type === 'QUEUE_PLACE'`).
- * La forma salió de remarks reales de producción (Q-090): `MEX25SEP146/015` da
- * `{ pcc: 'MEX', date: '25SEP', queue: 146, pic: 15 }`.
+ * La forma es la de Q-090: `Q1W25SEP146/015` da
+ * `{ pcc: 'Q1W', date: '25SEP', queue: 146, pic: 15 }`.
  *
  * Devuelve `null` si el texto no tiene esa forma, o si el día no está entre 01 y 31, el mes entre
  * `JAN` y `DEC`, la cola entre 0 y 511, o el PIC en 0–191 o 200–254. No lanza: con un valor que no

@@ -15,7 +15,7 @@ async function setup(locators: readonly string[], failOn?: string) {
   const legacy = new SabreLegacy({
     environment: 'sandbox',
     authVersion: 'v2',
-    credentials: { username: 'V1:7971:ABCD:AA', password: 'epr-pass' },
+    credentials: { username: 'V1:2468:ABCD:AA', password: 'epr-pass' },
     fetch: async (input, init) => {
       if (failOn !== undefined && String(init?.body).includes(`>${failOn}<`)) throw new TypeError('fetch failed');
       return fake.fetch(input, init);

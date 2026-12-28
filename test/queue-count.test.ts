@@ -33,7 +33,7 @@ const DOC_SAMPLE = `<QueueCountRS ${NS} Version="2.2.1" xmlns:xs="http://www.w3.
  * wiki/sources/sabre-legacy-client-1-0-8.md: `Count` sin relleno de puntos y `DateTime` sin año.
  * El PCC y los números de cola se anonimizaron; los totales son coherentes con las colas.
  */
-const REAL_SHAPE = `<QueueCountRS ${NS} ${STL} Version="2.2.1"><stl:ApplicationResults status="Complete"><stl:Success timeStamp="2025-02-17T13:54:12-06:00"/></stl:ApplicationResults><QueueInfo DateTime="02-17T13:54" PseudoCityCode="H8GI"><QueueIdentifier Count="6" Number="S"/><QueueIdentifier Count="1" Number="305"/></QueueInfo><Totals Count="6" Type="MESSAGES"/><Totals Count="0" Type="SPECIALS"/><Totals Count="1" Type="PNRS"/></QueueCountRS>`;
+const REAL_SHAPE = `<QueueCountRS ${NS} ${STL} Version="2.2.1"><stl:ApplicationResults status="Complete"><stl:Success timeStamp="2025-02-17T13:54:12-06:00"/></stl:ApplicationResults><QueueInfo DateTime="02-17T13:54" PseudoCityCode="T9PK"><QueueIdentifier Count="6" Number="S"/><QueueIdentifier Count="1" Number="305"/></QueueInfo><Totals Count="6" Type="MESSAGES"/><Totals Count="0" Type="SPECIALS"/><Totals Count="1" Type="PNRS"/></QueueCountRS>`;
 
 const countRS = (inner: string) => `<QueueCountRS ${NS} ${STL} Version="2.2.1">${inner}</QueueCountRS>`;
 const counted = (payload = REAL_SHAPE) => xml(200, soap(payload));
@@ -53,7 +53,7 @@ describe('queue.count: request', () => {
     expect(sentTag(envelope, 'eb:Action')).toBe('QueueCountLLSRQ');
     expect(sentTag(envelope, 'eb:Service')).toBe('QueueCountLLSRQ');
     expect(envelope).toContain(
-      '<soap-env:Body><QueueCountRQ Version="2.2.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier PseudoCityCode="H8GI"/></QueueInfo></QueueCountRQ></soap-env:Body>',
+      '<soap-env:Body><QueueCountRQ Version="2.2.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier PseudoCityCode="T9PK"/></QueueInfo></QueueCountRQ></soap-env:Body>',
     );
     expect(envelope).toContain(`>${SESSION_TOKEN}</wsse:BinarySecurityToken>`);
   });
@@ -151,7 +151,7 @@ describe('queue.count: respuesta', () => {
 
   it('los stl:Warning no lanzan: van en warnings', async () => {
     const payload = countRS(
-      `<stl:ApplicationResults status="Complete">${success}${entry('Warning', 'WARN.SWS.HOST.WARNING_RETURNED', 'ALGUN AVISO')}</stl:ApplicationResults><QueueInfo DateTime="02-17T13:54" PseudoCityCode="H8GI"><QueueIdentifier Count="2" Number="12"/></QueueInfo>`,
+      `<stl:ApplicationResults status="Complete">${success}${entry('Warning', 'WARN.SWS.HOST.WARNING_RETURNED', 'ALGUN AVISO')}</stl:ApplicationResults><QueueInfo DateTime="02-17T13:54" PseudoCityCode="T9PK"><QueueIdentifier Count="2" Number="12"/></QueueInfo>`,
     );
     const { session } = await openWith(counted(payload));
     const result = await session.queue.count();
@@ -275,16 +275,16 @@ describe('queue.count: cola, rango y selection (#212)', () => {
     const { fetch, session } = await openWith(counted(), counted());
     await session.queue.count({ queue: 20 });
     expect(body(fetch)).toContain(
-      '<QueueCountRQ Version="2.2.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier Number="20" PseudoCityCode="H8GI"/></QueueInfo></QueueCountRQ>',
+      '<QueueCountRQ Version="2.2.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier Number="20" PseudoCityCode="T9PK"/></QueueInfo></QueueCountRQ>',
     );
     await session.queue.count({ queue: { name: 'HOTELS' } });
-    expect(sentBody(fetch, 2)).toContain('<QueueIdentifier Name="HOTELS" PseudoCityCode="H8GI"/>');
+    expect(sentBody(fetch, 2)).toContain('<QueueIdentifier Name="HOTELS" PseudoCityCode="T9PK"/>');
   });
 
   it('con range manda Range como hijo de QueueIdentifier, sin Number', async () => {
     const { fetch, session } = await openWith(counted());
     await session.queue.count({ range: { start: 1, end: 25 } });
-    expect(body(fetch)).toContain('<QueueInfo><QueueIdentifier PseudoCityCode="H8GI"><Range Start="1" End="25"/></QueueIdentifier></QueueInfo></QueueCountRQ>');
+    expect(body(fetch)).toContain('<QueueInfo><QueueIdentifier PseudoCityCode="T9PK"><Range Start="1" End="25"/></QueueIdentifier></QueueInfo></QueueCountRQ>');
   });
 
   it('con selection manda los Selection como hermanos de QueueInfo', async () => {
@@ -297,13 +297,13 @@ describe('queue.count: cola, rango y selection (#212)', () => {
       ],
     });
     expect(body(fetch)).toContain(
-      '<QueueInfo><QueueIdentifier Number="20" PseudoCityCode="H8GI"/></QueueInfo><Selection Function="QD" Criteria="08NOV"/><Selection Function="PI" Criteria="11"/></QueueCountRQ>',
+      '<QueueInfo><QueueIdentifier Number="20" PseudoCityCode="T9PK"/></QueueInfo><Selection Function="QD" Criteria="08NOV"/><Selection Function="PI" Criteria="11"/></QueueCountRQ>',
     );
   });
 
   it('sin campos nuevos manda lo mismo que en la 0.5.1', () => {
-    expect(queueCountPayload('H8GI')).toBe(
-      '<QueueCountRQ Version="2.2.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier PseudoCityCode="H8GI"/></QueueInfo></QueueCountRQ>',
+    expect(queueCountPayload('T9PK')).toBe(
+      '<QueueCountRQ Version="2.2.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier PseudoCityCode="T9PK"/></QueueInfo></QueueCountRQ>',
     );
   });
 

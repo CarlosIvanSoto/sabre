@@ -592,7 +592,7 @@ sabre-client@next`), and `latest` stays on `0.4.1` until it is tested.
   `QueueActivityOptions` (#161).
 
 - `parseQueuePlaceRemark(text)`: splits the `text` of a `QUEUE_PLACE` remark from Get Booking
-  (`'MEX25SEP146/015'`) into `{ pcc, date, queue, pic }` (new `QueuePlaceRemark` type), or `null`
+  (`'Q1W25SEP146/015'`) into `{ pcc, date, queue, pic }` (new `QueuePlaceRemark` type), or `null`
   if it does not have that shape or a part is out of range. `date` stays as `DDMMM`, without a
   year (#163).
 

@@ -161,7 +161,9 @@ Planeado después de `0.5.0`: Get Ancillaries (solo NDC).
   APIs.
 - Solo ESM.
 - **Nunca lo corras en un navegador.** Tus credenciales de Sabre quedarían expuestas a
-  cualquiera con las devtools.
+  cualquiera con las devtools. Las utilidades que no necesitan credenciales, como `sabreCommandLength`,
+  `isMessageQueue` o `parseQueueParagraph`, sí se pueden usar ahí: los bundlers dejan fuera el resto
+  del SDK.
 
 ## Política de versiones
 

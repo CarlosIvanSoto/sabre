@@ -15,62 +15,64 @@ export class BookingManagement {
   }
 
   /**
-   * Create Booking: crea la reserva. Para un itinerario de BFM/Revalidate, `flightDetails` se
-   * arma con `buildBookingFlightDetails`.
+   * Create Booking: creates the booking. For a BFM/Revalidate itinerary, build `flightDetails` with
+   * `buildBookingFlightDetails`.
    *
-   * Nunca se reintenta automáticamente. Si la reserva se crea con avisos o errores no fatales,
-   * no lanza: los devuelve en `warnings` y `errors`. Si no se crea, lanza `SabreBusinessError`.
-   * Con `agency.ticketingPolicy: 'FUTURE_TICKETING'` y sin `agency.futureTicketingPolicy`, lanza
-   * `TypeError` sin llamar a la red: Sabre lo rechaza seguro. Lo mismo con un asiento cuyo
-   * `travelerIndex` no está en `travelers`. Un asiento con precio en Get Seats (ver
-   * `buildBookingFlightDetails`) solo emite `sabre.booking.seat.priced` en `warn`.
+   * It is never retried automatically. If the booking is created with warnings or non-fatal errors,
+   * it does not throw: it returns them in `warnings` and `errors`. If it is not created, it throws
+   * `SabreBusinessError`. With `agency.ticketingPolicy: 'FUTURE_TICKETING'` and without
+   * `agency.futureTicketingPolicy`, it throws `TypeError` without calling the network: Sabre is
+   * certain to reject it. The same goes for a seat whose `travelerIndex` is not in `travelers`. A
+   * seat with a price in Get Seats (see `buildBookingFlightDetails`) only emits
+   * `sabre.booking.seat.priced` at `warn`.
    */
   create(request: CreateBookingRequest, options?: CreateBookingOptions): Promise<CreateBookingResponse> {
     return createBooking(this.#transport, request, options);
   }
 
   /**
-   * Get Booking: lee la reserva por `confirmationId`. El `Booking` va en el primer nivel de la
-   * respuesta, a diferencia de `create`. Usa `returnOnly` para pedir solo las secciones que
-   * hacen falta: además acelera la respuesta.
+   * Get Booking: reads the booking by `confirmationId`. The `Booking` is at the top level of the
+   * response, unlike in `create`. Use `returnOnly` to request only the sections you need: it also
+   * makes the response faster.
    *
-   * Si la reserva existe, no lanza: los avisos y errores parciales van en `warnings` y
-   * `errors`. Si no existe o no se pudo leer (p. ej. `BOOKING_NOT_FOUND`), lanza
-   * `SabreBusinessError`. Es una lectura: se reintenta ante fallos transitorios.
+   * If the booking exists, it does not throw: warnings and partial errors go in `warnings` and
+   * `errors`. If it does not exist or could not be read (e.g. `BOOKING_NOT_FOUND`), it throws
+   * `SabreBusinessError`. It is a read: it is retried on transient failures.
    */
   get(request: GetBookingRequest, options?: GetBookingOptions): Promise<GetBookingResponse> {
     return getBooking(this.#transport, request, options);
   }
 
   /**
-   * Cancel Booking: cancela la reserva entera (`cancelAll: true`) o por `itemId` (p. ej. los
-   * `flights[].itemId` de `get`). Valida antes de enviar las combinaciones que Sabre rechaza y,
-   * si encuentra una, lanza `TypeError` sin llamar a la red.
+   * Cancel Booking: cancels the whole booking (`cancelAll: true`) or by `itemId` (e.g. the
+   * `flights[].itemId` of `get`). Before sending, it validates the combinations that Sabre rejects
+   * and, if it finds one, throws `TypeError` without calling the network.
    *
-   * Nunca se reintenta automáticamente. Lanza `SabreBusinessError` si algo falló o si Sabre
-   * responde `NO_ITEMS_CANCELLED` (no se canceló nada), aunque llegue como aviso. Con
-   * `END_TRANSACTION_PROBLEM` en `warnings`, la confirmación quedó pendiente: verifica con `get`.
+   * It is never retried automatically. It throws `SabreBusinessError` if something failed or if
+   * Sabre answers `NO_ITEMS_CANCELLED` (nothing was cancelled), even if it comes as a warning. With
+   * `END_TRANSACTION_PROBLEM` in `warnings`, the confirmation was left pending: check with `get`.
    *
-   * **Void** (`flightTicketOperation: 'VOID'`, ADR-031): anula los boletos y es **irreversible**.
-   * Con `cancelAll` y `HALT_ON_ERROR`, una sola llamada anula y cancela la reserva; `voidedTickets`
-   * trae los números anulados (CERT, 2026-11-13). Un fallo de red, un 5xx, un 4xx del gateway que
-   * no sea 400, 401, 403 ni 429 (`UNPARSEABLE`), un cuerpo ilegible o cortado, un abort o un
-   * timeout con el request ya mandado, `END_TRANSACTION_PROBLEM` o
-   * `INTERNAL_SERVER_TIMEOUT` (solos o con otro error, que va en `cause`), un error junto con
-   * `voidedTickets` (`PARTIALLY_APPLIED`, con los anulados en `tickets`) o un 200 sin
-   * `voidedTickets` que no sea un rechazo (`DOWNLINE_SERVICE_ERROR` o `UNPARSEABLE`) lanzan
-   * `SabreUncertainOutcomeError`: no se sabe si se anuló, o si se anuló todo.
-   * Sin `voidedTickets`, es un rechazo (`SabreBusinessError`) solo si Sabre dice que no hizo nada
-   * (`NO_ITEMS_CANCELLED`, `NO_TICKETS_VOIDED`) o si todo lo que trae, avisos incluidos (menos
-   * `CLOSE_SESSION_WARNING`), es de categoría `BAD_REQUEST` o `RESOURCE_NOT_FOUND`; nunca si hay
-   * algo ilegible en `errors` o en `voidedTickets`. `SYSTEM_SLOW_DOWN` es incierto siempre,
-   * y `UNABLE_TO_VOID_TICKET` solo, también. Si falla el token y el void nunca se mandó, sale el
-   * error original. Un 400, 401, 403 o 429 lanza `SabreGatewayError` con `retryable: false`.
-   * Verifica con `get` antes de reintentar: en `flightTickets`, un boleto anulado tiene
-   * `ticketStatusCode: 'TV'`. No sirve `sabre.tickets.verify`, que responde si se emitió.
+   * **Void** (`flightTicketOperation: 'VOID'`, ADR-031): voids the tickets and is **irreversible**.
+   * With `cancelAll` and `HALT_ON_ERROR`, a single call voids and cancels the booking;
+   * `voidedTickets` has the voided numbers (CERT, 2026-11-13). A network failure, a 5xx, a gateway
+   * 4xx other than 400, 401, 403 or 429 (`UNPARSEABLE`), an unreadable or truncated body, an abort
+   * or a timeout after the request was sent, `END_TRANSACTION_PROBLEM` or `INTERNAL_SERVER_TIMEOUT`
+   * (alone or with another error, which goes in `cause`), an error along with `voidedTickets`
+   * (`PARTIALLY_APPLIED`, with the voided ones in `tickets`) or a 200 without `voidedTickets` that
+   * is not a rejection (`DOWNLINE_SERVICE_ERROR` or `UNPARSEABLE`) throw
+   * `SabreUncertainOutcomeError`: it is unknown whether anything was voided, or whether everything
+   * was. Without `voidedTickets`, it is a rejection (`SabreBusinessError`) only if Sabre says that
+   * it did nothing (`NO_ITEMS_CANCELLED`, `NO_TICKETS_VOIDED`) or if everything it returns,
+   * warnings included (except `CLOSE_SESSION_WARNING`), is in category `BAD_REQUEST` or
+   * `RESOURCE_NOT_FOUND`; never if there is anything unreadable in `errors` or in `voidedTickets`.
+   * `SYSTEM_SLOW_DOWN` is always uncertain, and so is `UNABLE_TO_VOID_TICKET` on its own. If the
+   * token fails and the void was never sent, the original error is thrown. A 400, 401, 403 or 429
+   * throws `SabreGatewayError` with `retryable: false`. Check with `get` before retrying: in
+   * `flightTickets`, a voided ticket has `ticketStatusCode: 'TV'`. `sabre.tickets.verify` does not
+   * work here: it answers whether the ticket was issued.
    *
-   * `VOID` sobre una reserva sin boletos lanza `NO_ITEMS_CANCELLED` con `UNABLE_TO_VOID_TICKET` y
-   * **no cancela nada**: para una reserva sin emitir, cancela sin `VOID`.
+   * `VOID` on a booking without tickets throws `NO_ITEMS_CANCELLED` with `UNABLE_TO_VOID_TICKET`
+   * and **cancels nothing**: for a booking with no issued tickets, cancel without `VOID`.
    */
   cancel(request: CancelBookingRequest, options?: CancelBookingOptions): Promise<CancelBookingResponse> {
     return cancelBooking(this.#transport, request, options);

@@ -9,16 +9,16 @@ import type { FlightDetails, FlightToBook, PassengerPricing, PriceComparison } f
 /** Patrón de `BookGenericSeat.number` en el spec de Booking Management. */
 const SEAT_NUMBER = /^[0-9]+[A-Z]$/;
 
-/** Asiento elegido para un vuelo del itinerario. */
+/** Seat chosen for a flight of the itinerary. */
 export interface BookingSeatSelection {
   /**
-   * Número del vuelo en el itinerario, empezando en 1 (`1` es `flights[0]`). Misma base que
-   * `travelerIndex`, para no confundirlos.
+   * Number of the flight in the itinerary, starting at 1 (`1` is `flights[0]`). Same base as
+   * `travelerIndex`, to avoid mixing them up.
    */
   segmentIndex: number;
-  /** Número del viajero en `travelers[]` de Create Booking, empezando en 1 (lo fija el spec). */
+  /** Number of the traveler in `travelers[]` of Create Booking, starting at 1 (set by the spec). */
   travelerIndex: number;
-  /** Fila y columna, p. ej. `13A`. */
+  /** Row and column, e.g. `13A`. */
   number: string;
 }
 
@@ -46,38 +46,39 @@ export function pricedSeatsOf(details: FlightDetails | undefined): PricedSeat[] 
 }
 
 export interface BookingFlightDetailsSource {
-  /** Grupo del itinerario: aporta la fecha de cada tramo. */
+  /** Group of the itinerary: provides the date of each leg. */
   group: ItineraryGroup;
-  /** Itinerario elegido, idealmente el devuelto por Revalidate Itinerary. */
+  /** Chosen itinerary, ideally the one returned by Revalidate Itinerary. */
   itinerary: Itinerary;
   /**
-   * Umbral de precio. `desiredAmount` sale de `totalFare.totalPrice` del itinerario. El spec no
-   * tiene campo de moneda: se supone la del pricing (la del PCC, salvo `currencyPricing`).
+   * Price threshold. `desiredAmount` comes from `totalFare.totalPrice` of the itinerary. The spec
+   * has no currency field: it is assumed to be the pricing one (that of the PCC, unless
+   * `currencyPricing` is set).
    */
   priceComparison?: Omit<PriceComparison, 'desiredAmount'>;
   /**
-   * Asientos por número, para `flights[segmentIndex - 1].seats[]` (camino ATPCO; `seatOffers` es
-   * solo NDC). Conviene elegir asientos sin cargo: no se sabe qué hace Sabre con uno cobrable.
+   * Seats by number, for `flights[segmentIndex - 1].seats[]` (ATPCO path; `seatOffers` is NDC
+   * only). Prefer seats free of charge: it is unknown what Sabre does with a chargeable one.
    */
   seats?: BookingSeatSelection[];
   /**
-   * Respuesta de `sabre.air.getSeats` para el mismo itinerario. Si un asiento elegido tiene
-   * precio ahí, `booking.create` emite `sabre.booking.seat.priced` (`warn`) y reserva igual.
+   * Response of `sabre.air.getSeats` for the same itinerary. If a chosen seat has a price there,
+   * `booking.create` emits `sabre.booking.seat.priced` (`warn`) and books anyway.
    */
   seatAvailability?: GetSeatsResponse;
 }
 
 /**
- * Arma `flightDetails` para reservar por el camino ATPCO un itinerario ya revalidado.
+ * Builds `flightDetails` to book an already revalidated itinerary through the ATPCO path.
  *
- * - `flights[]`: vuelo comercializador, aeropuertos, fecha y clase con las mismas reglas que
- *   Revalidate (`itineraryFlights`); `departureTime` en `HH:MM` y `flightStatusCode: 'NN'`.
- *   `isMarriageGroup` no se manda: no hay fuente para él.
- * - `flightPricing[0].qualifiers`: `passengersPricing` desde `passengerInfoList` y
- *   `validatingAirlineCode` desde `validatingCarrierCode` de la primera cotización.
- * - `seats`: se validan sin llamar a Sabre (`number` con el patrón del spec, vuelo y viajero
- *   existentes, los dos índices empiezan en 1) y se agregan a `flights[segmentIndex - 1].seats[]`.
- *   Sin `seats`, nada cambia.
+ * - `flights[]`: marketing flight, airports, date and class with the same rules as Revalidate
+ *   (`itineraryFlights`); `departureTime` in `HH:MM` and `flightStatusCode: 'NN'`.
+ *   `isMarriageGroup` is not sent: there is no source for it.
+ * - `flightPricing[0].qualifiers`: `passengersPricing` from `passengerInfoList` and
+ *   `validatingAirlineCode` from `validatingCarrierCode` of the first quote.
+ * - `seats`: they are validated without calling Sabre (`number` against the pattern in the spec,
+ *   existing flight and traveler, both indexes start at 1) and added to
+ *   `flights[segmentIndex - 1].seats[]`. Without `seats`, nothing changes.
  */
 export function buildBookingFlightDetails(source: BookingFlightDetailsSource): FlightDetails {
   const { group, itinerary, priceComparison, seats = [], seatAvailability } = source;
@@ -96,7 +97,7 @@ export function buildBookingFlightDetails(source: BookingFlightDetailsSource): F
 
   const fare = itinerary.pricingInformation[0]?.fare;
   if (fare === undefined) {
-    throw new TypeError('sabre-client: el itinerario no trae pricingInformation');
+    throw new TypeError('sabre-client: the itinerary has no pricingInformation');
   }
   const passengersPricing = fare.passengerInfoList.map(
     ({ passengerInfo }): PassengerPricing => ({
@@ -109,7 +110,7 @@ export function buildBookingFlightDetails(source: BookingFlightDetailsSource): F
   if (priceComparison !== undefined) {
     const total = fare.totalFare?.totalPrice;
     if (total === undefined) {
-      throw new TypeError('sabre-client: el itinerario no trae totalFare.totalPrice para priceComparison');
+      throw new TypeError('sabre-client: the itinerary has no totalFare.totalPrice for priceComparison');
     }
     priceComparisons = [{ desiredAmount: amount(total), ...priceComparison }];
   }
@@ -151,13 +152,13 @@ export function buildBookingFlightDetails(source: BookingFlightDetailsSource): F
 function validSeat(selection: BookingSeatSelection, flightCount: number, travelerCount: number): number {
   const { segmentIndex, travelerIndex, number } = selection;
   if (typeof number !== 'string' || !SEAT_NUMBER.test(number)) {
-    throw new TypeError(`sabre-client: el asiento ${String(number)} no cumple ^[0-9]+[A-Z]$ (p. ej. 13A)`);
+    throw new TypeError(`sabre-client: seat ${String(number)} does not match ^[0-9]+[A-Z]$ (e.g. 13A)`);
   }
   if (!Number.isInteger(segmentIndex) || segmentIndex < 1 || segmentIndex > flightCount) {
-    throw new TypeError(`sabre-client: el asiento ${number} pide el vuelo ${segmentIndex}, y hay ${flightCount} (empieza en 1)`);
+    throw new TypeError(`sabre-client: seat ${number} asks for flight ${segmentIndex}, and there are ${flightCount} (starting at 1)`);
   }
   if (!Number.isInteger(travelerIndex) || travelerIndex < 1 || travelerIndex > travelerCount) {
-    throw new TypeError(`sabre-client: el asiento ${number} pide el viajero ${travelerIndex}, y hay ${travelerCount} (empieza en 1)`);
+    throw new TypeError(`sabre-client: seat ${number} asks for traveler ${travelerIndex}, and there are ${travelerCount} (starting at 1)`);
   }
   return segmentIndex - 1;
 }

@@ -139,7 +139,7 @@ describe('sabre.booking.get', () => {
     const sabre = new Sabre(config({ fetch }));
 
     await expect(sabre.booking.get({} as GetBookingRequest)).rejects.toThrow(TypeError);
-    await expect(sabre.booking.get(null as unknown as GetBookingRequest)).rejects.toThrow('sabre-client: booking.get espera { confirmationId: string, ... }');
+    await expect(sabre.booking.get(null as unknown as GetBookingRequest)).rejects.toThrow('sabre-client: booking.get expects { confirmationId: string, ... }');
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -208,7 +208,7 @@ describe('classifyGetBooking', () => {
     const error = classifyGetBooking({ errors: [fareRulesWarning] });
     expect(error).toBeInstanceOf(SabreError);
     expect(error).not.toBeInstanceOf(SabreBusinessError);
-    expect(error?.message).toBe('getBooking: respuesta malformada, sin bookingId ni errores fatales');
+    expect(error?.message).toBe('getBooking: malformed response, without bookingId or fatal errors');
   });
 
   it('un body que no es objeto es una respuesta malformada', () => {

@@ -138,10 +138,10 @@ describe('buildBookingFlightDetails con seats', () => {
     ['número sin columna', { segmentIndex: 1, travelerIndex: 1, number: '13' }],
     ['columna en minúscula', { segmentIndex: 1, travelerIndex: 1, number: '13a' }],
     ['columna antes de la fila', { segmentIndex: 1, travelerIndex: 1, number: 'A13' }],
-    ['vuelo 0 (empieza en 1)', { segmentIndex: 0, travelerIndex: 1, number: '13A' }],
+    ['vuelo 0 (starting at 1)', { segmentIndex: 0, travelerIndex: 1, number: '13A' }],
     ['vuelo inexistente', { segmentIndex: 3, travelerIndex: 1, number: '13A' }],
     ['vuelo negativo', { segmentIndex: -1, travelerIndex: 1, number: '13A' }],
-    ['viajero 0 (empieza en 1)', { segmentIndex: 1, travelerIndex: 0, number: '13A' }],
+    ['viajero 0 (starting at 1)', { segmentIndex: 1, travelerIndex: 0, number: '13A' }],
     ['viajero de más', { segmentIndex: 1, travelerIndex: 3, number: '13A' }],
   ])('rechaza con TypeError: %s', (_name, seat) => {
     expect(() => buildBookingFlightDetails({ ...sample(), seats: [seat] })).toThrow(/^sabre-client: /);
@@ -149,10 +149,10 @@ describe('buildBookingFlightDetails con seats', () => {
 
   it('el mensaje dice que los índices empiezan en 1', () => {
     expect(() => buildBookingFlightDetails({ ...sample(), seats: [{ segmentIndex: 0, travelerIndex: 1, number: '13A' }] })).toThrow(
-      'pide el vuelo 0, y hay 2 (empieza en 1)',
+      'asks for flight 0, and there are 2 (starting at 1)',
     );
     expect(() => buildBookingFlightDetails({ ...sample(), seats: [{ segmentIndex: 1, travelerIndex: 0, number: '13A' }] })).toThrow(
-      'pide el viajero 0, y hay 2 (empieza en 1)',
+      'asks for traveler 0, and there are 2 (starting at 1)',
     );
   });
 });

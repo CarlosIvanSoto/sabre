@@ -115,7 +115,7 @@ describe('sabre.booking.create', () => {
 
     expect(error).toBeInstanceOf(SabreBusinessError);
     expect(error).toMatchObject({ service: 'createBooking', code: 'REQUIRED_FIELD_MISSING', retryable: false });
-    expect((error as Error).message).toBe('createBooking: BAD_REQUEST REQUIRED_FIELD_MISSING en travelers[0].surname: may not be null');
+    expect((error as Error).message).toBe('createBooking: BAD_REQUEST REQUIRED_FIELD_MISSING at travelers[0].surname: may not be null');
     const { warnings } = error as SabreBusinessError;
     expect(warnings.map((w) => w.code)).toEqual(['DUPLICATE_TITLE_DETAILS']);
     expect((error as SabreError).raw).toEqual(body.errors[1]);
@@ -242,7 +242,7 @@ describe('classifyCreateBooking', () => {
     const error = classifyCreateBooking({ booking: { isTicketed: false } });
     expect(error).toBeInstanceOf(SabreError);
     expect(error).not.toBeInstanceOf(SabreBusinessError);
-    expect(error!.message).toContain('no devolvió su confirmationId');
+    expect(error!.message).toContain('did not return its confirmationId');
   });
 
   it('UNABLE_TO_RETRIEVE_BOOKING sin localizador legible tampoco se da por fallido', () => {
@@ -250,13 +250,13 @@ describe('classifyCreateBooking', () => {
       errors: [warning('UNABLE_TO_RETRIEVE_BOOKING', 'could not be retrieved.'), { category: 'APPLICATION_ERROR', type: 'UNABLE_TO_BOOK_SEATS' }],
     });
     expect(error).not.toBeInstanceOf(SabreBusinessError);
-    expect(error!.message).toContain('no devolvió su confirmationId');
+    expect(error!.message).toContain('did not return its confirmationId');
   });
 
   it('solo avisos y sin reserva es una respuesta malformada', () => {
     const error = classifyCreateBooking({ errors: [warning('AIRCRAFT_CHANGE')] });
     expect(error).not.toBeInstanceOf(SabreBusinessError);
-    expect(error!.message).toBe('createBooking: respuesta malformada, sin confirmationId ni errores fatales');
+    expect(error!.message).toBe('createBooking: malformed response, without confirmationId or fatal errors');
   });
 
   it('un body que no es objeto es una respuesta malformada', () => {

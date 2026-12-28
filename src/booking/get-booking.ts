@@ -13,7 +13,7 @@ const PATH = '/v1/trip/orders/getBooking';
 /** Fallos de sistema que Sabre puede resolver al repetir la lectura (decidido en #39). */
 const RETRYABLE_TYPES = new Set(['INTERNAL_SERVER_TIMEOUT', 'DOWNLINE_SERVICE_FAILURE']);
 
-/** Secciones de la respuesta (`ReturnOnlyEnum`). Además evitan llamadas downline de Sabre. */
+/** Sections of the response (`ReturnOnlyEnum`). They also avoid downline calls by Sabre. */
 export type GetBookingReturnOnly =
   | 'FLIGHTS'
   | 'FLIGHT_PENALTY'
@@ -47,36 +47,36 @@ export type GetBookingReturnOnly =
   | 'TRAVELERS_EMPLOYERS'
   | 'PROFILES';
 
-/** `BookingSourceEnum`. Por defecto `SABRE`. */
+/** `BookingSourceEnum`. Default: `SABRE`. */
 export type BookingSource = 'SABRE' | 'SABRE_ORDER';
 
-/** `ExtraFeatures` del spec (incluye `CommonExtraFeatures`). */
+/** `ExtraFeatures` in the spec (includes `CommonExtraFeatures`). */
 export interface GetBookingExtraFeatures {
-  /** Solo NDC. Por defecto `true`. */
+  /** NDC only. Default: `true`. */
   returnEmptySeatObjects?: boolean;
-  /** Por defecto `false`; más lento. */
+  /** Default: `false`; slower. */
   forceHotelUpdate?: boolean;
   returnFrequentRenter?: boolean;
   returnWalletFormsOfPayment?: boolean;
   returnFiscalId?: boolean;
 }
 
-/** `GetBookingRequest` del spec v1.33. */
+/** `GetBookingRequest` in the v1.33 spec. */
 export interface GetBookingRequest {
-  /** Localizador del PNR u Order ID (`^[A-Z0-9]{6,}$`). Único campo obligatorio. */
+  /** PNR locator or Order ID (`^[A-Z0-9]{6,}$`). The only required field. */
   confirmationId: string;
   bookingSource?: BookingSource;
-  /** Cambio de contexto (`^[A-Z0-9]{3,4}$`). */
+  /** Context change (`^[A-Z0-9]{3,4}$`). */
   targetPcc?: string;
-  /** Validación extra: si no coincide con el PNR, Sabre responde `UNAUTHORIZED_ACCESS`. */
+  /** Extra validation: if it does not match the PNR, Sabre answers `UNAUTHORIZED_ACCESS`. */
   surname?: string;
-  /** Según el spec, Sabre no los usa; solo `surname`. */
+  /** According to the spec, Sabre does not use them; only `surname`. */
   givenName?: string;
   middleName?: string;
-  /** Vacío o ausente: la reserva completa. */
+  /** Empty or missing: the whole booking. */
   returnOnly?: GetBookingReturnOnly[];
   extraFeatures?: GetBookingExtraFeatures;
-  /** Requiere el keyword `CCVIEW` en el EPR. */
+  /** Requires the `CCVIEW` keyword in the EPR. */
   unmaskPaymentCardNumbers?: boolean;
 }
 
@@ -87,9 +87,9 @@ export interface GetBookingOptions {
    * `Infinity` disables it.
    */
   timeoutInMs?: number;
-  /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */
+  /** Raw response of the last HTTP attempt. The body carries PII: see `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
-  /** Request crudo del último intento que se mandó, sin `Authorization`. Trae PII: ver `SabreRawRequest`. */
+  /** Raw request of the last attempt that was sent, without `Authorization`. It carries PII: see `SabreRawRequest`. */
   onRawRequest?: SabreRawRequestCallback;
 }
 
@@ -102,32 +102,32 @@ export interface RawGetBookingResponse extends Booking {
 }
 
 /**
- * Reserva leída, con el `Booking` en el primer nivel tal cual lo define Sabre (no se normaliza
- * contra Create ni Cancel, que lo anidan en `booking`). `errors[]` del original se reemplaza
- * por los errores del SDK.
+ * The booking as read, with the `Booking` at the top level exactly as Sabre defines it (it is not
+ * normalized against Create or Cancel, which nest it in `booking`). `errors[]` of the original is
+ * replaced by the SDK's errors.
  */
 export interface GetBookingResponse extends Booking {
   bookingId: string;
-  /** El `timestamp` de Sabre tal cual llegó: UTC, normalmente sin `Z`. */
+  /** Sabre's `timestamp` exactly as it arrived: UTC, usually without `Z`. */
   timestamp?: string;
   /**
-   * `timestamp` en ISO 8601 UTC (`"2026-11-06T17:34:16Z"`), como el `respondedAt` de las
-   * respuestas SOAP. Si Sabre lo manda con una zona explícita, se conserva. Falta si Sabre no lo
-   * manda o si no se reconoce como fecha y hora.
+   * `timestamp` in ISO 8601 UTC (`"2026-11-06T17:34:16Z"`), like the `respondedAt` of the SOAP
+   * responses. If Sabre sends it with an explicit zone, that zone is kept. Missing if Sabre does
+   * not send it or if it is not recognized as a date and time.
    */
   respondedAt?: string;
-  /** Solo viene si Sabre armó la reserva sin errores. Lo usa Modify Booking. */
+  /** Only present if Sabre built the booking without errors. Modify Booking uses it. */
   bookingSignature?: string;
-  /** Copia del request enviado, si Sabre la devuelve. */
+  /** Copy of the request that was sent, if Sabre returns it. */
   request?: GetBookingRequest;
   /**
-   * Elementos de `errors[]` con `category: WARNING`. En un PNR sin emitir es normal
-   * `RESOURCE_UNAVAILABLE` por falta de fare rules.
+   * Items of `errors[]` with `category: WARNING`. In a PNR without issued tickets,
+   * `RESOURCE_UNAVAILABLE` for missing fare rules is normal.
    */
   warnings: SabreWarning[];
   /**
-   * Elementos de `errors[]` de otras categorías que llegaron junto con la reserva, p. ej.
-   * `UNAUTHORIZED_ACCESS` de un servicio downline: faltan secciones, pero la reserva existe.
+   * Items of `errors[]` in other categories that came along with the booking, e.g.
+   * `UNAUTHORIZED_ACCESS` from a downline service: sections are missing, but the booking exists.
    */
   errors: SabreBusinessError[];
 }
@@ -138,7 +138,7 @@ export interface GetBookingResponse extends Booking {
  */
 export async function getBooking(transport: RestTransport, request: GetBookingRequest, options: GetBookingOptions = {}): Promise<GetBookingResponse> {
   if (!isObject(request) || !nonEmpty(request.confirmationId)) {
-    throw new TypeError('sabre-client: booking.get espera { confirmationId: string, ... }');
+    throw new TypeError('sabre-client: booking.get expects { confirmationId: string, ... }');
   }
   const body = await transport.request<RawGetBookingResponse>({
     method: 'POST',
@@ -163,7 +163,7 @@ export async function getBooking(transport: RestTransport, request: GetBookingRe
  */
 export function classifyGetBooking(body: unknown): SabreError | undefined {
   if (!isObject(body)) {
-    return new SabreError(`${GET_BOOKING_SERVICE}: respuesta malformada, se esperaba un objeto`, {
+    return new SabreError(`${GET_BOOKING_SERVICE}: malformed response, expected an object`, {
       retryable: false,
       raw: body,
     });
@@ -174,7 +174,7 @@ export function classifyGetBooking(body: unknown): SabreError | undefined {
   const items = responseErrors(response);
   const fatal = items.find((item) => !isWarning(item));
   if (fatal !== undefined) return errorOf(fatal, items.filter(isWarning).map(warningOf));
-  return new SabreError(`${GET_BOOKING_SERVICE}: respuesta malformada, sin bookingId ni errores fatales`, {
+  return new SabreError(`${GET_BOOKING_SERVICE}: malformed response, without bookingId or fatal errors`, {
     retryable: false,
     raw: body,
   });

@@ -14,25 +14,25 @@ export type CreateBookingErrorPolicy =
   | 'DO_NOT_HALT_ON_CAR_BOOKING_ERROR'
   | 'DO_NOT_HALT_ON_IDENTITY_DOCUMENT_WARNING';
 
-/** Body de `POST /v1/trip/orders/createBooking`. Ningún campo es obligatorio en el primer nivel. */
+/** Body of `POST /v1/trip/orders/createBooking`. No field is required at the top level. */
 export interface CreateBookingRequest {
-  /** Por defecto Sabre aplica `HALT_ON_ERROR`. */
+  /** By default Sabre applies `HALT_ON_ERROR`. */
   errorHandlingPolicy?: CreateBookingErrorPolicy[];
-  /** Cambia el PCC. Sabre no revierte el contexto después de reservar. */
+  /** Changes the PCC. Sabre does not revert the context after booking. */
   targetPcc?: string;
-  /** Por defecto `'Create Booking'`. */
+  /** Default: `'Create Booking'`. */
   receivedFrom?: string;
   asynchronousUpdateWaitTime?: number;
   agency?: BookingAgency;
   flightDetails?: FlightDetails;
   travelers?: BookTraveler[];
-  /** El primer teléfono debe ser el de la agencia y después el del viajero. */
+  /** The first phone must be the agency's, followed by the traveler's. */
   contactInfo?: BookContactInformation;
-  /** `Payment` del spec (formas de pago). Sin tipar en el Tier 1. */
+  /** `Payment` in the spec (forms of payment). Untyped in Tier 1. */
   payment?: Record<string, unknown>;
-  /** `BookRemark[]` del spec. Sin tipar en el Tier 1. */
+  /** `BookRemark[]` in the spec. Untyped in Tier 1. */
   remarks?: Array<Record<string, unknown>>;
-  /** `OtherServiceInformation[]` del spec (OSI). Sin tipar en el Tier 1. */
+  /** `OtherServiceInformation[]` in the spec (OSI). Untyped in Tier 1. */
   otherServices?: Array<Record<string, unknown>>;
   /** `YYYY-MM-DD`. */
   retentionEndDate?: string;
@@ -42,81 +42,81 @@ export interface CreateBookingRequest {
 
 export type FlightStatusCode = 'NO' | 'NN' | 'UC' | 'US' | 'UN' | 'UU' | 'LL' | 'HL';
 
-/** Reserva ATPCO/LCC: vuelos a reservar y cómo cotizarlos. */
+/** ATPCO/LCC booking: flights to book and how to price them. */
 export interface FlightDetails {
-  /** 1–16 vuelos. */
+  /** 1–16 flights. */
   flights: FlightToBook[];
-  /** 1–10 bloques: uno por tipo de pasajero si se quieren mark-ups o comisiones distintos. */
+  /** 1–10 blocks: one per passenger type if you want different mark-ups or commissions. */
   flightPricing?: PricingDetails[];
-  /** Si va vacío, Sabre se detiene ante `NO`, `UC`, `US`, `UN`, `UU`, `LL` o `HL`. */
+  /** If empty, Sabre halts on `NO`, `UC`, `US`, `UN`, `UU`, `LL` or `HL`. */
   haltOnFlightStatusCodes?: FlightStatusCode[];
-  /** Vuelve a reservar los vuelos no confirmados en la tarifa más baja. Puede subir el precio. */
+  /** Rebooks the unconfirmed flights at the lowest fare. It can raise the price. */
   retryBookingUnconfirmedFlights?: boolean;
 }
 
 export interface FlightToBook {
-  /** Número de vuelo de la aerolínea comercializadora (1–9999). */
+  /** Flight number of the marketing airline (1–9999). */
   flightNumber: number;
-  /** Código IATA de 2 caracteres de la aerolínea comercializadora. */
+  /** 2-character IATA code of the marketing airline. */
   airlineCode: string;
   fromAirportCode: string;
   toAirportCode: string;
-  /** `YYYY-MM-DD`, hora local del aeropuerto. */
+  /** `YYYY-MM-DD`, local time of the airport. */
   departureDate: string;
-  /** `HH:MM`, sin segundos ni offset. */
+  /** `HH:MM`, without seconds or offset. */
   departureTime: string;
   bookingClass: string;
-  /** Obligatorio en el spec aunque su descripción diga "default `NN`". */
+  /** Required in the spec even though its description says "default `NN`". */
   flightStatusCode: string;
   isMarriageGroup?: boolean;
-  /** Por defecto `ATPCO`. */
+  /** Default: `ATPCO`. */
   source?: 'ATPCO' | 'LCC';
   seats?: BookSeat[];
   changeOfGaugeSeats?: BookGenericSeat[];
-  /** Solo para reservas pasivas. */
+  /** Passive bookings only. */
   confirmationId?: string;
-  /** Solo para reservas pasivas, `YYYY-MM-DD`. */
+  /** Passive bookings only, `YYYY-MM-DD`. */
   arrivalDate?: string;
-  /** Solo para reservas pasivas, `HH:MM`. */
+  /** Passive bookings only, `HH:MM`. */
   arrivalTime?: string;
 }
 
 export interface BookGenericSeat {
-  /** Índice 1-based del viajero en `travelers[]`. */
+  /** 1-based index of the traveler in `travelers[]`. */
   travelerIndex: number;
-  /** P. ej. `12A`. No se combina con `areaPreferences`. */
+  /** E.g. `12A`. It cannot be combined with `areaPreferences`. */
   number?: string;
 }
 
 export type SeatAreaPreference = 'AISLE' | 'BULKHEAD' | 'FRONT' | 'LEFT_SIDE' | 'RIGHT_SIDE' | 'TAIL' | 'WINDOW';
 
 export interface BookSeat extends BookGenericSeat {
-  /** Hasta 3 preferencias que no choquen. No se combina con `number`. */
+  /** Up to 3 preferences that do not conflict. It cannot be combined with `number`. */
   areaPreferences?: SeatAreaPreference[];
 }
 
 export interface PricingDetails {
-  /** 1–2 umbrales. Si el precio los excede, Sabre corta con `UNABLE_TO_PRICE_FLIGHTS_THRESHOLD_EXCEEDED`. */
+  /** 1–2 thresholds. If the price exceeds them, Sabre stops with `UNABLE_TO_PRICE_FLIGHTS_THRESHOLD_EXCEEDED`. */
   priceComparisons?: PriceComparison[];
   qualifiers?: PricingQualifiers;
 }
 
 export type PriceComparisonType = 'INCREASE_BY_AMOUNT' | 'INCREASE_BY_PERCENT' | 'DECREASE_BY_AMOUNT' | 'DECREASE_BY_PERCENT';
 
-/** Sin campo de moneda: se compara contra el precio en la moneda del pricing (sin confirmar). */
+/** No currency field: it is compared with the price in the pricing currency (not confirmed). */
 export interface PriceComparison {
-  /** Monto decimal como string, incluye ancillaries. */
+  /** Decimal amount as a string, ancillaries included. */
   desiredAmount: string;
   comparisonType: PriceComparisonType;
-  /** Umbral en monto. No se combina con `percent`. */
+  /** Threshold as an amount. It cannot be combined with `percent`. */
   amount?: string;
-  /** Umbral en porcentaje. No se combina con `amount`. */
+  /** Threshold as a percentage. It cannot be combined with `amount`. */
   percent?: string;
 }
 
 /**
- * Subconjunto de `PricingQualifiers` (unos 40 campos en el spec) que usa el Tier 1. Los
- * índices de vuelo son 1-based.
+ * Subset of `PricingQualifiers` (some 40 fields in the spec) that Tier 1 uses. Flight indexes are
+ * 1-based.
  */
 export interface PricingQualifiers {
   passengersPricing?: PassengerPricing[];
@@ -131,7 +131,7 @@ export interface PricingQualifiers {
   usePrivateFare?: boolean;
   usePublicFare?: boolean;
   useNetFare?: boolean;
-  /** Por defecto `true`. */
+  /** Default: `true`. */
   priceWithTaxes?: boolean;
   payment?: PaymentMethod;
   commissionAmount?: string;
@@ -141,9 +141,9 @@ export interface PricingQualifiers {
 }
 
 export interface PassengerPricing {
-  /** `ADT`; para infantes `INF`. */
+  /** `ADT`; for infants, `INF`. */
   passengerCode?: string;
-  /** Con la "p" minúscula, tal cual en el spec. */
+  /** With a lowercase "p", exactly as in the spec. */
   numberOfpassengers?: number;
   forcePassengerCode?: boolean;
 }
@@ -158,7 +158,7 @@ export interface SpecificFare {
   flightIndices?: number[];
 }
 
-/** Índices 1-based de `payment.formsOfPayment[]`. */
+/** 1-based indexes of `payment.formsOfPayment[]`. */
 export interface PaymentMethod {
   primaryFormOfPayment: number;
   secondaryFormOfPayment?: number;
@@ -188,37 +188,37 @@ export type TravelerTitle =
 export interface BookTraveler {
   title?: TravelerTitle;
   givenName?: string;
-  /** Sin dígitos. */
+  /** No digits. */
   surname?: string;
-  /** `YYYY-MM-DD`. Obligatorio para infantes (SSR `INFT`). */
+  /** `YYYY-MM-DD`. Required for infants (SSR `INFT`). */
   birthDate?: string;
-  /** `ADT`; para infantes `INF`, `INY` o `INS`. */
+  /** `ADT`; for infants, `INF`, `INY` or `INS`. */
   passengerCode?: string;
   nameReferenceCode?: string;
   emails?: string[];
   phones?: TravelerPhone[];
-  /** `BookIdentityDocument[]` del spec. Sin tipar en el Tier 1. */
+  /** `BookIdentityDocument[]` in the spec. Untyped in Tier 1. */
   identityDocuments?: Array<Record<string, unknown>>;
-  /** `LoyaltyProgram[]` del spec. Sin tipar en el Tier 1. */
+  /** `LoyaltyProgram[]` in the spec. Untyped in Tier 1. */
   loyaltyPrograms?: Array<Record<string, unknown>>;
-  /** `BookSpecialService[]` del spec (SSR). Sin tipar en el Tier 1. */
+  /** `BookSpecialService[]` in the spec (SSR). Untyped in Tier 1. */
   specialServices?: Array<Record<string, unknown>>;
   formOfPaymentIndices?: number[];
-  /** Índice 1-based del infante asignado a este adulto. */
+  /** 1-based index of the infant assigned to this adult. */
   infantTravelerIndex?: number;
   employerIndex?: number;
 }
 
 export interface TravelerPhone {
-  /** Solo dígitos, `+` y `-`. */
+  /** Digits, `+` and `-` only. */
   number: string;
-  /** `H` casa, `B` trabajo, `C` celular, `M` móvil. */
+  /** `H` home, `B` business, `C` cell phone, `M` mobile. */
   label?: 'H' | 'B' | 'C' | 'M';
 }
 
 export interface BookContactInformation {
   emails?: string[];
-  /** Solo dígitos, `+` y `-`. */
+  /** Digits, `+` and `-` only. */
   phones?: string[];
   faxes?: string[];
   emergencyPhones?: string[];
@@ -226,7 +226,7 @@ export interface BookContactInformation {
 
 export type TicketingPolicy = 'TODAY' | 'ALREADY_TICKETED' | 'FUTURE_TICKETING' | 'TICKETING_TIME_LIMIT';
 
-/** `Agency` del spec. Dirección y contactos sin tipar en el Tier 1. */
+/** `Agency` in the spec. Address and contacts are untyped in Tier 1. */
 export interface BookingAgency {
   ticketingPolicy?: TicketingPolicy;
   agencyCustomerNumber?: string;

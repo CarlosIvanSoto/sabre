@@ -36,8 +36,8 @@ export interface Booking {
    */
   agencyCustomerNumber?: string;
   /**
-   * Contains details about the creation. El plazo de compra (`TAW`) suele venir en
-   * `fares[].creationDetails`, no aquí (CERT, 2026-11-05).
+   * Contains details about the creation. The purchase deadline (`TAW`) usually comes in
+   * `fares[].creationDetails`, not here (CERT, 2026-11-05).
    */
   creationDetails?: BookingCreationDetails;
   /** Contains contact information for the booking. */
@@ -108,7 +108,7 @@ export interface Booking {
   travelersEmployers?: BookingTravelersEmployer[];
   /** Lists profiles used in the booking. */
   profiles?: BookingProfile[];
-  /** Campos que Sabre agregue después de la v1.33. */
+  /** Fields that Sabre adds after v1.33. */
   [field: string]: unknown;
 }
 
@@ -341,9 +341,9 @@ export interface BookingFareOffer {
 /** Contains construction details of a specific fare. */
 export interface BookingFare {
   /**
-   * Contains details about the fare creation. Aquí llega el plazo de compra (`TAW`):
-   * `purchaseDeadlineDate/Time`. En CERT llegó solo aquí y no en `Booking.creationDetails`, aunque
-   * el spec lo define en los dos (2026-11-05).
+   * Contains details about the fare creation. The purchase deadline (`TAW`) comes here:
+   * `purchaseDeadlineDate/Time`. In CERT it came only here and not in `Booking.creationDetails`,
+   * although the spec defines it in both (2026-11-05).
    */
   creationDetails?: BookingFareCreationDetails;
   /**
@@ -396,9 +396,9 @@ export interface BookingFare {
   pricingStatusName?: BookingPricingStatusNameEnum;
   /**
    * If `true`, the fare pricing is valid for the agency. If `false`, the agency's local date
-   * exceeds the purchase date. **`false` quiere decir que el plazo de compra (`TAW`) ya pasó**, no
-   * que el precio sea inválido: sale de `PriceQuote/Indicators/@isExpired` (Q-091). El `TAW` viene
-   * en `creationDetails.purchaseDeadlineDate/Time` de esta tarifa.
+   * exceeds the purchase date. **`false` means that the purchase deadline (`TAW`) has already
+   * passed**, not that the price is invalid: it comes from `PriceQuote/Indicators/@isExpired`. The
+   * `TAW` is in `creationDetails.purchaseDeadlineDate/Time` of this fare.
    */
   hasValidPricing?: boolean;
   /**
@@ -951,14 +951,13 @@ export interface BookingFlightItem {
   departureTime: string;
   /**
    * The estimated (before departure) or actual departure date in `YYYY-MM-DD` format in the
-   * airport's time zone. E.g. `2024-07-09`. **Es una demora operativa, no un cambio de horario del
-   * itinerario** (Q-091). El cambio de horario se ve en `flightStatusCode` (`UN`, `TK`, `SC`,
-   * `WK`).
+   * airport's time zone. E.g. `2024-07-09`. **This is an operational delay, not a schedule change
+   * of the itinerary.** The schedule change shows in `flightStatusCode` (`UN`, `TK`, `SC`, `WK`).
    */
   updatedDepartureDate?: string;
   /**
    * The estimated (before departure) or actual departure time in `HH:MM` format. E.g. `09:25`.
-   * Demora operativa, no cambio de horario (ver `updatedDepartureDate`).
+   * Operational delay, not a schedule change (see `updatedDepartureDate`).
    */
   updatedDepartureTime?: string;
   /** The departure terminal name. E.g. `Terminal D`. */
@@ -974,13 +973,13 @@ export interface BookingFlightItem {
   arrivalTime: string;
   /**
    * The estimated (before arrival) or actual arrival date in `YYYY-MM-DD` format in the airport's
-   * time zone. E.g. `2024-07-09`. Demora operativa, no cambio de horario (ver
+   * time zone. E.g. `2024-07-09`. Operational delay, not a schedule change (see
    * `updatedDepartureDate`).
    */
   updatedArrivalDate?: string;
   /**
-   * The estimated (before arrival) or actual arrival time in `HH:MM` format. E.g. `12:38`. Demora
-   * operativa, no cambio de horario (ver `updatedDepartureDate`).
+   * The estimated (before arrival) or actual arrival time in `HH:MM` format. E.g. `12:38`.
+   * Operational delay, not a schedule change (see `updatedDepartureDate`).
    */
   updatedArrivalTime?: string;
   /** The arrival terminal name. E.g. `Terminal 1`. */

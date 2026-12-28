@@ -23,9 +23,9 @@ export interface CreateBookingOptions {
    * booking may have been created, so check before creating it again.
    */
   timeoutInMs?: number;
-  /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */
+  /** Raw response of the last HTTP attempt. The body carries PII: see `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
-  /** Request crudo del último intento que se mandó, sin `Authorization`. Trae PII: ver `SabreRawRequest`. */
+  /** Raw request of the last attempt that was sent, without `Authorization`. It carries PII: see `SabreRawRequest`. */
   onRawRequest?: SabreRawRequestCallback;
 }
 
@@ -45,20 +45,20 @@ export interface RawCreateBookingResponse {
 }
 
 /**
- * Reserva creada. Si Sabre la creó con avisos o con errores no fatales (p. ej. con
- * `errorHandlingPolicy: DO_NOT_HALT_ON_*`), no se lanza: van adjuntos aquí.
+ * Created booking. If Sabre created it with warnings or non-fatal errors (e.g. with
+ * `errorHandlingPolicy: DO_NOT_HALT_ON_*`), nothing is thrown: they are attached here.
  */
 export interface CreateBookingResponse {
-  /** Localizador del PNR. */
+  /** PNR locator. */
   confirmationId: string;
   timestamp?: string;
-  /** Falta, p. ej., con el aviso `UNABLE_TO_RETRIEVE_BOOKING`. */
+  /** Missing, e.g., with the `UNABLE_TO_RETRIEVE_BOOKING` warning. */
   booking?: Booking;
-  /** Copia del request enviado, si Sabre la devuelve. */
+  /** Copy of the request that was sent, if Sabre returns it. */
   request?: CreateBookingRequest;
-  /** Elementos de `errors[]` con `category: WARNING`. */
+  /** Items of `errors[]` with `category: WARNING`. */
   warnings: SabreWarning[];
-  /** Elementos de `errors[]` de otras categorías que no impidieron crear la reserva. */
+  /** Items of `errors[]` in other categories that did not prevent the booking from being created. */
   errors: SabreBusinessError[];
 }
 
@@ -97,18 +97,18 @@ export async function createBooking(
  */
 function validateCreateBookingRequest(request: CreateBookingRequest): void {
   if (typeof request !== 'object' || request === null) {
-    throw new TypeError('sabre-client: booking.create espera un objeto CreateBookingRequest');
+    throw new TypeError('sabre-client: booking.create expects a CreateBookingRequest object');
   }
   const agency = request.agency;
   if (agency?.ticketingPolicy === 'FUTURE_TICKETING' && agency.futureTicketingPolicy === undefined) {
-    throw new TypeError('sabre-client: booking.create con agency.ticketingPolicy FUTURE_TICKETING necesita agency.futureTicketingPolicy');
+    throw new TypeError('sabre-client: booking.create with agency.ticketingPolicy FUTURE_TICKETING needs agency.futureTicketingPolicy');
   }
   // `BookGenericSeat.travelerIndex` es 1-based sobre `travelers[]`.
   const travelers = Array.isArray(request.travelers) ? request.travelers.length : 0;
   for (const flight of request.flightDetails?.flights ?? []) {
     for (const seat of flight.seats ?? []) {
       if (seat.travelerIndex < 1 || seat.travelerIndex > travelers) {
-        throw new TypeError(`sabre-client: booking.create con un asiento para el viajero ${seat.travelerIndex}, y travelers tiene ${travelers}`);
+        throw new TypeError(`sabre-client: booking.create with a seat for traveler ${seat.travelerIndex}, and travelers has ${travelers}`);
       }
     }
   }
@@ -126,7 +126,7 @@ function validateCreateBookingRequest(request: CreateBookingRequest): void {
  */
 export function classifyCreateBooking(body: unknown): SabreError | undefined {
   if (!isObject(body)) {
-    return new SabreError(`${CREATE_BOOKING_SERVICE}: respuesta malformada, se esperaba un objeto`, {
+    return new SabreError(`${CREATE_BOOKING_SERVICE}: malformed response, expected an object`, {
       retryable: false,
       raw: body,
     });
@@ -136,7 +136,7 @@ export function classifyCreateBooking(body: unknown): SabreError | undefined {
 
   // La reserva existe pero no hay localizador que devolver: no es un "no se creó".
   if (reservationWithoutId(response)) {
-    return new SabreError(`${CREATE_BOOKING_SERVICE}: Sabre indica que la reserva se creó, pero no devolvió su confirmationId`, {
+    return new SabreError(`${CREATE_BOOKING_SERVICE}: Sabre reports that the booking was created, but did not return its confirmationId`, {
       retryable: false,
       raw: body,
     });
@@ -144,7 +144,7 @@ export function classifyCreateBooking(body: unknown): SabreError | undefined {
   const items = responseErrors(response);
   const fatal = items.find((item) => !isWarning(item));
   if (fatal !== undefined) return toBusinessError(CREATE_BOOKING_SERVICE, fatal, { warnings: items.filter(isWarning).map(warningOf) });
-  return new SabreError(`${CREATE_BOOKING_SERVICE}: respuesta malformada, sin confirmationId ni errores fatales`, {
+  return new SabreError(`${CREATE_BOOKING_SERVICE}: malformed response, without confirmationId or fatal errors`, {
     retryable: false,
     raw: body,
   });

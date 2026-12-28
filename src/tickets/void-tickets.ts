@@ -41,7 +41,8 @@ const MAX_TICKETS = 12;
 /** `VoidTicketsRequest.tickets` del spec v1.33. */
 const TICKET_NUMBER = /^[0-9A-Z]{13}(\/[0-9]{2})?$/;
 
-interface VoidTicketsCommon {
+/** What both forms of `VoidTicketsRequest` share: everything except which tickets to void. */
+export interface VoidTicketsRequestBase {
   /**
    * Sin valor, Sabre aplica `HALT_ON_ERROR`: se detiene en el primer error. Con
    * `ALLOW_PARTIAL_CANCEL` sigue con los demás boletos: si faltó alguno, `status` es `partial`.
@@ -56,7 +57,7 @@ interface VoidTicketsCommon {
 }
 
 /** Los boletos a anular, por número. */
-export interface VoidTicketsByNumberRequest extends VoidTicketsCommon {
+export interface VoidTicketsByNumberRequest extends VoidTicketsRequestBase {
   /**
    * De 1 a 12 números de 13 caracteres, todos de la misma reserva. Dos con los mismos 13
    * caracteres lanzan `TypeError` sin red, aunque cambie el sufijo `/NN`.
@@ -66,7 +67,7 @@ export interface VoidTicketsByNumberRequest extends VoidTicketsCommon {
 }
 
 /** Todos los boletos de la reserva. */
-export interface VoidTicketsByBookingRequest extends VoidTicketsCommon {
+export interface VoidTicketsByBookingRequest extends VoidTicketsRequestBase {
   /** Localizador del PNR u Order ID. */
   confirmationId: string;
   tickets?: never;
@@ -101,7 +102,7 @@ export interface VoidTicketsOptions {
 }
 
 /** Eco del request con los defaults de Sabre completados. */
-export interface VoidTicketsRequestEcho extends VoidTicketsCommon {
+export interface VoidTicketsRequestEcho extends VoidTicketsRequestBase {
   tickets?: string[];
   confirmationId?: string;
   voidNonElectronicTickets?: boolean;

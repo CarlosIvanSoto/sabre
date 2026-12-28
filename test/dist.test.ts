@@ -14,6 +14,15 @@ describe.skipIf(dist === undefined)('build ESM (dist/)', () => {
     expect(err).toBeInstanceOf(Error);
     expect(err.name).toBe('SabreGatewayError');
   });
+
+  it('isSabreError reconoce los errores entre dist y src, dos copias reales del paquete (#322)', async () => {
+    const src = await import('../src/index.js');
+    const fromDist = new dist!.SabreWarning('x', { service: 'createBooking', code: 'X' });
+    const fromSrc = new src.SabreWarning('x', { service: 'createBooking', code: 'X' });
+    expect(fromDist).not.toBeInstanceOf(src.SabreError);
+    expect(src.isSabreError(fromDist)).toBe(true);
+    expect(dist!.isSabreError(fromSrc)).toBe(true);
+  });
 });
 
 // La subruta `sabre-client/testing` (#98): segunda entrada de tsup, fuera del bundle principal.

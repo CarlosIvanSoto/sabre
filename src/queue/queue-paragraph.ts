@@ -28,7 +28,8 @@ export interface QueueParagraphPassenger {
   text: string;
 }
 
-interface QueueParagraphSegmentBase {
+/** What the air and non-air segments of a queue paragraph share. */
+export interface QueueParagraphSegmentBase {
   /** Número de segmento en el PNR. */
   number: number;
   /** Fecha ISO (`'2026-05-22'`), con el año resuelto con la regla `'nearest'`. */

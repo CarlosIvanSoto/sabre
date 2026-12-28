@@ -61,7 +61,7 @@ describe('cola S en CERT: access, ignore y el fin de cola', () => {
     const error = await rejection(session.queue.access({ queue: 'S' }));
 
     expect(error).toBeInstanceOf(SabreGatewayError);
-    expect((error as Error).message).toContain('sin Paragraph de mensaje ni fin de cola en la cola S');
+    expect((error as Error).message).toContain('no message Paragraph or end of queue in queue S');
     expect(session.queue.state).toBe('unknown');
   });
 
@@ -103,7 +103,7 @@ describe('cola S: lo que se rechaza sin red', () => {
   it('process de la S lanza TypeError sin mandar nada', async () => {
     const { fetch, session } = await open();
     expect(await rejection(session.queue.process({ queue: 'S' }, () => ({ action: 'ignore' })))).toEqual(
-      new TypeError("sabre-client: queue.process no recorre la cola 'S', la de mensajes: usa queue.access() e queue.ignore()"),
+      new TypeError("sabre-client: queue.process does not work through queue 'S', the message queue: use queue.access() and queue.ignore()"),
     );
     expect(fetch).toHaveBeenCalledTimes(1);
   });
@@ -112,7 +112,7 @@ describe('cola S: lo que se rechaza sin red', () => {
     const { fetch, session } = await open(one(messages, 'probe.access S'));
     await session.queue.access({ queue: 'S' });
     expect(await rejection(session.queue.place({ to: [{ queue: 12, instructionCode: 11 }] }))).toEqual(
-      new TypeError("sabre-client: queue.place no se puede dentro de la cola 'S': lo que hay en pantalla es un mensaje, no un PNR"),
+      new TypeError("sabre-client: queue.place is not allowed inside queue 'S': what is on screen is a message, not a PNR"),
     );
     expect(fetch).toHaveBeenCalledTimes(2);
   });
@@ -160,14 +160,14 @@ describe('cola S en el fake', () => {
     const error = await rejection(
       legacyOf(fake).withSession((session) => session.queue.place({ to: [{ queue: 'S', instructionCode: 11 }], locators: ['DDDDDD'] })),
     );
-    expect((error as Error).message).toContain('place a la cola S no está simulado');
+    expect((error as Error).message).toContain('place to queue S is not simulated');
     expect(fake.messages()).toEqual([]);
   });
 
   it('un PNR en la S, o un mensaje vacío, lanza TypeError al crear el fake', () => {
     expect(() => createQueueFake({ queues: { S: [{ locator: 'AAAAAA' }] } })).toThrow(
-      "sabre-client/testing: queues['S'][0]: la S es la cola de mensajes; cada elemento es el texto de un mensaje (string[])",
+      "sabre-client/testing: queues['S'][0]: S is the message queue; each item is the text of a message (string[])",
     );
-    expect(() => createQueueFake({ queues: { S: [['', ' ']] } })).toThrow("sabre-client/testing: queues['S'][0]: el mensaje no puede estar vacío");
+    expect(() => createQueueFake({ queues: { S: [['', ' ']] } })).toThrow("sabre-client/testing: queues['S'][0]: the message cannot be empty");
   });
 });

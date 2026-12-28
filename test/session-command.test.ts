@@ -103,7 +103,7 @@ describe('sabreCommandRequest', () => {
     ['512 ¥ (cuentan 2 cada uno)', '¥'.repeat(512)],
   ])('rechaza %s con TypeError', (_, command) => {
     expect(() => sabreCommandRequest(command, {})).toThrow(TypeError);
-    expect(() => sabreCommandRequest(command, {})).toThrow(/^sabre-client: command mide 1024 y el máximo es 1023/);
+    expect(() => sabreCommandRequest(command, {})).toThrow(/^sabre-client: command is 1024 long and the maximum is 1023/);
   });
 
   it('sin reintento por defecto; con idempotent: true entra en la política', () => {
@@ -112,10 +112,10 @@ describe('sabreCommandRequest', () => {
   });
 
   it.each<[string, unknown, Record<string, unknown>, string]>([
-    ['un comando vacío', '', {}, 'sabre-client: command es requerido'],
-    ['un comando en blanco', '   ', {}, 'sabre-client: command es requerido'],
-    ['un comando que no es string', 42, {}, 'sabre-client: command es requerido'],
-    ['idempotent que no es boolean', 'W/PT¥*', { idempotent: 'yes' }, 'sabre-client: idempotent debe ser un boolean'],
+    ['un comando vacío', '', {}, 'sabre-client: command is required'],
+    ['un comando en blanco', '   ', {}, 'sabre-client: command is required'],
+    ['un comando que no es string', 42, {}, 'sabre-client: command is required'],
+    ['idempotent que no es boolean', 'W/PT¥*', { idempotent: 'yes' }, 'sabre-client: idempotent must be a boolean'],
   ])('rechaza %s con TypeError', (_, command, options, message) => {
     expect(() => sabreCommandRequest(command as string, options as never)).toThrow(TypeError);
     expect(() => sabreCommandRequest(command as string, options as never)).toThrow(message);
@@ -225,7 +225,7 @@ describe('session.command', () => {
     const fetch = mockFetch(opened(), xml(200, soap('<OTA_PingRS xmlns="http://www.opentravel.org/OTA/2003/05"><Success/></OTA_PingRS>')));
     const session = await legacy(fetch).client.openSession();
 
-    await expect(session.command('W/PT¥*')).rejects.toThrow('sabreCommand: respuesta no reconocida (OTA_PingRS)');
+    await expect(session.command('W/PT¥*')).rejects.toThrow('sabreCommand: unrecognized response (OTA_PingRS)');
   });
 
   it('sin idempotent no reintenta un fallo de red', async () => {

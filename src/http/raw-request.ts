@@ -2,40 +2,41 @@
 import type { SabreRawResponseCallback } from './raw-response.js';
 
 /**
- * Lo que el SDK mandó por la red en el último intento de una operación.
+ * What the SDK sent over the network in the last attempt of an operation.
  *
- * ⚠️ El `body` y la `url` traen datos de pasajeros (PII): localizadores, nombres, contactos. El
- * SDK nunca los envía al logger; quien usa `onRawRequest` responde por dónde los guarda.
+ * ⚠️ The `body` and the `url` carry passenger data (PII): locators, names, contacts. The SDK never
+ * sends them to the logger; whoever uses `onRawRequest` is responsible for where they are stored.
  */
 export interface SabreRawRequest {
-  /** El mismo valor que en `onRawResponse`, p. ej. `'booking.get'` o `'queue.access'`. */
+  /** The same value as in `onRawResponse`, e.g. `'booking.get'` or `'queue.access'`. */
   operation: string;
   protocol: 'rest' | 'soap';
-  /** `'GET'`, `'POST'`… En SOAP, siempre `'POST'`. */
+  /** `'GET'`, `'POST'`… In SOAP, always `'POST'`. */
   method: string;
-  /** URL completa, con query string. */
+  /** Full URL, with the query string. */
   url: string;
-  /** Los headers que se mandaron, sin `Authorization` (se quita el header entero). */
+  /** The headers that were sent, without `Authorization` (the whole header is removed). */
   headers: Headers;
   /**
-   * El texto que se mandó, o `undefined` si el request no llevaba body. En REST va tal cual. En
-   * SOAP es el sobre completo, con una sola modificación: el valor de cada `BinarySecurityToken`
-   * va como `[REDACTED]`.
+   * The text that was sent, or `undefined` if the request had no body. In REST it is unchanged. In
+   * SOAP it is the full envelope, with a single change: the value of each `BinarySecurityToken` is
+   * replaced with `[REDACTED]`.
    */
   body: string | undefined;
-  /** Intentos que llegaron a llamar a `fetch`, contando los reintentos (1 si no hubo). */
+  /** Attempts that got to call `fetch`, retries included (1 if there were none). */
   attempts: number;
 }
 
 /**
- * Se llama una sola vez por operación, con el último intento que se mandó, antes de devolver o de
- * lanzar y antes que `onRawResponse`. A diferencia de este, se llama también si ningún intento tuvo
- * respuesta HTTP (fallo de red, `AbortError`). No se llama si la operación lanza antes de mandar
- * nada, ni con las llamadas de auth: el token de OAuth y `SessionCreateRQ` (`openSession`), que
- * llevan credenciales, y `SessionCloseRQ` (`close`).
+ * Called only once per operation, with the last attempt that was sent, before returning or throwing
+ * and before `onRawResponse`. Unlike that one, it is also called if no attempt got an HTTP response
+ * (network failure, `AbortError`). It is not called if the operation throws before sending
+ * anything, nor for the auth calls: the OAuth token and `SessionCreateRQ` (`openSession`), which
+ * carry credentials, and `SessionCloseRQ` (`close`).
  *
- * Es síncrono y su retorno se ignora. Si lanza, el SDK lo atrapa, emite
- * `sabre.request.rawRequestHookFailed` al logger (sin el body) y la operación sigue.
+ * It is synchronous and its return value is ignored. If it throws, the SDK catches it, emits
+ * `sabre.request.rawRequestHookFailed` to the logger (without the body) and the operation
+ * continues.
  */
 export type SabreRawRequestCallback = (raw: SabreRawRequest) => void;
 

@@ -7,31 +7,31 @@ import type { FareComponent, Itinerary, ItineraryGroup } from './grouped-itinera
 import { itineraryFlights } from './itinerary-flights.js';
 
 export interface SeatAvailabilityRequestSource {
-  /** Grupo del itinerario: aporta la fecha de cada tramo. */
+  /** Group of the itinerary: provides the date of each leg. */
   group: ItineraryGroup;
-  /** Itinerario elegido, idealmente el devuelto por Revalidate Itinerary. */
+  /** Chosen itinerary, ideally the one returned by Revalidate Itinerary. */
   itinerary: Itinerary;
   /**
-   * Números de los vuelos para los que se piden mapas, empezando en 1, igual que `segmentIndex`
-   * de `buildBookingFlightDetails` (`1` es `S1`). Por defecto, todos.
+   * Numbers of the flights to get maps for, starting at 1, like `segmentIndex` of
+   * `buildBookingFlightDetails` (`1` is `S1`). Default: all of them.
    */
   segments?: number[];
-  /** ISO 4217 para los precios de los asientos. Si falta, Sabre la elige. */
+  /** ISO 4217 for the seat prices. If missing, Sabre chooses it. */
   currencyCode?: string;
 }
 
 /**
- * Arma el request de `sabre.air.getSeats` por payload para un itinerario ya revalidado.
+ * Builds the by-payload request of `sabre.air.getSeats` for an itinerary already revalidated.
  *
- * - `segments[]`: un segmento por vuelo, en el orden del itinerario, con `id` `S1`, `S2`, …
- *   (`IdType` exige empezar por letra). Vuelo, fechas y clase con las mismas reglas que
- *   `buildBookingFlightDetails`; horas en `HH:MM`. Si el operador o su número de vuelo difieren
- *   del comercializador, van en `operatingAirlineCode` / `operatingFlightNumber`.
- * - `fareComponents[]`: uno por componente de tarifa (`FC` + su `id` en BFM), con `fareBasis`,
- *   `governingCarrier` y `fareDetail`. `brandCode` no se manda: el itinerario no lo trae.
- * - `passengers[]`: `P1`, `P2`, … en el orden de `passengerInfoList`, repetidos según
- *   `passengerNumber`. Coinciden con `travelerIndex` de Create Booking si `travelers[]` va en
- *   el mismo orden. `fareSegmentAssociation` une cada segmento con su componente de tarifa.
+ * - `segments[]`: one segment per flight, in itinerary order, with `id` `S1`, `S2`, … (`IdType` has
+ *   to start with a letter). Flight, dates and class follow the same rules as
+ *   `buildBookingFlightDetails`; times in `HH:MM`. If the operating carrier or its flight number
+ *   differs from the marketing one, they go in `operatingAirlineCode` / `operatingFlightNumber`.
+ * - `fareComponents[]`: one per fare component (`FC` + its `id` in BFM), with `fareBasis`,
+ *   `governingCarrier` and `fareDetail`. `brandCode` is not sent: the itinerary does not have it.
+ * - `passengers[]`: `P1`, `P2`, … in the order of `passengerInfoList`, repeated according to
+ *   `passengerNumber`. They match `travelerIndex` of Create Booking if `travelers[]` is in the same
+ *   order. `fareSegmentAssociation` links each segment to its fare component.
  */
 export function buildSeatAvailabilityRequest(source: SeatAvailabilityRequestSource): SeatAvailabilityByPayloadRq {
   const { group, itinerary, segments: only, currencyCode } = source;
@@ -61,7 +61,7 @@ export function buildSeatAvailabilityRequest(source: SeatAvailabilityRequestSour
 
   const fare = itinerary.pricingInformation[0]?.fare;
   if (fare === undefined) {
-    throw new TypeError('sabre-client: el itinerario no trae pricingInformation');
+    throw new TypeError('sabre-client: the itinerary has no pricingInformation');
   }
   const fareComponents = new Map<string, SeatFareComponent>();
   const passengers: SeatPassengerPayloadRq[] = [];
@@ -90,12 +90,12 @@ export function buildSeatAvailabilityRequest(source: SeatAvailabilityRequestSour
 
   const refs = (only ?? segments.map((_s, i) => i + 1)).map((n) => {
     if (!Number.isInteger(n) || n < 1 || n > segments.length) {
-      throw new TypeError(`sabre-client: segments pide el vuelo ${n}, y hay ${segments.length} (empieza en 1)`);
+      throw new TypeError(`sabre-client: segments asks for flight ${n}, and there are ${segments.length} (starting at 1)`);
     }
     return segmentId(n - 1);
   });
   if (refs.length === 0) {
-    throw new TypeError('sabre-client: segments no puede ir vacío');
+    throw new TypeError('sabre-client: segments cannot be empty');
   }
 
   return {

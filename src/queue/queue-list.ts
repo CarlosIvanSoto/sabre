@@ -23,15 +23,16 @@ const NAMESPACE = 'http://webservices.sabre.com/sabreXML/2011/10';
 
 export interface QueueListRequest {
   queue: QueueRef;
-  /** PCC de la cola. Por defecto, el de la sesión. */
+  /** PCC of the queue. Default: the session's. */
   pcc?: string;
-  /** `true` para pedir también el pasajero principal de cada PNR (`Q/…/LN`). */
+  /** `true` to also request the primary passenger of each PNR (`Q/…/LN`). */
   primaryPassenger?: boolean;
   /**
-   * Hasta 8 filtros, como en `access`, pero Sabre solo acepta `QD` (fecha de colocación en la cola,
-   * p. ej. `{ function: 'QD', criteria: '05NOV' }`) o `AK` (el agente que lo colocó, PCC más firma,
-   * p. ej. `{ function: 'AK', criteria: 'PCC1AAT' }`) en la lista: con otro código responde
-   * `VALID SELECTION CODE FOR QUEUE LIST ARE QD OR AK` (producción, #155). El SDK lo rechaza sin red.
+   * Up to 8 filters, as in `access`, but in the list Sabre only accepts `QD` (date of placement on
+   * the queue, e.g. `{ function: 'QD', criteria: '05NOV' }`) or `AK` (the agent who placed it, PCC
+   * plus sine, e.g. `{ function: 'AK', criteria: 'PCC1AAT' }`): with any other code it answers
+   * `VALID SELECTION CODE FOR QUEUE LIST ARE QD OR AK` (production, #155). The SDK rejects it
+   * without reaching the network.
    */
   selection?: readonly QueueSelection[];
 }
@@ -46,26 +47,26 @@ export const LIST_SELECTION_FUNCTIONS: readonly string[] = ['QD', 'AK'];
 export type QueueListOptions = RequestOptions;
 
 /**
- * Un PNR de la lista: los campos de su `Line`. Su `placedAt` es la **colocación en la cola**, la
- * fecha por la que filtra `QD` (producción, #155). No es la misma fecha que el `placedAt` de
- * `access`, que es la **creación del PNR** (Q-109).
+ * A PNR of the list: the fields of its `Line`. Its `placedAt` is the **placement on the queue**,
+ * the date that `QD` filters by (production, #155). It is not the same date as the `placedAt` of
+ * `access`, which is the **creation of the PNR**.
  */
 export interface QueueListEntry extends Omit<QueueItem, 'paragraph'> {
-  /** `Line@Number`: la posición en la lista. */
+  /** `Line@Number`: the position in the list. */
   position?: number;
 }
 
 export interface QueueListResponse {
-  /** Los localizadores, en el orden de la cola. */
+  /** The locators, in queue order. */
   locators: string[];
-  /** Un elemento por PNR, en el mismo orden que `locators`. */
+  /** One item per PNR, in the same order as `locators`. */
   entries: QueueListEntry[];
-  /** `Paragraph/Text` tal cual: empieza con la cabecera `QUEUE LIST FOR <PCC>  QUEUE <n>`. */
+  /** `Paragraph/Text` as is: it starts with the header `QUEUE LIST FOR <PCC>  QUEUE <n>`. */
   paragraph: string[];
   warnings: SabreWarning[];
   /**
-   * `eb:Timestamp` de la respuesta de Sabre, en ISO 8601 UTC (`"2026-11-06T17:34:16Z"`). A
-   * diferencia de las fechas del host, trae año y zona. Falta si Sabre no lo manda.
+   * `eb:Timestamp` of Sabre's response, in ISO 8601 UTC (`"2026-11-06T17:34:16Z"`). Unlike the host
+   * dates, it has a year and a zone. Missing if Sabre does not send it.
    */
   respondedAt?: string;
 }
@@ -107,7 +108,7 @@ export function parseQueueList(response: SoapResponse): QueueListResponse {
   const entries = asArray(response.payload.Line).map((line): QueueListEntry => {
     const fields = lineFields(line);
     if (fields === undefined) {
-      throw new SabreGatewayError(`${QUEUE_ACCESS_SERVICE}: respuesta no reconocida (Line sin UniqueID en la lista)`, {
+      throw new SabreGatewayError(`${QUEUE_ACCESS_SERVICE}: unrecognized response (Line without UniqueID in the list)`, {
         protocol: 'soap',
         status: response.status,
         retryable: false,

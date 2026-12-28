@@ -241,7 +241,7 @@ describe('classifyGetSeats', () => {
       const error = classifyGetSeats(body, 'getSeatsByPayload');
       expect(error).toBeInstanceOf(SabreError);
       expect(error).not.toBeInstanceOf(SabreBusinessError);
-      expect(error?.message).toMatch(/^getSeatsByPayload: respuesta malformada/);
+      expect(error?.message).toMatch(/^getSeatsByPayload: malformed response/);
     }
   });
 

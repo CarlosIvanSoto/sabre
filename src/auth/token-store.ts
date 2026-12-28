@@ -2,23 +2,24 @@
 // sección "Decisiones de la Fase 4" (decisión B).
 import type { SabreAuthVersion, SabreCredentials, SabreCredentialsV2, SabreEnvironment } from '../config.js';
 
-/** Token ATK tal cual se guarda: tiempos absolutos, para que otro proceso sepa cuánto le queda. */
+/** ATK token exactly as it is stored: absolute times, so that another process knows how long it has left. */
 export interface StoredToken {
   accessToken: string;
-  /** Momento de obtención, en ms desde epoch. */
+  /** When it was obtained, in ms since the epoch. */
   obtainedAt: number;
-  /** Momento de expiración, en ms desde epoch. */
+  /** When it expires, in ms since the epoch. */
   expiresAt: number;
 }
 
 /**
- * Almacén de token del consumidor (archivo, Redis, KV…). El SDK no trae implementaciones.
+ * Token store provided by the consumer (file, Redis, KV…). The SDK ships no implementations.
  *
- * `key` identifica la configuración (entorno, versión de OAuth y credencial, sin secretos):
- * un mismo store puede servir a varios clientes sin mezclar sus tokens. El token es un
- * secreto: protegerlo dentro del store es responsabilidad del consumidor.
+ * `key` identifies the configuration (environment, OAuth version and credential, without secrets):
+ * one store can serve several clients without mixing their tokens. The token is a secret:
+ * protecting it inside the store is the consumer's responsibility.
  *
- * Si `get` o `set` lanzan, el SDK sigue con su caché en memoria: el store nunca rompe una llamada.
+ * If `get` or `set` throws, the SDK carries on with its in-memory cache: the store never breaks a
+ * call.
  */
 export interface SabreTokenStore {
   get(key: string): Promise<StoredToken | undefined>;

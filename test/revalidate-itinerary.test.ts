@@ -127,7 +127,7 @@ describe('sabre.air.revalidateItinerary', () => {
   it('una respuesta 200 sin groupedItineraryResponse es malformada', async () => {
     const error = await catchError(new Sabre(config({ fetch: router([json(200, { foo: 1 })]) })).air.revalidateItinerary(request));
     expect(error).toBeInstanceOf(SabreError);
-    expect((error as Error).message).toBe('revalidateItinerary: respuesta malformada, falta groupedItineraryResponse');
+    expect((error as Error).message).toBe('revalidateItinerary: malformed response, groupedItineraryResponse is missing');
   });
 });
 

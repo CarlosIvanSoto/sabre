@@ -16,22 +16,22 @@ const PAYLOAD_FIELDS = ['segments', 'passengers', 'returnSeatMapsOnlyForSegmentR
 
 // ─── Request ────────────────────────────────────────────────────────────────
 
-/** `KeyValuePair` del spec. */
+/** `KeyValuePair` in the spec. */
 export interface SeatKeyValuePair {
   key: string;
   value: string;
 }
 
-/** `LoyaltyProgramAccount` del spec. */
+/** `LoyaltyProgramAccount` in the spec. */
 export interface SeatLoyaltyProgramAccount {
   airlineCode?: string;
   accountNumber?: string;
   programName?: string;
 }
 
-/** `SegmentBase` del spec. Fechas `YYYY-MM-DD` y horas `HH:MM`, locales del aeropuerto. */
+/** `SegmentBase` in the spec. Dates in `YYYY-MM-DD` and times in `HH:MM`, local to the airport. */
 export interface SeatSegment {
-  /** Identifica el segmento dentro del mensaje (`IdType`: `^[a-zA-Z_][a-zA-Z0-9_\-.]*$`). */
+  /** Identifies the segment within the message (`IdType`: `^[a-zA-Z_][a-zA-Z0-9_\-.]*$`). */
   id: string;
   bookingAirlineCode: string;
   bookingFlightNumber: number;
@@ -48,25 +48,25 @@ export interface SeatSegment {
   cabinCode?: string;
 }
 
-/** `SegmentPayloadRq` del spec. */
+/** `SegmentPayloadRq` in the spec. */
 export interface SeatSegmentPayloadRq extends SeatSegment {
-  /** Si el segmento tiene el tag `/RCRQ`. */
+  /** Whether the segment has the `/RCRQ` tag. */
   hasRecordCreateTag?: boolean;
 }
 
-/** `FareSegmentAssociation` del spec. */
+/** `FareSegmentAssociation` in the spec. */
 export interface SeatFareSegmentAssociation {
   segmentRef: string;
   fareComponentRef: string;
 }
 
-/** `SpecialServiceRequest` del spec. */
+/** `SpecialServiceRequest` in the spec. */
 export interface SeatSpecialServiceRequest {
   codes: string[];
   segmentRef?: string;
 }
 
-/** `PassengerBase` del spec. */
+/** `PassengerBase` in the spec. */
 export interface SeatPassenger {
   id: string;
   passengerType?: string;
@@ -75,16 +75,16 @@ export interface SeatPassenger {
   loyaltyProgramAccounts?: SeatLoyaltyProgramAccount[];
 }
 
-/** `PassengerPayloadRq` del spec. */
+/** `PassengerPayloadRq` in the spec. */
 export interface SeatPassengerPayloadRq extends SeatPassenger {
   fareSegmentAssociation?: SeatFareSegmentAssociation[];
   specialServiceRequests?: SeatSpecialServiceRequest[];
-  /** Pasajero con un infante sin asiento. Por defecto `false`. */
+  /** Passenger with an infant without a seat. Default: `false`. */
   isAccompaniedByInfant?: boolean;
   customAttributes?: SeatKeyValuePair[];
 }
 
-/** `FareDetail` del spec. */
+/** `FareDetail` in the spec. */
 export interface SeatFareDetail {
   fareType?: string;
   fareTariff?: string;
@@ -94,55 +94,58 @@ export interface SeatFareDetail {
   hasPrivateTariff?: boolean;
 }
 
-/** `FareComponent` del spec. */
+/** `FareComponent` in the spec. */
 export interface SeatFareComponent {
   fareComponentId: string;
   fareBasis: string;
   governingCarrier?: string;
-  /** Número como string, p. ej. `'500.00'`. Exige `totalPriceCurrencyCode`. */
+  /** Number as a string, e.g. `'500.00'`. Requires `totalPriceCurrencyCode`. */
   totalPrice?: string;
   totalPriceCurrencyCode?: string;
   brandCode?: string;
   fareDetail?: SeatFareDetail;
 }
 
-/** `SeatAvailabilityByPayloadRq` del spec 3.0: la reserva armada a mano. */
+/** `SeatAvailabilityByPayloadRq` in the 3.0 spec: the booking built by hand. */
 export interface SeatAvailabilityByPayloadRq {
-  /** `id` de los segmentos para los que se piden mapas. */
+  /** `id` of the segments to get maps for. */
   returnSeatMapsOnlyForSegmentRefs: string[];
   segments: SeatSegmentPayloadRq[];
   passengers: SeatPassengerPayloadRq[];
   returnSeatOffersOnlyForPassengerRefs?: string[];
   fareComponents?: SeatFareComponent[];
-  /** ISO 4217. Si falta, Sabre la elige según otros factores. */
+  /** ISO 4217. If missing, Sabre chooses it based on other factors. */
   currencyCode?: string;
-  /** `true`: mapa de check-in; `false`: mapa de reserva. */
+  /** `true`: check-in map; `false`: booking map. */
   isCheckinMode?: boolean;
   customAttributes?: SeatKeyValuePair[];
 }
 
 /**
- * `SeatAvailabilityByPnrLocatorRq` del spec 3.0: un PNR ya creado. Sabre lo lee sin estado,
- * así que no ve los cambios sin confirmar.
+ * `SeatAvailabilityByPnrLocatorRq` in the 3.0 spec: a PNR that already exists. Sabre reads it
+ * statelessly, so it does not see uncommitted changes.
  */
 export interface SeatAvailabilityByPnrLocatorRq {
-  /** Localizador del PNR (`^[A-Z]{6}$`). */
+  /** PNR locator (`^[A-Z]{6}$`). */
   pnrLocator: string;
-  /** IDs de segmento del PNR para los que se piden mapas. */
+  /** Segment IDs of the PNR to get maps for. */
   returnSeatMapsOnlyForSegmentIds?: string[];
-  /** Name reference numbers del PNR, p. ej. `'01.01'`. */
+  /** Name reference numbers of the PNR, e.g. `'01.01'`. */
   returnSeatOffersOnlyForPassengerNameReferenceNumbers?: string[];
   currencyCode?: string;
   isCheckinMode?: boolean;
   customAttributes?: SeatKeyValuePair[];
 }
 
-/** Entrada de `sabre.air.getSeats`: con `pnrLocator` va a `byPnrLocator`; sin él, a `byReservationPayload`. */
+/**
+ * Input of `sabre.air.getSeats`: with `pnrLocator` it goes to `byPnrLocator`; without it, to
+ * `byReservationPayload`.
+ */
 export type GetSeatsRequest = SeatAvailabilityByPayloadRq | SeatAvailabilityByPnrLocatorRq;
 
 // ─── Response ───────────────────────────────────────────────────────────────
 
-/** `FlightLeg` del spec. */
+/** `FlightLeg` in the spec. */
 export interface SeatFlightLeg {
   id: string;
   departureAirportCode: string;
@@ -151,22 +154,22 @@ export interface SeatFlightLeg {
   aircraftCode?: string;
 }
 
-/** `SegmentRs` del spec. */
+/** `SegmentRs` in the spec. */
 export interface SeatSegmentRs extends SeatSegment {
   isChangeOfGauge?: boolean;
   flightLegs?: SeatFlightLeg[];
   /**
-   * El segmento en la reserva (p. ej. `"10"`). Coincide con `flights[].itemId` y
-   * `allSegments[].id` de Get Booking, así que sirve para cruzar el mapa con la reserva. No está en
-   * el spec 3.0: llega en `byPnrLocator` (CERT, 2026-11-04, sabre-playground #11).
+   * The segment in the booking (e.g. `"10"`). It matches `flights[].itemId` and
+   * `allSegments[].id` of Get Booking, so it can be used to match the map with the booking. It is
+   * not in the 3.0 spec: it comes in `byPnrLocator` (CERT, 2026-11-04, sabre-playground #11).
    */
   reservationSegmentId?: string;
 }
 
-/** `PassengerRs` del spec. */
+/** `PassengerRs` in the spec. */
 export type SeatPassengerRs = SeatPassenger;
 
-/** `TaxType` del spec. */
+/** `TaxType` in the spec. */
 export interface SeatTax {
   taxAmount?: number | string;
   taxCode?: string;
@@ -174,11 +177,11 @@ export interface SeatTax {
 }
 
 /**
- * `PriceBreakdown` del spec, en la moneda del `PriceDefinition`. El spec dice string, pero en
- * producción los importes llegaron como número (`1200`): se acepta cualquiera.
+ * `PriceBreakdown` in the spec, in the currency of the `PriceDefinition`. The spec says string, but
+ * in production the amounts came as numbers (`1200`): either one is accepted.
  */
 export interface SeatPriceBreakdown {
-  /** Con impuestos. */
+  /** Taxes included. */
   amount: number | string;
   amountWithoutTaxes?: number | string;
   taxesTotal?: number | string;
@@ -186,7 +189,7 @@ export interface SeatPriceBreakdown {
   isTaxExempt?: boolean;
 }
 
-/** `PriceDefinition` del spec. */
+/** `PriceDefinition` in the spec. */
 export interface SeatPriceDefinition {
   id: string;
   currencyCode: string;
@@ -194,10 +197,10 @@ export interface SeatPriceDefinition {
   referenceBasePrice?: SeatPriceBreakdown;
 }
 
-/** `OfferItemDetails` del spec. */
+/** `OfferItemDetails` in the spec. */
 export interface SeatOfferItemDetails {
   serviceDefinitionRef: string;
-  /** `id` de un `PriceDefinition` del mismo mensaje: ahí está el precio del asiento. */
+  /** `id` of a `PriceDefinition` in the same message: the price of the seat is there. */
   priceDefinitionRef?: string;
   segmentRefs: string[];
   passengerRefs: string[];
@@ -209,12 +212,12 @@ export interface SeatOfferItemDetails {
   annotations?: SeatKeyValuePair[];
 }
 
-/** `OfferItem` del spec: ítem reservable asignado a asientos. */
+/** `OfferItem` in the spec: bookable item assigned to seats. */
 export interface SeatOfferItem extends SeatOfferItemDetails {
   id: string;
 }
 
-/** `DisplayOnlyItem` del spec: ítem solo informativo. */
+/** `DisplayOnlyItem` in the spec: informational item only. */
 export interface SeatDisplayOnlyItem extends SeatOfferItemDetails {
   id: string;
   displayOnlyReason?: 'Unavailable' | 'Unable To Book' | 'Restricted' | 'Unknown';
@@ -222,13 +225,13 @@ export interface SeatDisplayOnlyItem extends SeatOfferItemDetails {
   displayOnlyReasonDetails?: SeatKeyValuePair[];
 }
 
-/** `ServiceDefinition` del spec. */
+/** `ServiceDefinition` in the spec. */
 export interface SeatServiceDefinition {
   id: string;
   serviceCode?: string;
   airlineCode?: string;
   commercialName?: string;
-  /** Group code de ATPCO. */
+  /** ATPCO group code. */
   groupCode?: string;
   emdType?: 'Standalone' | 'Flight Coupon Associated' | 'Standalone Ticket Associated' | 'Other Than Emd' | 'Eticket';
   emdTypeCode?: number;
@@ -239,39 +242,39 @@ export interface SeatServiceDefinition {
   isFeeGuaranteed?: boolean;
 }
 
-/** `SeatCharacteristic` / `RowCharacteristic` del spec (PADIS 9825). */
+/** `SeatCharacteristic` / `RowCharacteristic` in the spec (PADIS 9825). */
 export interface SeatCharacteristic {
   code: string;
   description?: string;
 }
 
-/** `SeatType` del spec. El número de asiento es `row` de la fila más `column`. */
+/** `SeatType` in the spec. The seat number is the `row` of the row plus `column`. */
 export interface Seat {
   column: string;
-  /** PADIS 9865: `F` libre, `O` ocupado, … */
+  /** PADIS 9865: `F` free, `O` occupied, … */
   occupationStatusCode?: string;
   characteristics?: SeatCharacteristic[];
   isOperative?: boolean;
-  /** Ítems reservables (`offerItems[].id`) del asiento. */
+  /** Bookable items (`offerItems[].id`) of the seat. */
   offerItemRefIds?: string[];
-  /** Ítems solo informativos (`displayOnlyItems[].id`) del asiento. */
+  /** Informational-only items (`displayOnlyItems[].id`) of the seat. */
   displayOnlyItemRefIds?: string[];
 }
 
-/** `SeatRow` del spec. */
+/** `SeatRow` in the spec. */
 export interface SeatRow {
   row: number;
   characteristics?: SeatCharacteristic[];
   seats: Seat[];
 }
 
-/** `CabinLayoutRowPosition` del spec. */
+/** `CabinLayoutRowPosition` in the spec. */
 export interface SeatCabinRowPosition {
   firstRow: number;
   lastRow: number;
 }
 
-/** `Facility` del spec. */
+/** `Facility` in the spec. */
 export interface SeatCabinFacility {
   firstRow: number;
   lastRow: number;
@@ -282,9 +285,9 @@ export interface SeatCabinFacility {
 }
 
 /**
- * Un pasillo de la cabina: entre qué filas está y entre qué columnas (p. ej. `leftFromColumn: "D"`,
- * `rightFromColumn: "C"`). No está en el spec 3.0: llega en `byPnrLocator` y en
- * `byReservationPayload`, en CERT y en producción.
+ * An aisle of the cabin: which rows and which columns it is between (e.g. `leftFromColumn: "D"`,
+ * `rightFromColumn: "C"`). It is not in the 3.0 spec: it comes in `byPnrLocator` and in
+ * `byReservationPayload`, in CERT and in production.
  */
 export interface SeatCabinAisle {
   firstRow: number;
@@ -293,7 +296,7 @@ export interface SeatCabinAisle {
   rightFromColumn: string;
 }
 
-/** `CabinLayoutType` del spec, más `aisles`, que el spec no trae. */
+/** `CabinLayoutType` in the spec, plus `aisles`, which the spec does not have. */
 export interface SeatCabinLayout {
   columns: Array<{ id: string; position?: string[] }>;
   rows: SeatCabinRowPosition;
@@ -305,11 +308,11 @@ export interface SeatCabinLayout {
   missingSeats?: string[];
   facilities?: SeatCabinFacility[];
   deckCode?: string;
-  /** Los pasillos. No está en el spec 3.0 (ver `SeatCabinAisle`). */
+  /** The aisles. Not in the 3.0 spec (see `SeatCabinAisle`). */
   aisles?: SeatCabinAisle[];
 }
 
-/** `CabinCompartment` del spec. */
+/** `CabinCompartment` in the spec. */
 export interface SeatCabinCompartment {
   firstRow?: number;
   lastRow?: number;
@@ -320,21 +323,21 @@ export interface SeatCabinCompartment {
   seatRows?: SeatRow[];
 }
 
-/** `SeatMap` del spec. */
+/** `SeatMap` in the spec. */
 export interface SeatMap {
-  /** `id` del segmento, del request o de `segments[]` de la respuesta. */
+  /** `id` of the segment, from the request or from `segments[]` in the response. */
   segmentRef: string;
   /**
-   * `id` de un `flightLegs[]` del segmento. En un vuelo directo, `byPnrLocator` lo manda como
-   * `null` y `byReservationPayload` no lo manda (CERT, 2026-11-04, sabre-playground #11).
+   * `id` of one of the segment's `flightLegs[]`. On a direct flight, `byPnrLocator` sends it as
+   * `null` and `byReservationPayload` does not send it (CERT, 2026-11-04, sabre-playground #11).
    */
   flightLegRef?: string | null;
   cabinCompartments?: SeatCabinCompartment[];
 }
 
-/** `SeatAvailabilityResponse` del spec 3.0. */
+/** `SeatAvailabilityResponse` in the 3.0 spec. */
 export interface SeatAvailabilityResponse {
-  /** Solo lo usa `seatOffers` (NDC); por ATPCO el asiento se reserva por número. */
+  /** Only `seatOffers` (NDC) uses it; with ATPCO the seat is booked by number. */
   offerId?: string;
   offerExpirationDateTime?: string;
   segments: SeatSegmentRs[];
@@ -365,14 +368,14 @@ export interface RawSeatAvailabilityRs {
 }
 
 /**
- * Resultado de `sabre.air.getSeats`: el `SeatAvailabilityRs` del spec con `errors[]` y
- * `warnings[]` reemplazados por los del SDK.
+ * Result of `sabre.air.getSeats`: the `SeatAvailabilityRs` in the spec with `errors[]` and
+ * `warnings[]` replaced by those of the SDK.
  */
 export interface GetSeatsResponse {
   response: SeatAvailabilityResponse;
-  /** `warnings[]` de Sabre. Nunca se lanzan. */
+  /** `warnings[]` from Sabre. They are never thrown. */
   warnings: SabreWarning[];
-  /** `errors[]` que llegaron junto con un `response`: el mapa existe, pero puede faltar algo. */
+  /** `errors[]` that came along with a `response`: the map exists, but something may be missing. */
   errors: SabreBusinessError[];
 }
 
@@ -384,21 +387,21 @@ export interface GetSeatsResponse {
  */
 export async function getSeats(transport: RestTransport, request: GetSeatsRequest, options: RequestOptions = {}): Promise<GetSeatsResponse> {
   if (!isObject(request)) {
-    throw new TypeError('sabre-client: air.getSeats espera un objeto');
+    throw new TypeError('sabre-client: air.getSeats expects an object');
   }
   if ('pnrLocator' in request) {
     // Una mezcla nunca cae en silencio en un endpoint (ADR-017, opción C).
     if (!nonEmpty(request.pnrLocator)) {
-      throw new TypeError('sabre-client: air.getSeats con pnrLocator vacío');
+      throw new TypeError('sabre-client: air.getSeats with an empty pnrLocator');
     }
     const mixed = PAYLOAD_FIELDS.filter((field) => field in request);
     if (mixed.length > 0) {
-      throw new TypeError(`sabre-client: air.getSeats con pnrLocator no acepta ${mixed.join(', ')}`);
+      throw new TypeError(`sabre-client: air.getSeats with pnrLocator does not accept ${mixed.join(', ')}`);
     }
     return send(transport, BY_PNR_LOCATOR_PATH, GET_SEATS_BY_PNR_LOCATOR_SERVICE, request, options);
   }
   if (!Array.isArray(request.segments) || !Array.isArray(request.passengers)) {
-    throw new TypeError('sabre-client: air.getSeats espera { segments: [...], passengers: [...], ... } o { pnrLocator }');
+    throw new TypeError('sabre-client: air.getSeats expects { segments: [...], passengers: [...], ... } or { pnrLocator }');
   }
   return send(transport, BY_PAYLOAD_PATH, GET_SEATS_BY_PAYLOAD_SERVICE, request, options);
 }
@@ -434,7 +437,7 @@ async function send(transport: RestTransport, path: string, service: string, req
  */
 export function classifyGetSeats(body: unknown, service: string): SabreError | undefined {
   if (!isObject(body)) {
-    return new SabreError(`${service}: respuesta malformada, se esperaba un objeto`, { retryable: false, raw: body });
+    return new SabreError(`${service}: malformed response, expected an object`, { retryable: false, raw: body });
   }
   const rs = body as RawSeatAvailabilityRs;
   if (isObject(rs.response)) return undefined;
@@ -446,7 +449,7 @@ export function classifyGetSeats(body: unknown, service: string): SabreError | u
       errors: rest.map((item) => toBusinessError(service, item)),
     });
   }
-  return new SabreError(`${service}: respuesta malformada, sin response ni errors`, { retryable: false, raw: body });
+  return new SabreError(`${service}: malformed response, without response or errors`, { retryable: false, raw: body });
 }
 
 function issues(list: SeatAvailabilityIssue[] | undefined): SeatAvailabilityIssue[] {

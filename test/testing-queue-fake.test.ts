@@ -354,7 +354,7 @@ describe('selection contra el fake (#202)', () => {
     const { legacy } = client({ queues: { '12': QUEUE } });
     const error = await legacy.withSession((session) => rejection(session.queue.access({ queue: 12, selection: [{ function: 'NA', criteria: 'PEREZ' }] })));
     expect(error).toBeInstanceOf(SabreBusinessError);
-    expect((error as Error).message).toContain('selection NA no está simulado (simula QD, AK, AL, PI, AC)');
+    expect((error as Error).message).toContain('selection NA is not simulated (it simulates QD, AK, AL, PI, AC)');
   });
 
   it('count con selection: los que cumplen y totals.unfiltered con el total de la cola', async () => {
@@ -368,7 +368,7 @@ describe('selection contra el fake (#202)', () => {
     const { legacy } = client({ queues: { '12': QUEUE } });
     const error = await legacy.withSession((session) => rejection(session.queue.count({ queue: 12, selection: [{ function: 'NA', criteria: 'PEREZ' }] })));
     expect(error).toBeInstanceOf(SabreBusinessError);
-    expect((error as Error).message).toContain('selection NA no está simulado');
+    expect((error as Error).message).toContain('selection NA is not simulated');
   });
 
   it.each([
@@ -433,11 +433,11 @@ describe('respuestas que el SDK no deja provocar', () => {
 
 describe('validación de las opciones, sin red', () => {
   it.each([
-    ['un párrafo sin línea de firma', { queues: { '12': [[' 1.1PEREZ/JUAN']] } }, /línea de firma/],
-    ['un localizador inválido', { queues: { '12': [{ locator: 'abc' }] } }, /6 caracteres/],
-    ['una firma de otro PNR', { queues: { '12': [{ locator: 'AAAAAA', paragraph: pnr('BBBBBB') }] } }, /es de BBBBBB/],
-    ['el mismo PNR con dos párrafos', { queues: { '12': [pnr('AAAAAA')], '13': [pnr('AAAAAA', 'OTRO')] } }, /dos párrafos/],
-    ['una cola fuera de rango', { queues: { '512': [] } }, /fuera de 0–511/],
+    ['un párrafo sin línea de firma', { queues: { '12': [[' 1.1PEREZ/JUAN']] } }, /signature line/],
+    ['un localizador inválido', { queues: { '12': [{ locator: 'abc' }] } }, /6 uppercase/],
+    ['una firma de otro PNR', { queues: { '12': [{ locator: 'AAAAAA', paragraph: pnr('BBBBBB') }] } }, /is for BBBBBB/],
+    ['el mismo PNR con dos párrafos', { queues: { '12': [pnr('AAAAAA')], '13': [pnr('AAAAAA', 'OTRO')] } }, /two different paragraphs/],
+    ['una cola fuera de rango', { queues: { '512': [] } }, /outside 0–511/],
   ])('rechaza %s', (_name, options, message) => {
     expect(() => createQueueFake(options as QueueFakeOptions)).toThrow(message);
   });

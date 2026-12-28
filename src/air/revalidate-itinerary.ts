@@ -18,12 +18,12 @@ import { rawHooks } from '../http/raw-request.js';
 export const REVALIDATE_ITINERARY_SERVICE = 'revalidateItinerary';
 const PATH = '/v5/shop/flights/revalidate';
 
-/** Body de Revalidate Itinerary v5: el mismo `OTA_AirLowFareSearchRQ` que BFM, con los vuelos fijados. */
+/** Body of Revalidate Itinerary v5: the same `OTA_AirLowFareSearchRQ` as BFM, with the flights fixed. */
 export interface RevalidateItineraryRequest {
   OTA_AirLowFareSearchRQ: OtaAirLowFareSearchRq;
 }
 
-/** `groupedItineraryResponse` con las referencias ya resueltas. */
+/** `groupedItineraryResponse` with its references already resolved. */
 export type RevalidateItineraryResponse = GroupedItineraryResponse;
 
 export async function revalidateItinerary(
@@ -32,7 +32,7 @@ export async function revalidateItinerary(
   options: RequestOptions = {},
 ): Promise<RevalidateItineraryResponse> {
   if (typeof request !== 'object' || request === null || typeof request.OTA_AirLowFareSearchRQ !== 'object') {
-    throw new TypeError('sabre-client: revalidateItinerary espera { OTA_AirLowFareSearchRQ: { ... } }');
+    throw new TypeError('sabre-client: revalidateItinerary expects { OTA_AirLowFareSearchRQ: { ... } }');
   }
   const body = await transport.request<{ groupedItineraryResponse: RawGroupedItineraryResponse }>({
     method: 'POST',
@@ -74,22 +74,23 @@ export function classifyRevalidateItinerary(body: unknown): SabreError | undefin
 }
 
 export interface RevalidateItineraryRequestSource {
-  /** Request de BFM que produjo el itinerario: aporta `Version`, `POS`, pasajeros y `TPA_Extensions`. */
+  /** BFM request that produced the itinerary: provides `Version`, `POS`, passengers and `TPA_Extensions`. */
   search: BargainFinderMaxRequest;
-  /** Grupo del itinerario: aporta la fecha de cada tramo. */
+  /** Group of the itinerary: provides the date of each leg. */
   group: ItineraryGroup;
   itinerary: Itinerary;
 }
 
 /**
- * Arma el request de Revalidate Itinerary para un itinerario devuelto por BFM, fijando cada
- * vuelo en `OriginDestinationInformation[].TPA_Extensions.Flight[]`.
+ * Builds the Revalidate Itinerary request for an itinerary returned by BFM, fixing each flight in
+ * `OriginDestinationInformation[].TPA_Extensions.Flight[]`.
  *
- * - Clases de servicio y fechas: ver `itineraryFlights`. Las horas salen de `time` sin el offset.
- * - `MaxStopsQuantity` es el máximo de conexiones de un tramo, para no rechazar itinerarios
- *   con escala.
- * - `Fixed: false` y `VerificationItinCallLogic: "L"` se copian del ejemplo de Sabre; su
- *   efecto no está documentado.
+ * - Booking classes and dates: see `itineraryFlights`. The times come from `time` without the
+ *   offset.
+ * - `MaxStopsQuantity` is the maximum number of connections in a leg, so that itineraries with
+ *   stops are not rejected.
+ * - `Fixed: false` and `VerificationItinCallLogic: "L"` are copied from Sabre's example; their
+ *   effect is not documented.
  */
 export function buildRevalidateItineraryRequest(source: RevalidateItineraryRequestSource): RevalidateItineraryRequest {
   const { search, group, itinerary } = source;

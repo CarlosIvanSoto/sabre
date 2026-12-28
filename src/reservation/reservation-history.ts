@@ -14,139 +14,144 @@ const NAMESPACE = 'http://webservices.sabre.com/sabreXML/2011/10';
 export type ReservationHistoryOptions = RequestOptions;
 
 /**
- * Un elemento con su acción y su texto: `GeneralInfo` o `RemarkInfo/Remark`. Sabre no publica el
- * catálogo de `action`. En CERT llegaron `A4S` (SSR), `A7` (ticketing), `A9` (teléfono), `AN`
- * (nombre), `APE` (email) y `ADT`. La `A` inicial es un alta y la `X`, una baja.
+ * An item with its action and its text: `GeneralInfo` or `RemarkInfo/Remark`. Sabre does not
+ * publish the catalog of `action`. In CERT these came: `A4S` (SSR), `A7` (ticketing), `A9` (phone),
+ * `AN` (name), `APE` (email) and `ADT`. The leading `A` is an addition and the `X`, a removal.
  */
 export interface ReservationHistoryText {
   /**
-   * `@Action`. Es `''` cuando Sabre no la manda (el sample oficial trae
-   * `<GeneralInfo><Text>INVOICE</Text></GeneralInfo>`); la respuesta trae entonces un `SabreWarning`
-   * `HISTORY_ENTRY_WITHOUT_ACTION`.
+   * `@Action`. It is `''` when Sabre does not send it (the official sample has
+   * `<GeneralInfo><Text>INVOICE</Text></GeneralInfo>`); the response then has a
+   * `HISTORY_ENTRY_WITHOUT_ACTION` `SabreWarning`.
    */
   action: string;
-  /** `Text`, tal cual. Puede traer datos del pasajero. */
+  /** `Text`, as is. It can carry passenger data. */
   text: string;
 }
 
-/** Un `FlightSegment` del historial, tal como estaba en esa transacción. */
+/** A `FlightSegment` of the history, as it was in that transaction. */
 export interface ReservationHistoryFlightSegment {
   /**
-   * `@Action`: `AS` (alta) o `XS` (baja), según las respuestas y el design. Es `''` cuando Sabre
-   * no la manda; la respuesta trae entonces un `SabreWarning` `HISTORY_ENTRY_WITHOUT_ACTION`.
+   * `@Action`: `AS` (addition) or `XS` (removal), according to the responses and the design. It is
+   * `''` when Sabre does not send it; the response then has a `HISTORY_ENTRY_WITHOUT_ACTION`
+   * `SabreWarning`.
    */
   action: string;
-  /** `@Status` en ese momento (`HK`, `HKNN`, `UN`…). */
+  /** `@Status` at that moment (`HK`, `HKNN`, `UN`…). */
   status?: string;
   /** `MarketingAirline@Code`. */
   marketingAirline?: string;
   /** `@FlightNumber`. */
   flightNumber?: string;
-  /** `@ResBookDesigCode`: la clase. */
+  /** `@ResBookDesigCode`: the booking class. */
   bookingClass?: string;
   /** `OriginLocation@LocationCode`. */
   origin?: string;
   /** `DestinationLocation@LocationCode`. */
   destination?: string;
-  /** `@DepartureDateTime` tal cual, sin año (`"12-19T13:10"`). Se resuelve con `resolveHostDate`. */
+  /** `@DepartureDateTime` as is, without a year (`"12-19T13:10"`). Resolve it with `resolveHostDate`. */
   departureDateTime?: string;
-  /** `@ArrivalDateTime` tal cual, sin año. */
+  /** `@ArrivalDateTime` as is, without a year. */
   arrivalDateTime?: string;
   /** `@NumberInParty`. */
   numberInParty?: number;
-  /** `SupplierRef@ID`: el localizador de la aerolínea (`DCAA*DVDMYA`). */
+  /** `SupplierRef@ID`: the airline's locator (`DCAA*DVDMYA`). */
   supplierRef?: string;
 }
 
 /**
- * Un `Seat` del historial (`ItineraryInfo/ReservationItems/Item/Seats/Seat`): un asiento de esa
- * transacción con el vuelo al que pertenece. En un cambio de horario dice qué asientos se quitaron
- * o se reasignaron. El SDK no interpreta `action` ni `status`: Sabre no publica qué significan.
- * No incluye `CustomerName`, el nombre del pasajero: queda solo en la respuesta cruda.
+ * A `Seat` of the history (`ItineraryInfo/ReservationItems/Item/Seats/Seat`): a seat of that
+ * transaction with the flight it belongs to. In a schedule change it tells which seats were removed
+ * or reassigned. The SDK does not interpret `action` or `status`: Sabre does not publish what they
+ * mean. It does not include `CustomerName`, the passenger's name: that is only in the raw response.
  */
 export interface ReservationHistorySeat {
   /**
-   * `@Action`, tal cual: se ha visto `A4G`, `X4G` y `X4G*` (con asterisco, sin confirmar qué
-   * indica). Es `''` cuando Sabre no la manda; la respuesta trae entonces un `SabreWarning`
-   * `HISTORY_ENTRY_WITHOUT_ACTION`.
+   * `@Action`, as is: `A4G`, `X4G` and `X4G*` have been seen (what the asterisk indicates is
+   * not confirmed). It is `''` when Sabre does not send it; the response then has a
+   * `HISTORY_ENTRY_WITHOUT_ACTION` `SabreWarning`.
    */
   action: string;
-  /** `@Status`, dos códigos pegados (`KKKK`, `KKUN`, `NNSS`), tal cual. Su orden está sin confirmar. */
+  /** `@Status`, two codes joined together (`KKKK`, `KKUN`, `NNSS`), as is. Their order is not confirmed. */
   status?: string;
-  /** `@Number`: la asignación del pasajero según el design; en su ejemplo vale `"1.1"`. */
+  /** `@Number`: the passenger assignment according to the design; in its example it is `"1.1"`. */
   number?: string;
   /** `@Type`. */
   type?: string;
   /** `FlightSegment/MarketingAirline@Code`. */
   marketingAirline?: string;
-  /** `FlightSegment@FlightNumber`, o `MarketingAirline@FlightNumber` si falta. */
+  /** `FlightSegment@FlightNumber`, or `MarketingAirline@FlightNumber` if it is missing. */
   flightNumber?: string;
-  /** `FlightSegment@ResBookDesigCode`: la clase. */
+  /** `FlightSegment@ResBookDesigCode`: the booking class. */
   bookingClass?: string;
   /** `FlightSegment/OriginLocation@LocationCode`. */
   origin?: string;
   /** `FlightSegment/DestinationLocation@LocationCode`. */
   destination?: string;
-  /** `FlightSegment@DepartureDateTime` tal cual: `MM-DD`, sin año ni hora (`"12-21"`). */
+  /** `FlightSegment@DepartureDateTime` as is: `MM-DD`, without a year or a time (`"12-21"`). */
   departureDate?: string;
 }
 
-/** Una `AccountingInfo` del historial: la línea de contabilidad, sin sus importes. */
+/** An `AccountingInfo` of the history: the accounting line, without its amounts. */
 export interface ReservationHistoryAccounting {
-  /** `@Action` (`HK` en el design). */
+  /** `@Action` (`HK` in the design). */
   action?: string;
-  /** `@Type`: `R` reembolso, `G` cambio con reembolso, `E` cambio par, `A` cobro adicional, `L` descuento, `B` bulk. */
+  /**
+   * `@Type`: `R` refund, `G` exchange with refund, `E` even exchange, `A` additional collection,
+   * `L` discount, `B` bulk.
+   */
   type?: string;
   /** `@LinkCode`. */
   linkCode?: string;
 }
 
 /**
- * Una transacción del historial (`HistoricalInfo`): quién la firmó, cuándo y desde qué PCC
- * (`ItineraryRef/Source`), y los elementos que cambió. Lo que el SDK no tipa (autos, hoteles,
- * tren, seguros, facturas, importes, el nombre del pasajero de un asiento) queda en la respuesta cruda (`onRawResponse`).
+ * A transaction of the history (`HistoricalInfo`): who signed it, when and from which PCC
+ * (`ItineraryRef/Source`), and the items it changed. What the SDK does not type (cars, hotels,
+ * rail, insurance, invoices, amounts, the passenger name of a seat) is in the raw response
+ * (`onRawResponse`).
  */
 export interface ReservationHistoryTransaction {
-  /** `@RPH`: el número de la firma de la transacción (`HSTSIG`). */
+  /** `@RPH`: the number of the transaction's signature (`HSTSIG`). */
   rph?: number;
-  /** `Source@CreateDateTime`, tal cual: con año y sin zona (`"2026-11-04T17:15"`). */
+  /** `Source@CreateDateTime`, as is: with a year and without a zone (`"2026-11-04T17:15"`). */
   createdAt?: string;
-  /** `Source@CreationAgent`: el sine del agente que firmó. */
+  /** `Source@CreationAgent`: the sine of the agent who signed. */
   agent?: string;
   /** `Source@CreationAgentDutyCode`. */
   agentDutyCode?: string;
   /** `Source@CreationAgentFunctionCode`. */
   agentFunctionCode?: string;
-  /** `Source@PseudoCityCode`: el PCC de la firma del agente. */
+  /** `Source@PseudoCityCode`: the PCC of the agent sine. */
   pcc?: string;
   /**
-   * `Source@AAA_PseudoCityCode`: el PCC del AAA del agente. El sample lo escribe
-   * `AAAPseudoCityCode`, sin guion bajo; el SDK lee los dos.
+   * `Source@AAA_PseudoCityCode`: the PCC of the agent's AAA. The sample writes it
+   * `AAAPseudoCityCode`, without the underscore; the SDK reads both.
    */
   aaaPcc?: string;
-  /** `Source@ReceivedFrom`: el campo de recibido de la transacción. */
+  /** `Source@ReceivedFrom`: the received-from field of the transaction. */
   receivedFrom?: string;
-  /** `ItineraryInfo/ReservationItems/Item/FlightSegment`, en orden. */
+  /** `ItineraryInfo/ReservationItems/Item/FlightSegment`, in order. */
   flightSegments: ReservationHistoryFlightSegment[];
   /**
-   * `ItineraryInfo/ReservationItems/Item/Seats/Seat`, en orden. Es `[]` cuando la transacción no
-   * trae asientos.
+   * `ItineraryInfo/ReservationItems/Item/Seats/Seat`, in order. It is `[]` when the transaction has
+   * no seats.
    */
   seats: ReservationHistorySeat[];
-  /** `GeneralInfo`, en orden: SSR, ticketing, teléfonos, nombres, emails… como texto. */
+  /** `GeneralInfo`, in order: SSR, ticketing, phones, names, emails… as text. */
   generalInfo: ReservationHistoryText[];
-  /** `RemarkInfo/Remark`, en orden. */
+  /** `RemarkInfo/Remark`, in order. */
   remarks: ReservationHistoryText[];
-  /** `AccountingInfo`, en orden. */
+  /** `AccountingInfo`, in order. */
   accounting: ReservationHistoryAccounting[];
 }
 
 export interface ReservationHistoryResponse {
-  /** Las transacciones (`HistoricalInfo`), en el orden de Sabre. */
+  /** The transactions (`HistoricalInfo`), in Sabre's order. */
   transactions: ReservationHistoryTransaction[];
-  /** Los `stl:Warning` de la respuesta. No lanzan. */
+  /** The `stl:Warning` items of the response. They do not throw. */
   warnings: SabreWarning[];
-  /** `eb:Timestamp` de la respuesta de Sabre, en ISO 8601 UTC. Falta si Sabre no lo manda. */
+  /** `eb:Timestamp` of Sabre's response, in ISO 8601 UTC. Missing if Sabre does not send it. */
   respondedAt?: string;
 }
 
@@ -218,7 +223,7 @@ export function parseReservationHistoryResponse(response: SoapResponse): Reserva
     const rphs = [...found.rphs].sort((a, b) => a - b);
     const where = rphs.length === 0 ? '' : ` (RPH ${rphs.join(', ')})`;
     return [
-      new SabreWarning(`${RESERVATION_HISTORY_SERVICE}: ${found.count} ${element} sin Action${where}`, {
+      new SabreWarning(`${RESERVATION_HISTORY_SERVICE}: ${found.count} ${element} without Action${where}`, {
         service: RESERVATION_HISTORY_SERVICE,
         code: HISTORY_ENTRY_WITHOUT_ACTION,
         // Sin `raw`: el sobre trae nombres, SSR y tarjetas. El resumen es solo elemento, cuenta y rph.

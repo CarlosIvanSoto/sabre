@@ -26,25 +26,25 @@ export class SessionReporting {
   }
 
   /**
-   * Ventas del día: el «Summary» del DQB (`TKT_TravelAgencyReportsRQ` / `DailySalesSummaryRQ`
-   * 1.2.2). Una transacción por movimiento del PCC en el día: ventas, reembolsos, voids, EMD y MCO,
-   * sin tope. Sin `date`, da el día en curso, hasta minutos antes de la llamada (producción).
-   * **Trae datos del pasajero** (`passengerName`).
+   * Sales of the day: the DQB "Summary" (`TKT_TravelAgencyReportsRQ` / `DailySalesSummaryRQ`
+   * 1.2.2). One transaction per movement of the PCC in the day: sales, refunds, voids, EMDs and
+   * MCOs, with no limit. Without `date`, it returns the current day, up to minutes before the call
+   * (production). **It carries passenger data** (`passengerName`).
    *
-   * - Las fechas y horas (`transactionDateTime`, `reportDate`) llegan **tal como vienen, sin zona**.
-   *   En producción vienen en hora local del PCC; el SDK no las convierte.
-   * - Solo `status: 'complete'` es el día entero. `incomplete` trae `failedDocuments`, y `deferred`
-   *   quiere decir que Sabre lo dejó en caché o sigue corriendo: hay que volver a pedirlo. El SDK
-   *   no pide `CachedReportRQ`.
-   * - Los importes van como string.
+   * - Dates and times (`transactionDateTime`, `reportDate`) come **exactly as they arrive, without
+   *   a zone**. In production they come in the PCC's local time; the SDK does not convert them.
+   * - Only `status: 'complete'` is the whole day. `incomplete` has `failedDocuments`, and
+   *   `deferred` means that Sabre left it in cache or it is still running: request it again. The
+   *   SDK does not request `CachedReportRQ`.
+   * - Amounts are strings.
    *
-   * Otro PCC necesita Branch Access: sin él, Sabre responde `45100` y el SDK lanza
-   * `SabreBusinessError` (`service: 'dailySalesSummary'`, `code: '45100'`). Lo mismo con `21212`
-   * (versión) y cualquier otro error de la respuesta. Un fallo de autorización del gateway
-   * (`USG_AUTHORIZATION_FAILED`) sale como los demás de la sesión. Un filtro con forma
-   * equivocada lanza `TypeError` sin red.
+   * Another PCC needs Branch Access: without it, Sabre answers `45100` and the SDK throws
+   * `SabreBusinessError` (`service: 'dailySalesSummary'`, `code: '45100'`). The same goes for
+   * `21212` (version) and any other error in the response. A gateway authorization failure
+   * (`USG_AUTHORIZATION_FAILED`) comes like the others of the session. A filter with the wrong
+   * shape throws `TypeError` without reaching the network.
    *
-   * Es una lectura: se reintenta ante fallos de transporte, pero no ante errores de negocio.
+   * It is a read: it is retried on transport failures, but not on business errors.
    */
   async dailySalesSummary(request: DailySalesSummaryRequest = {}, options: DailySalesSummaryOptions = {}): Promise<DailySalesSummaryResult> {
     validateDailySalesSummaryRequest(request);

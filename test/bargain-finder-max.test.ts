@@ -128,7 +128,7 @@ describe('sabre.air.bargainFinderMax', () => {
     const error = await catchError(new Sabre(config({ fetch: router([json(200, { foo: 1 })]) })).air.bargainFinderMax(request));
     expect(error).toBeInstanceOf(SabreError);
     expect(error).toMatchObject({ retryable: false });
-    expect((error as Error).message).toBe('bargainFinderMax: respuesta malformada, falta groupedItineraryResponse');
+    expect((error as Error).message).toBe('bargainFinderMax: malformed response, groupedItineraryResponse is missing');
   });
 
   it('el logger no recibe el raw del error', async () => {

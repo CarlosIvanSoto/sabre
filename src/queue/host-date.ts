@@ -2,18 +2,19 @@
 // ADR-018 (punto 3 y decisiones de la revisión).
 
 /**
- * Cómo se elige el año cuando el texto no lo trae:
+ * How the year is chosen when the text does not have one:
  *
- * - `'past'`: la fecha más reciente que no sea posterior a `referenceDate` (el mismo día cuenta).
- *   Es la regla de los hechos que ya pasaron: la línea de recibido, `placedAt` y `countedAt`.
- * - `'nearest'`: la fecha más cercana a `referenceDate`, hacia adelante o hacia atrás, dentro de
- *   ±6 meses. Es la regla de los segmentos y del plazo de ticketing (`T-`, `TAW`). Con un empate
- *   gana la fecha futura.
+ * - `'past'`: the most recent date that is not later than `referenceDate` (the same day counts). It
+ *   is the rule for things that already happened: the received-from line, `placedAt` and
+ *   `countedAt`.
+ * - `'nearest'`: the date closest to `referenceDate`, forward or backward, within ±6 months. It is
+ *   the rule for segments and for the ticketing deadline (`T-`, `TAW`). On a tie, the future date
+ *   wins.
  */
 export type HostDateDirection = 'past' | 'nearest';
 
 export interface ResolveHostDateOptions {
-  /** Regla del año. Por defecto `'past'`, la de `placedAt` y `countedAt`. */
+  /** Rule for the year. Default: `'past'`, the one for `placedAt` and `countedAt`. */
   direction?: HostDateDirection;
 }
 
@@ -32,31 +33,31 @@ interface HostDate {
 }
 
 /**
- * Convierte una fecha de host en un string ISO sin zona horaria: `'YYYY-MM-DD'`, o
- * `'YYYY-MM-DDTHH:mm'` si el texto trae hora.
+ * Converts a host date into an ISO string without a time zone: `'YYYY-MM-DD'`, or
+ * `'YYYY-MM-DDTHH:mm'` if the text has a time.
  *
- * Formatos que reconoce (sin distinguir mayúsculas, sin espacios a los costados):
+ * Formats it recognizes (case-insensitive, without surrounding spaces):
  *
- * - `06SEP` y `06SEP26`, como en los segmentos, el ticketing y la línea de recibido;
- * - `12-21` y `12-21T07:00`, como el `DateTime` de `QueueCountRS`;
- * - `2024-05-15` y `2024-05-15T13:24`, como el `DateTime` de una línea de cola real.
+ * - `06SEP` and `06SEP26`, as in segments, ticketing and the received-from line;
+ * - `12-21` and `12-21T07:00`, like the `DateTime` of `QueueCountRS`;
+ * - `2024-05-15` and `2024-05-15T13:24`, like the `DateTime` of a real queue line.
  *
- * Si el texto trae año, se usa ese (un año de dos dígitos es del 2000 en adelante). Si no, el año
- * se resuelve contra `referenceDate` con la regla de `options.direction`.
+ * If the text has a year, that one is used (a two-digit year is 2000 or later). If not, the year is
+ * resolved against `referenceDate` with the rule in `options.direction`.
  *
- * `referenceDate` es un `'YYYY-MM-DD'` (puede seguir una hora, que no se usa) o un `Date`, del que
- * se toma el día en UTC. Conviene pasar el día en el calendario del PCC: la regla compara días, y
- * con zonas distintas la referencia puede quedar un día corrida.
+ * `referenceDate` is a `'YYYY-MM-DD'` (a time may follow, which is not used) or a `Date`, from
+ * which the UTC day is taken. Prefer passing the day in the PCC's calendar: the rule compares days,
+ * and with different zones the reference can be one day off.
  *
- * Devuelve `undefined` si el texto no tiene un formato reconocido, si la fecha no existe
- * (`2026-02-29`, `31APR`) o si no hay un año que cumpla la regla (un `29FEB` sin un año bisiesto a
- * menos de 6 meses, con `'nearest'`). Lanza `TypeError` si `referenceDate` no es válida.
+ * Returns `undefined` if the text does not have a recognized format, if the date does not exist
+ * (`2026-02-29`, `31APR`) or if no year satisfies the rule (a `29FEB` without a leap year less than
+ * 6 months away, with `'nearest'`). Throws `TypeError` if `referenceDate` is not valid.
  */
 export function resolveHostDate(text: string, referenceDate: Date | string, options: ResolveHostDateOptions = {}): string | undefined {
   const reference = referenceDay(referenceDate);
   const direction = options.direction ?? 'past';
   if (direction !== 'past' && direction !== 'nearest') {
-    throw new TypeError("sabre-client: direction debe ser 'past' o 'nearest'");
+    throw new TypeError("sabre-client: direction must be 'past' or 'nearest'");
   }
   if (typeof text !== 'string') return undefined;
 
@@ -125,7 +126,7 @@ function resolveYear(month: number, day: number, reference: number, direction: H
 export function referenceDay(referenceDate: Date | string): number {
   if (referenceDate instanceof Date) {
     const time = referenceDate.getTime();
-    if (Number.isNaN(time)) throw new TypeError('sabre-client: referenceDate es un Date inválido');
+    if (Number.isNaN(time)) throw new TypeError('sabre-client: referenceDate is an invalid Date');
     return time - (((time % DAY_MS) + DAY_MS) % DAY_MS);
   }
   if (typeof referenceDate === 'string') {
@@ -135,7 +136,7 @@ export function referenceDay(referenceDate: Date | string): number {
       if (isValidDate(year, month, day)) return dayNumber(year, month, day);
     }
   }
-  throw new TypeError("sabre-client: referenceDate es obligatoria, como 'YYYY-MM-DD' o un Date válido");
+  throw new TypeError("sabre-client: referenceDate is required, as 'YYYY-MM-DD' or a valid Date");
 }
 
 function dayNumber(year: number, month: number, day: number): number {

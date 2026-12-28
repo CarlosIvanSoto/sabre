@@ -26,15 +26,15 @@ const NO_NEW_TICKETS = /no new tickets have been issued/i;
  * Cómo se verifica un void: `tickets.verify` responde si se emitió, no si se anuló.
  * @internal
  */
-export const VERIFY_VOID = 'booking.get (un boleto anulado tiene ticketStatusCode TV)';
+export const VERIFY_VOID = 'booking.get (a voided ticket has ticketStatusCode TV)';
 
-/** `PriceQuoteHandlingMethodEnum` del spec v1.33. */
+/** `PriceQuoteHandlingMethodEnum` in the v1.33 spec. */
 export type PriceQuoteHandlingMethod = 'Reprice' | 'Override' | 'Quit';
 
-/** `FulfillErrorPolicyEnum` del spec v1.33. Sabre usa `ALLOW_PARTIAL_FULFILLMENT` por defecto. */
+/** `FulfillErrorPolicyEnum` in the v1.33 spec. Sabre uses `ALLOW_PARTIAL_FULFILLMENT` by default. */
 export type FulfillErrorPolicy = 'ALLOW_PARTIAL_FULFILLMENT' | 'HALT_ON_INVALID_MINIMUM_CONNECTING_TIME_ERROR';
 
-/** `FormOfPaymentTypeEnum` del spec v1.33 (Fulfill admite un subconjunto según el contenido). */
+/** `FormOfPaymentTypeEnum` in the v1.33 spec (Fulfill accepts a subset, depending on the content). */
 export type FulfillFormOfPaymentType =
   | 'PAYMENTCARD'
   | 'CASH'
@@ -51,7 +51,7 @@ export type FulfillFormOfPaymentType =
   | 'GOVERNMENT_TRAVEL_REQUEST'
   | 'INVOICE';
 
-/** `FulfillFormOfPayment` del spec v1.33. Los campos de tarjeta y cuotas se envían tal cual. */
+/** `FulfillFormOfPayment` in the v1.33 spec. The card and installment fields are sent as is. */
 export interface FulfillFormOfPayment {
   type: FulfillFormOfPaymentType;
   cardTypeCode?: string;
@@ -69,18 +69,18 @@ export interface FulfillFormOfPayment {
   [field: string]: unknown;
 }
 
-/** `PaymentMethod` del spec: índices desde 1 sobre `formsOfPayment`. */
+/** `PaymentMethod` in the spec: indexes into `formsOfPayment`, starting at 1. */
 export interface FulfillPayment {
   primaryFormOfPayment: number;
   secondaryFormOfPayment?: number;
-  /** Importe sobre la segunda forma de pago (`^[0-9]+(\.[0-9]{1,3})?$`). */
+  /** Amount on the second form of payment (`^[0-9]+(\.[0-9]{1,3})?$`). */
   amountOnSecondFormOfPayment?: string;
 }
 
 /**
- * `FulfillQualifiers` del spec. La comisión va en `commissionAmount` **o** `commissionPercentage`,
- * nunca los dos. Un PCC puede exigirla: sin ella, Sabre responde `COMMISSION REQUIRED`
- * (CERT, 2026-11-12).
+ * `FulfillQualifiers` in the spec. The commission goes in `commissionAmount` **or**
+ * `commissionPercentage`, never both. A PCC may require it: without it, Sabre answers
+ * `COMMISSION REQUIRED` (CERT, 2026-11-12).
  */
 export interface FulfillTicketingQualifiers {
   commissionAmount?: string;
@@ -92,42 +92,42 @@ export interface FulfillTicketingQualifiers {
   [field: string]: unknown;
 }
 
-/** `FulfillmentDetails` del spec: una emisión (boletos y, con `ancillaryIds`, EMD). */
+/** `FulfillmentDetails` in the spec: one issuance (tickets and, with `ancillaryIds`, EMDs). */
 export interface FulfillmentDetails {
   payment?: FulfillPayment;
   ticketingQualifiers?: FulfillTicketingQualifiers;
-  /** EMD: los `itemId` de los ancillaries de la reserva. */
+  /** EMD: the `itemId` of the ancillaries in the booking. */
   ancillaryIds?: string[];
-  /** Solo Canadá. */
+  /** Canada only. */
   serviceFee?: Record<string, unknown>;
-  /** Solo NDC. */
+  /** NDC only. */
   payer?: Record<string, unknown>;
 }
 
 /**
- * `PrinterAddress` del spec v1.33. **Un perfil va solo**, en un único elemento de
- * `designatePrinters`; si no, todos los elementos tienen que ser del mismo tipo de impresora.
+ * `PrinterAddress` in the v1.33 spec. **A profile goes on its own**, in a single item of
+ * `designatePrinters`; otherwise, all the items must be of the same printer type.
  */
 export interface FulfillPrinterAddress {
-  /** Perfil de impresoras del PCC de emisión (`PP*`). */
+  /** Printer profile of the issuing PCC (`PP*`). */
   profileNumber?: number;
-  /** Impresora de boletos: LNIATA (`address`) o código de stock (`countryCode`, p. ej. `MX`). */
+  /** Ticket printer: LNIATA (`address`) or stock code (`countryCode`, e.g. `MX`). */
   ticket?: { address?: string; countryCode?: string };
   hardcopy?: { address?: string; spacing?: string };
   invoiceItinerary?: string;
 }
 
-/** `FulfillTicketsRequest` del spec v1.33. */
+/** `FulfillTicketsRequest` in the v1.33 spec. */
 export interface FulfillTicketsRequest {
-  /** Localizador del PNR u Order ID (`^[A-Z0-9]{6,}$`). */
+  /** PNR locator or Order ID (`^[A-Z0-9]{6,}$`). */
   confirmationId: string;
-  /** 1 a 99 emisiones. */
+  /** 1 to 99 issuances. */
   fulfillments: FulfillmentDetails[];
-  /** 1 a 10. En ATPCO hace falta al menos una. */
+  /** 1 to 10. ATPCO needs at least one. */
   formsOfPayment?: FulfillFormOfPayment[];
-  /** En ATPCO hace falta: ver `FulfillPrinterAddress`. */
+  /** ATPCO needs it: see `FulfillPrinterAddress`. */
   designatePrinters?: FulfillPrinterAddress[];
-  /** PCC de emisión (cambio de contexto, `^[A-Z0-9]{3,4}$`). */
+  /** Issuing PCC (context change, `^[A-Z0-9]{3,4}$`). */
   targetPcc?: string;
   bookingSource?: BookingSource;
   errorHandlingPolicy?: FulfillErrorPolicy[];
@@ -136,16 +136,16 @@ export interface FulfillTicketsRequest {
   travelers?: Array<Record<string, unknown>>;
   agency?: Record<string, unknown>;
   generateSingleInvoice?: boolean;
-  /** Espera (0 a 10000 ms) de la validación de *ghost ticket*. */
+  /** Wait (0 to 10000 ms) of the *ghost ticket* validation. */
   commitTicketToBookingWaitTime?: number;
   acceptNegotiatedFare?: boolean;
   /**
-   * **El SDK manda `false` por defecto** (Sabre usa `true`): una emisión automática nunca paga un
-   * precio que nadie vio (ADR-019). Con `false` y un precio nuevo, Sabre responde `PRICE_MISMATCH`.
+   * **The SDK sends `false` by default** (Sabre uses `true`): an automatic issuance never pays a
+   * price that nobody saw (ADR-019). With `false` and a new price, Sabre answers `PRICE_MISMATCH`.
    */
   acceptPriceChanges?: boolean;
   backDatePriceQuoteMethod?: PriceQuoteHandlingMethod;
-  /** **El SDK manda `'Quit'` por defecto** (Sabre usa `Reprice`), por lo mismo que `acceptPriceChanges`. */
+  /** **The SDK sends `'Quit'` by default** (Sabre uses `Reprice`), for the same reason as `acceptPriceChanges`. */
   priceQuoteExpirationMethod?: PriceQuoteHandlingMethod;
   notificationEmail?: 'DEFAULT' | 'INVOICE' | 'ETICKET' | 'ETICKET_PDF' | 'ITINERARY' | 'ITINERARY_PDF';
   returnRequest?: boolean;
@@ -153,10 +153,10 @@ export interface FulfillTicketsRequest {
 
 export interface FulfillTicketsOptions {
   /**
-   * Abortar **después** de mandar el request no deshace la emisión: lanza
-   * `SabreUncertainOutcomeError` con `reason: 'ABORTED'` y el motivo del `signal` en `cause`, sea
-   * un `AbortError`, el `TimeoutError` de `AbortSignal.timeout(ms)` o uno propio. Antes de
-   * mandarlo, el motivo se propaga tal cual y no se emite nada.
+   * Aborting **after** the request is sent does not undo the issuance: it throws
+   * `SabreUncertainOutcomeError` with `reason: 'ABORTED'` and the reason of the `signal` in
+   * `cause`, whether it is an `AbortError`, the `TimeoutError` of `AbortSignal.timeout(ms)` or one
+   * of your own. Before it is sent, the reason is propagated as is and nothing is issued.
    */
   signal?: AbortSignal;
   /**
@@ -165,29 +165,29 @@ export interface FulfillTicketsOptions {
    * `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and it is never retried.
    */
   timeoutInMs?: number;
-  /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */
+  /** Raw response of the last HTTP attempt. The body carries PII: see `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
-  /** Request crudo que se mandó, sin `Authorization`. Trae PII: ver `SabreRawRequest`. */
+  /** Raw request that was sent, without `Authorization`. It carries PII: see `SabreRawRequest`. */
   onRawRequest?: SabreRawRequestCallback;
-  /** No se acepta: la emisión nunca se reintenta. Solo `{ maxRetries: 0 }`, o nada. */
+  /** Not accepted: the issuance is never retried. Only `{ maxRetries: 0 }`, or nothing. */
   retry?: { maxRetries?: number };
 }
 
-/** `FulfillTicket` del spec v1.33. */
+/** `FulfillTicket` in the v1.33 spec. */
 export interface FulfilledTicket {
-  /** Número del documento. Ej.: `0167489825830`. */
+  /** Document number. E.g. `0167489825830`. */
   number: string;
   /** `YYYY-MM-DD`. */
   date: string;
   travelerGivenName?: string;
   travelerSurname?: string;
   payment: BookingTotalValues;
-  /** `Issued`, `Voided` o `Refunded/Exchanged`. */
+  /** `Issued`, `Voided` or `Refunded/Exchanged`. */
   ticketStatusName?: string;
-  /** `TE` (boleto ATPCO), `ME` (EMD), `TO` (NDC); `TV` anulado. */
+  /** `TE` (ATPCO ticket), `ME` (EMD), `TO` (NDC); `TV` voided. */
   ticketStatusCode?: string;
   ticketingPcc?: string;
-  /** Solo ATPCO: el número quedó guardado en el PNR. */
+  /** ATPCO only: the number was committed to the PNR. */
   isCommitted?: boolean;
 }
 
@@ -201,21 +201,21 @@ export interface RawFulfillTicketsResponse {
 }
 
 /**
- * Emisión con boletos reales. **`partial` no es una emisión completa**: hay boletos emitidos, que
- * hay que guardar, y otros que faltan (por ejemplo, `PARTIAL_FULFILLMENT` por un FOID o una
- * tarjeta). No se vuelve a emitir a ciegas: primero `sabre.tickets.verify`.
+ * Issuance with real tickets. **`partial` is not a complete issuance**: there are issued tickets,
+ * which must be stored, and others that are missing (for example, `PARTIAL_FULFILLMENT` because of
+ * a FOID or a card). Do not issue again blindly: `sabre.tickets.verify` first.
  */
 export interface FulfillTicketsResponse {
   status: 'issued' | 'partial';
   confirmationId: string;
   tickets: FulfilledTicket[];
-  /** `warnings[]` y los elementos `WARNING` de `errors[]`. */
+  /** `warnings[]` and the `WARNING` items of `errors[]`. */
   warnings: SabreWarning[];
-  /** Errores que llegaron junto con boletos emitidos (solo en `partial`). */
+  /** Errors that came along with issued tickets (only in `partial`). */
   errors: SabreBusinessError[];
-  /** El `timestamp` de Sabre, tal cual (sin zona). */
+  /** Sabre's `timestamp`, as is (no zone). */
   timestamp?: string;
-  /** Eco del request con los defaults de Sabre completados. */
+  /** Echo of the request with Sabre's defaults filled in. */
   request?: FulfillTicketsRequest;
 }
 
@@ -224,22 +224,22 @@ export function validateFulfillTicketsRequest(request: FulfillTicketsRequest, op
   const fail = (message: string): never => {
     throw new TypeError(`sabre-client: tickets.fulfill ${message}`);
   };
-  if (!isObject(request) || !nonEmpty(request.confirmationId)) fail('espera { confirmationId: string, fulfillments: [...] }');
+  if (!isObject(request) || !nonEmpty(request.confirmationId)) fail('expects { confirmationId: string, fulfillments: [...] }');
   if (!Array.isArray(request.fulfillments) || request.fulfillments.length === 0 || request.fulfillments.length > 99) {
-    fail('necesita fulfillments con 1 a 99 elementos');
+    fail('needs fulfillments with 1 to 99 items');
   }
   for (const [index, fulfillment] of request.fulfillments.entries()) {
     const qualifiers = isObject(fulfillment) ? (fulfillment as FulfillmentDetails).ticketingQualifiers : undefined;
     if (qualifiers?.commissionAmount !== undefined && qualifiers.commissionPercentage !== undefined) {
-      fail(`no combina commissionAmount con commissionPercentage (fulfillments[${index}])`);
+      fail(`cannot combine commissionAmount with commissionPercentage (fulfillments[${index}])`);
     }
   }
   const printers = request.designatePrinters ?? [];
   if (printers.length > 1 && printers.some((printer) => printer.profileNumber !== undefined)) {
-    fail('manda un perfil de impresoras solo, en un único elemento de designatePrinters');
+    fail('accepts a printer profile only on its own, as the single item of designatePrinters');
   }
   const retries = options.retry?.maxRetries;
-  if (retries !== undefined && retries !== 0) fail('no se reintenta nunca: retry.maxRetries solo puede ser 0');
+  if (retries !== undefined && retries !== 0) fail('is never retried: retry.maxRetries can only be 0');
 }
 
 /**
@@ -301,7 +301,7 @@ export interface InFlight {
   operation: string;
   service: string;
   signal?: AbortSignal | undefined;
-  /** Los boletos del request, en un `tickets.void` por `tickets`. */
+  /** The tickets of the request, in a `tickets.void` by `tickets`. */
   requestedTickets?: readonly string[] | undefined;
   /** El `SabreGatewayError` del HTTP no 2xx del propio servicio, si lo hubo (`onHttpError`). */
   reply?: SabreGatewayError | undefined;
@@ -331,28 +331,28 @@ export function uncertainInFlight(error: unknown, flight: InFlight): unknown {
   const { sent, confirmationId, operation, service, signal, requestedTickets, reply } = flight;
   const verify = operation === FULFILL_TICKETS_OPERATION ? 'tickets.verify' : VERIFY_VOID;
   const make = (reason: SabreUncertainOutcomeReason, detail: string) =>
-    new SabreUncertainOutcomeError(`${service}: no se sabe si se hizo (${detail}). Verifica con ${verify} antes de reintentar.`, {
+    new SabreUncertainOutcomeError(`${service}: it is unknown whether the operation was carried out (${detail}). Check with ${verify} before retrying.`, {
       operation,
       confirmationId,
       reason,
       cause: error,
       ...(requestedTickets === undefined ? {} : { requestedTickets }),
     });
-  const aborted = () => make('ABORTED', 'abort con el request ya mandado');
+  const aborted = () => make('ABORTED', 'aborted after the request was sent');
   if (!sent) return error;
   // Antes que lo demás: el motivo del consumidor puede ser un `SabreError` de otra operación.
   if (signal?.aborted === true && error === signal.reason) return aborted();
   if (error instanceof SabreGatewayError && error.protocol === 'rest') {
-    if (error.status === undefined) return make('TRANSPORT', attemptTimeoutMessage(error) ?? 'fallo de red sin respuesta');
-    if (error.status >= 500) return make('GATEWAY_5XX', `HTTP ${error.status} del gateway`);
+    if (error.status === undefined) return make('TRANSPORT', attemptTimeoutMessage(error) ?? 'network failure without a response');
+    if (error.status >= 500) return make('GATEWAY_5XX', `HTTP ${error.status} from the gateway`);
     if (error === reply && error.status >= 400 && !SETTLED_4XX.has(error.status)) {
-      return make('UNPARSEABLE', `HTTP ${error.status} del gateway, sin desenlace conocido`);
+      return make('UNPARSEABLE', `HTTP ${error.status} from the gateway, with no known outcome`);
     }
     if (error === reply && error.status === 429 && error.retryable) return notRetryable(error);
   }
   if (error instanceof SabreError) return error;
   if (signal?.aborted === true || isAbortLike(error)) return aborted();
-  return make('TRANSPORT', 'fallo sin una respuesta legible, con el request ya mandado');
+  return make('TRANSPORT', 'failure without a readable response, after the request was sent');
 }
 
 /** El mismo `SabreGatewayError`, con `retryable: false`. */
@@ -381,7 +381,7 @@ function isAbortLike(error: unknown): boolean {
  */
 export function classifyFulfillTickets(body: unknown, confirmationId: string): SabreError | undefined {
   if (!isObject(body)) {
-    return uncertain('UNPARSEABLE', 'respuesta 2xx sin un objeto JSON', { confirmationId, raw: body });
+    return uncertain('UNPARSEABLE', '2xx response without a JSON object', { confirmationId, raw: body });
   }
   const response = body as RawFulfillTicketsResponse;
   const items = allItems(response);
@@ -406,7 +406,7 @@ export function classifyFulfillTickets(body: unknown, confirmationId: string): S
 
   const notCommitted = tickets.filter((ticket) => ticket.isCommitted === false);
   if (notCommitted.length > 0) {
-    return uncertain('NOT_COMMITTED', `${notCommitted.length} boleto(s) emitido(s) sin guardar en el PNR (ghost ticket)`, context);
+    return uncertain('NOT_COMMITTED', `${notCommitted.length} ticket(s) issued but not committed to the PNR (ghost ticket)`, context);
   }
   if (tickets.length > 0) return undefined;
 
@@ -415,7 +415,7 @@ export function classifyFulfillTickets(body: unknown, confirmationId: string): S
     return toBusinessError(FULFILL_TICKETS_SERVICE, first, { warnings, errors: rest.map((item) => toBusinessError(FULFILL_TICKETS_SERVICE, item)) });
   }
   // Un 2xx sin boletos ni errores: no confirma nada.
-  return uncertain('FULFILLMENT_NOT_CONFIRMED', 'respuesta 2xx sin boletos ni errores', context);
+  return uncertain('FULFILLMENT_NOT_CONFIRMED', '2xx response without tickets or errors', context);
 }
 
 function toFulfillTicketsResponse(response: RawFulfillTicketsResponse, confirmationId: string): FulfillTicketsResponse {
@@ -457,7 +457,7 @@ function uncertain(
   context: { confirmationId: string; tickets?: SabreUncertainTicket[]; warnings?: SabreWarning[]; raw: unknown },
 ): SabreUncertainOutcomeError {
   return new SabreUncertainOutcomeError(
-    `${FULFILL_TICKETS_SERVICE}: no se sabe si emitió (${reason}: ${detail}). Verifica con tickets.verify antes de reintentar.`,
+    `${FULFILL_TICKETS_SERVICE}: it is unknown whether the tickets were issued (${reason}: ${detail}). Check with tickets.verify before retrying.`,
     {
       operation: FULFILL_TICKETS_OPERATION,
       ...context,

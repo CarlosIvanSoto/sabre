@@ -344,7 +344,7 @@ describe('reservation.confirmAirSegments: inciertos', () => {
 
     expect(error).toBeInstanceOf(SabreUncertainOutcomeError);
     expect(error).toMatchObject({ reason, operation: 'reservation.confirmAirSegments', confirmationId: 'AAAAAA', retryable: false });
-    expect((error as Error).message).toContain('Relee el PNR');
+    expect((error as Error).message).toContain('Read the PNR again');
     expect(actions(fetch)).toEqual(['GetReservationRQ', 'UpdateReservationRQ']);
   });
 

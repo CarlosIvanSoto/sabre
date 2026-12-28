@@ -14,28 +14,28 @@ export const TRIP_SEARCH_MAX_ITEMS = 800;
 export type TripSearchType = 'ACTIVE' | 'INACTIVE' | 'BOTH';
 
 export interface SearchByUpdateDateRequest {
-  /** PCC de la búsqueda (`PosCriteria/Pcc`), de 3 o 4 caracteres. Va por operación, sin cambiar de AAA. */
+  /** PCC of the search (`PosCriteria/Pcc`), 3 or 4 characters. It goes per operation, without changing the AAA. */
   pcc: string;
-  /** Inicio de la ventana: un instante, `Date` o ISO 8601 **con** `Z` u offset. */
+  /** Start of the window: an instant, `Date` or ISO 8601 **with** `Z` or an offset. */
   from: Date | string;
-  /** Fin de la ventana: un instante posterior a `from`. */
+  /** End of the window: an instant later than `from`. */
   to: Date | string;
   /**
-   * Zona IANA del PCC, p. ej. `'America/Mexico_City'`. **Obligatoria y sin default**: Sabre lee
-   * `After`/`Before` en hora local, sin zona, y el SDK no conoce la del PCC.
+   * IANA time zone of the PCC, e.g. `'America/Mexico_City'`. **Required, with no default**: Sabre
+   * reads `After`/`Before` in local time, without a zone, and the SDK does not know the PCC's.
    */
   timeZone: string;
   /**
-   * `true` (default): todos los PNR que el PCC puede ver. `false`: solo los que creó ese PCC, así
-   * que se pierden los creados por otro PCC y emitidos por este (producción).
+   * `true` (default): every PNR that the PCC can see. `false`: only those created by that PCC, so
+   * the ones created by another PCC and ticketed by this one are missed (production).
    */
   anyBranch?: boolean;
-  /** `ACTIVE` (default), `INACTIVE` (PNR ya depurados, "Past Date") o `BOTH`. */
+  /** `ACTIVE` (default), `INACTIVE` (PNRs already purged, "Past Date") or `BOTH`. */
   searchType?: TripSearchType;
   /**
-   * `MaxItemsReturned`, de 1 a 800. Default 800. Si hay más PNR que esto, Sabre no corta: responde
-   * `200206` sin lista y el SDK lanza `SabreTripSearchError` con `TOO_MANY_RESULTS` (CERT,
-   * 2026-11-16). Hay que partir la ventana.
+   * `MaxItemsReturned`, 1 to 800. Default: 800. If there are more PNRs than this, Sabre does not
+   * truncate: it answers `200206` without a list and the SDK throws `SabreTripSearchError` with
+   * `TOO_MANY_RESULTS` (CERT, 2026-11-16). Split the window.
    */
   maxItems?: number;
 }
@@ -44,64 +44,64 @@ export type SearchByUpdateDateOptions = RequestOptions;
 
 export interface SearchByUpdateDateReservation {
   locator: string;
-  /** Solo si la vista lo trae. **`TripSearchTN`, la que manda el SDK, no lo trae**: no contar con él. */
+  /** Only if the view has it. **`TripSearchTN`, the one the SDK sends, does not**: do not rely on it. */
   updatedAt?: string;
-  /** `Reservation@PastDate`: un PNR ya depurado (con `searchType` `INACTIVE` o `BOTH`). */
+  /** `Reservation@PastDate`: a PNR already purged (with `searchType` `INACTIVE` or `BOTH`). */
   pastDate?: boolean;
 }
 
-/** Una advertencia de la búsqueda: de Sabre, de un `Reservation@Error` o `TIMEZONE_MISMATCH`. */
+/** A warning of the search: from Sabre, from a `Reservation@Error` or `TIMEZONE_MISMATCH`. */
 export interface SearchByUpdateDateWarning {
-  /** `ErrorCode` de Sabre (`200005`, `200006`), `RESERVATION_ERROR` o `TIMEZONE_MISMATCH`. */
+  /** Sabre's `ErrorCode` (`200005`, `200006`), `RESERVATION_ERROR` or `TIMEZONE_MISMATCH`. */
   code?: string;
   message: string;
 }
 
 export interface SearchByUpdateDateResult {
   /**
-   * `truncated` si `totalResults > numberResults`, `NumberPages > 1` o llega la advertencia
-   * `200006` ("Number of results exceeded view limit or requested PNRs limit"). No es un error:
-   * hay que partir la ventana y volver a pedir. **No es lo que pasa al exceder `maxItems`**: ahí
-   * Sabre responde `200206` y el SDK lanza `TOO_MANY_RESULTS` (CERT, 2026-11-16). `truncated`
-   * queda para la forma que describe la guía, que todavía no se vio en Sabre (Q-136).
+   * `truncated` if `totalResults > numberResults`, `NumberPages > 1` or the `200006` warning
+   * arrives ("Number of results exceeded view limit or requested PNRs limit"). It is not an error:
+   * split the window and request again. **It is not what happens when `maxItems` is exceeded**:
+   * there Sabre answers `200206` and the SDK throws `TOO_MANY_RESULTS` (CERT, 2026-11-16).
+   * `truncated` is for the form that the guide describes, which has not been seen in Sabre yet.
    */
   status: 'complete' | 'truncated';
   pcc: string;
   anyBranch: boolean;
   /**
-   * `from` y `to` como instantes UTC (ISO con `Z`, al segundo) y `after`/`before` tal como se
-   * mandaron a Sabre, en hora local de `timeZone`.
+   * `from` and `to` as UTC instants (ISO with `Z`, to the second) and `after`/`before` exactly as
+   * they were sent to Sabre, in the local time of `timeZone`.
    */
   window: { from: string; to: string; after: string; before: string; timeZone: string };
-  /** Sin repetidos, en el orden de la respuesta. */
+  /** Without duplicates, in response order. */
   reservations: SearchByUpdateDateReservation[];
   numberResults: number;
   totalResults: number;
   warnings: SearchByUpdateDateWarning[];
-  /** `eb:Timestamp` de la respuesta, en UTC con `Z`. Base del corte de la pasada siguiente. */
+  /** `eb:Timestamp` of the response, in UTC with `Z`. Basis for the cutoff of the next run. */
   respondedAt: string;
   /**
-   * Offset de la hora local de Sabre en ese instante, en minutos (`-360` es UTC-6): el `TimeStamp`
-   * de la raíz (local, sin zona) menos `eb:Timestamp` (UTC), redondeado a 15 min. Falta si la
-   * respuesta no trae alguno de los dos.
+   * Offset of Sabre's local time at that instant, in minutes (`-360` is UTC-6): the root
+   * `TimeStamp` (local, without a zone) minus `eb:Timestamp` (UTC), rounded to 15 min. Missing if
+   * the response does not have one of the two.
    */
   sabreLocalOffsetMinutes?: number;
 }
 
-/** Por qué falló una búsqueda (ADR-033). */
+/** Why a search failed (ADR-033). */
 export type TripSearchErrorReason = 'NO_PRIMARY_CRITERIA' | 'CRITERIA_TOO_WEAK' | 'TOO_MANY_RESULTS' | 'SEARCH_TIMEOUT' | 'PCC_NOT_ACCESSIBLE' | 'UNKNOWN';
 
 export interface SabreTripSearchErrorOptions extends Omit<SabreBusinessErrorOptions, 'service'> {
   reason: TripSearchErrorReason;
-  /** `Error@Severity`, tal cual (`MINOR`, `MODERATE`…). */
+  /** `Error@Severity`, as is (`MINOR`, `MODERATE`…). */
   severity?: string;
 }
 
 /**
- * Un `Errors/Error` de `Trip_SearchRS`. Es un `SabreBusinessError` (`service: 'tripSearch'`) con
- * `reason` tipado; `code`, `severity` y el texto (`message`) son los de Sabre. Se clasifica por
- * código y, si no lo hay, por el texto. Los errores no se vieron con un caso real: la forma sale
- * de la guía, y uno con otra forma sale como `UNKNOWN`.
+ * An `Errors/Error` of `Trip_SearchRS`. It is a `SabreBusinessError` (`service: 'tripSearch'`) with
+ * a typed `reason`; `code`, `severity` and the text (`message`) are Sabre's. It is classified by
+ * code and, if there is none, by the text. The errors have not been seen in a real case: the shape
+ * comes from the guide, and one with another shape comes as `UNKNOWN`.
  */
 export class SabreTripSearchError extends SabreBusinessError {
   override name = 'SabreTripSearchError';
@@ -127,19 +127,19 @@ function fail(message: string): never {
 
 function instantOf(value: unknown, field: string): Date {
   if (value instanceof Date) {
-    if (Number.isNaN(value.getTime())) fail(`${field} es un Date inválido`);
+    if (Number.isNaN(value.getTime())) fail(`${field} is an invalid Date`);
     return value;
   }
-  if (typeof value !== 'string') fail(`${field} debe ser un Date o un string ISO 8601 con zona`);
-  if (!INSTANT.test(value)) fail(`${field} debe ser ISO 8601 con Z u offset (recibido: ${value}): sin zona es ambiguo`);
+  if (typeof value !== 'string') fail(`${field} must be a Date or an ISO 8601 string with a zone`);
+  if (!INSTANT.test(value)) fail(`${field} must be ISO 8601 with Z or an offset (received: ${value}): without a zone it is ambiguous`);
   const time = Date.parse(value);
-  if (Number.isNaN(time)) fail(`${field} no es una fecha válida (recibido: ${value})`);
+  if (Number.isNaN(time)) fail(`${field} is not a valid date (received: ${value})`);
   return new Date(time);
 }
 
 /** El formateador de `timeZone`; una zona que `Intl` no conoce lanza `TypeError`. */
 function formatterOf(timeZone: unknown): Intl.DateTimeFormat {
-  if (typeof timeZone !== 'string' || timeZone === '') fail('timeZone es obligatoria: la zona IANA del PCC, p. ej. America/Mexico_City');
+  if (typeof timeZone !== 'string' || timeZone === '') fail('timeZone is required: the IANA time zone of the PCC, e.g. America/Mexico_City');
   try {
     return new Intl.DateTimeFormat('en-US', {
       timeZone,
@@ -152,7 +152,7 @@ function formatterOf(timeZone: unknown): Intl.DateTimeFormat {
       second: '2-digit',
     });
   } catch {
-    fail(`timeZone no es una zona IANA válida (recibido: ${timeZone})`);
+    fail(`timeZone is not a valid IANA time zone (received: ${timeZone})`);
   }
 }
 
@@ -182,16 +182,16 @@ export interface ResolvedSearchByUpdateDate {
 
 /** Valida el request sin red y lo resuelve: `TypeError` si algo no tiene la forma esperada. */
 export function resolveSearchByUpdateDateRequest(request: SearchByUpdateDateRequest): ResolvedSearchByUpdateDate {
-  if (typeof request !== 'object' || request === null) fail('recibe { pcc, from, to, timeZone, anyBranch?, searchType?, maxItems? }');
+  if (typeof request !== 'object' || request === null) fail('takes { pcc, from, to, timeZone, anyBranch?, searchType?, maxItems? }');
   const { pcc, anyBranch = true, searchType = 'ACTIVE', maxItems = TRIP_SEARCH_MAX_ITEMS } = request;
-  if (typeof pcc !== 'string' || !PCC.test(pcc)) fail('pcc debe tener 3 o 4 letras mayúsculas o dígitos');
+  if (typeof pcc !== 'string' || !PCC.test(pcc)) fail('pcc must have 3 or 4 uppercase letters or digits');
   const formatter = formatterOf(request.timeZone);
   const from = instantOf(request.from, 'from');
   const to = instantOf(request.to, 'to');
-  if (from.getTime() >= to.getTime()) fail('from debe ser anterior a to');
-  if (typeof anyBranch !== 'boolean') fail('anyBranch debe ser un boolean');
-  if (!SEARCH_TYPES.includes(searchType)) fail(`searchType debe ser ${SEARCH_TYPES.join(', ')}`);
-  if (!Number.isInteger(maxItems) || maxItems < 1 || maxItems > TRIP_SEARCH_MAX_ITEMS) fail(`maxItems debe ser un entero de 1 a ${TRIP_SEARCH_MAX_ITEMS}`);
+  if (from.getTime() >= to.getTime()) fail('from must be earlier than to');
+  if (typeof anyBranch !== 'boolean') fail('anyBranch must be a boolean');
+  if (!SEARCH_TYPES.includes(searchType)) fail(`searchType must be ${SEARCH_TYPES.join(', ')}`);
+  if (!Number.isInteger(maxItems) || maxItems < 1 || maxItems > TRIP_SEARCH_MAX_ITEMS) fail(`maxItems must be an integer from 1 to ${TRIP_SEARCH_MAX_ITEMS}`);
   return {
     pcc,
     anyBranch,
@@ -298,7 +298,7 @@ function tripSearchError(message: TripSearchMessage, response: SoapResponse, res
 }
 
 function malformed(detail: string, response: SoapResponse): SabreGatewayError {
-  return new SabreGatewayError(`${TRIP_SEARCH_SERVICE}: respuesta no reconocida (${detail})`, { protocol: 'soap', retryable: false, raw: response.raw });
+  return new SabreGatewayError(`${TRIP_SEARCH_SERVICE}: unrecognized response (${detail})`, { protocol: 'soap', retryable: false, raw: response.raw });
 }
 
 /** El `TimeStamp` de la raíz (hora local, sin zona) menos `respondedAt` (UTC), redondeado a 15 min. */
@@ -336,9 +336,9 @@ export function parseSearchByUpdateDateResponse(response: SoapResponse, resolved
     );
 
   const list = node(payload.ReservationsList);
-  if (list === undefined) throw malformed('Trip_SearchRS sin ReservationsList ni Errors', response);
+  if (list === undefined) throw malformed('Trip_SearchRS without ReservationsList or Errors', response);
   const respondedAt = response.respondedAt;
-  if (respondedAt === undefined) throw malformed('sin eb:Timestamp', response);
+  if (respondedAt === undefined) throw malformed('without eb:Timestamp', response);
 
   const warnings: SearchByUpdateDateWarning[] = [
     ...response.warnings.map((warning) => (warning.code === undefined ? { message: warning.message } : { code: warning.code, message: warning.message })),
@@ -373,7 +373,7 @@ export function parseSearchByUpdateDateResponse(response: SoapResponse, resolved
     if (offset !== expected) {
       warnings.push({
         code: 'TIMEZONE_MISMATCH',
-        message: `Sabre respondió en ${formatOffset(offset)} y ${resolved.window.timeZone} es ${formatOffset(expected)} en ese instante: la ventana puede estar corrida ${Math.abs(offset - expected)} min`,
+        message: `Sabre answered in ${formatOffset(offset)} and ${resolved.window.timeZone} is ${formatOffset(expected)} at that instant: the window may be shifted by ${Math.abs(offset - expected)} min`,
       });
     }
   }

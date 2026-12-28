@@ -14,7 +14,7 @@ export interface Anonymizer {
 }
 
 // @public
-export type AnonymizerLeak = 'secreto' | 'localizador' | 'nombre' | 'línea del PNR' | 'token';
+export type AnonymizerLeak = 'secret' | 'locator' | 'name' | 'pnrLine' | 'token';
 
 // @public (undocumented)
 export interface AnonymizerOptions {
@@ -189,24 +189,24 @@ export type QueueFakeDownlineCause = 'INVALID_TICKET_STOCK' | 'COMMISSION_REQUIR
 
 // @public
 export type QueueFakeFulfillOutcome = 'issued'
-/** Emite y avisa `PARTIAL_FULFILLMENT`. */
+/** Issues the tickets and warns with `PARTIAL_FULFILLMENT`. */
 | 'partial'
 /**
-* Fuerza un incierto. `issued` dice si la reserva queda emitida de verdad, para probar la
-* verificación. Por defecto: sí con `UNABLE_TO_RETRIEVE_TICKETS`, `INTERNAL_SERVER_TIMEOUT`,
-* `NOT_COMMITTED` (el boleto existe pero no aparece en el PNR), `TRANSPORT`, `GATEWAY_5XX`,
-* `UNPARSEABLE` y `ABORTED`; no con `FULFILLMENT_NOT_CONFIRMED`, `DOWNLINE_SERVICE_ERROR` y
+* Forces an uncertain outcome. `issued` tells whether the booking really ends up issued, to test the
+* verification. Default: yes with `UNABLE_TO_RETRIEVE_TICKETS`, `INTERNAL_SERVER_TIMEOUT`,
+* `NOT_COMMITTED` (the ticket exists but does not appear in the PNR), `TRANSPORT`, `GATEWAY_5XX`,
+* `UNPARSEABLE` and `ABORTED`; no with `FULFILLMENT_NOT_CONFIRMED`, `DOWNLINE_SERVICE_ERROR` and
 * `PAYMENT_CARD_ISSUE`.
 */
 | {
     uncertain: Exclude<SabreUncertainOutcomeReason, 'END_TRANSACTION_PROBLEM'>;
     issued?: boolean;
 }
-/** Un `DOWNLINE_SERVICE_ERROR` de CERT, con su texto real. No emite. */
+/** A `DOWNLINE_SERVICE_ERROR` from CERT, with its real text. It does not issue. */
 | {
     downline: QueueFakeDownlineCause;
 }
-/** Un error del catálogo de Fulfill que no emite (p. ej. `PRICE_MISMATCH`). */
+/** An error from the Fulfill catalog that does not issue (e.g. `PRICE_MISMATCH`). */
 | {
     error: string;
     description?: string;
@@ -337,20 +337,20 @@ export interface QueueFakeTripSearchReservation {
 // @public
 export type QueueFakeVoidOutcome = 'voided'
 /**
-* Fuerza un incierto. `voided` dice si el void se hizo de verdad; por defecto, sí. `UNPARSEABLE`
-* responde HTML: un 200 `{}`, uno solo con avisos o un error como `SYSTEM_SLOW_DOWN` no se pueden
-* forzar, pero dan la misma clase y la misma `reason`.
+* Forces an uncertain outcome. `voided` tells whether the void was really carried out; default: yes.
+* `UNPARSEABLE` answers HTML. A 200 with `{}` or with only warnings, or an error like
+* `SYSTEM_SLOW_DOWN`, cannot be forced, but they give the same class and the same `reason`.
 */
 | {
     uncertain: 'END_TRANSACTION_PROBLEM' | 'INTERNAL_SERVER_TIMEOUT' | 'DOWNLINE_SERVICE_ERROR' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED';
     voided?: boolean;
 }
 /**
-* Anula el primer boleto vigente (en `tickets.void` por `tickets`, el primero del request), no
-* cancela la reserva y responde un error junto con `voidedTickets`. Necesita dos o más boletos
-* que anular y no va con `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, con la que ese error sería
-* un aviso: si no se cumple, el fake responde un 400 `NOT_SIMULATED` que lo explica
-* (`SabreGatewayError`), no anula nada y deja el desenlace en la lista.
+* Voids the first live ticket (in `tickets.void` by `tickets`, the first one in the request), does
+* not cancel the booking and answers an error together with `voidedTickets`. It needs two or more
+* tickets to void and does not go with `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, with which that
+* error would be a warning: if this is not met, the fake answers a 400 `NOT_SIMULATED` that explains
+* it (`SabreGatewayError`), voids nothing and leaves the outcome in the list.
 */
 | {
     uncertain: 'PARTIALLY_APPLIED';
@@ -448,22 +448,22 @@ export interface ReservationHistoryTransaction {
 // @public
 export type SabreUncertainOutcomeReason = 'UNABLE_TO_RETRIEVE_TICKETS' | 'FULFILLMENT_NOT_CONFIRMED' | 'INTERNAL_SERVER_TIMEOUT' | 'DOWNLINE_SERVICE_ERROR' | 'PAYMENT_CARD_ISSUE' | 'END_TRANSACTION_PROBLEM' | 'NOT_COMMITTED' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED'
 /**
-* `PREVIOUS ENTRY ACTIVE` como `stl:Error` en una escritura con End Transaction
-* (`reservation.confirmAirSegments`, `reservation.removeAirSegments`): Sabre ya agotó sus
-* reintentos internos y una entrada del mismo request puede seguir en curso. Como SOAP fault es
+* `PREVIOUS ENTRY ACTIVE` as `stl:Error` in a write with End Transaction
+* (`reservation.confirmAirSegments`, `reservation.removeAirSegments`): Sabre already used up its
+* internal retries, and an entry of the same request may still be running. As a SOAP fault it is
 * `GATEWAY_5XX`.
 */
 | 'PREVIOUS_ENTRY_ACTIVE'
 /**
-* Un `UpdateReservationRQ` de ADR-034 que Sabre rechazó con `Errors`, pero con evidencia de que
-* una parte se aplicó: un `Results/UpdateResult` `SUCCESS` (`reservation.removeAirSegments` o
-* `reservation.confirmAirSegments`), o, en `removeAirSegments`, un segmento pedido que ya no
-* está en un `Reservation` que trae segmentos aéreos. Sin `IgnoreTransaction`: lo commiteado no
-* se deshace.
+* An `UpdateReservationRQ` of ADR-034 that Sabre rejected with `Errors`, but with evidence that
+* part of it was applied: a `Results/UpdateResult` `SUCCESS` (`reservation.removeAirSegments` or
+* `reservation.confirmAirSegments`), or, in `removeAirSegments`, a requested segment that is no
+* longer in a `Reservation` that contains air segments. Without `IgnoreTransaction`: what was
+* committed is not undone.
 *
-* También un void que anuló solo una parte, con los anulados en `tickets`: en `booking.cancel` con
-* `VOID` y en `tickets.void`, un error junto con `voidedTickets` (va en `cause`); en
-* `tickets.void`, además, menos boletos que los pedidos o un aviso `UNABLE_TO_VOID_TICKET`, sin
+* Also a void that voided only some of the tickets, with those in `tickets`: in `booking.cancel`
+* with `VOID` and in `tickets.void`, an error together with `voidedTickets` (it goes in `cause`); in
+* `tickets.void`, also fewer tickets than requested or an `UNABLE_TO_VOID_TICKET` warning, without
 * `ALLOW_PARTIAL_CANCEL`.
 */
 | 'PARTIALLY_APPLIED';

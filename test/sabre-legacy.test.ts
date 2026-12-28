@@ -36,7 +36,7 @@ describe('parseEprUsername', () => {
     ['separador de v2 sin el prefijo V1', '2468:T9PK:AA'],
   ])('rechaza un username sin formato EPR: %s', (_, input) => {
     expect(() => parseEprUsername(input)).toThrow(TypeError);
-    expect(() => parseEprUsername(input)).toThrow(/^sabre-client: credentials\.username debe tener el formato/);
+    expect(() => parseEprUsername(input)).toThrow(/^sabre-client: credentials\.username must have the format/);
   });
 
   it.each<[string, string]>([
@@ -47,7 +47,7 @@ describe('parseEprUsername', () => {
     ['DEVCENTER, que es un group y no un PCC', 'V1:2468:DEVCENTER:EXT'],
   ])('rechaza un PCC %s', (_, input) => {
     expect(() => parseEprUsername(input)).toThrow(TypeError);
-    expect(() => parseEprUsername(input)).toThrow('sabre-client: el PCC de credentials.username debe tener 3 o 4 caracteres alfanuméricos');
+    expect(() => parseEprUsername(input)).toThrow('sabre-client: the PCC in credentials.username must have 3 or 4 alphanumeric characters');
   });
 
   it('no repite el username en el mensaje de error', () => {
@@ -82,13 +82,13 @@ describe('resolveSessionCredentials', () => {
   ])('rechaza una credencial a medias: %s', (_, extra) => {
     const credentials = { username: 'V1:2468:T9PK:AA', password, ...extra };
     expect(() => resolveSessionCredentials(credentials)).toThrow(TypeError);
-    expect(() => resolveSessionCredentials(credentials)).toThrow(/^sabre-client: credentials\.clientId y credentials\.clientSecret van juntos/);
+    expect(() => resolveSessionCredentials(credentials)).toThrow(/^sabre-client: credentials\.clientId and credentials\.clientSecret go together/);
   });
 
   it.each<[string, Record<string, unknown>, RegExp]>([
-    ['clientId vacío', { clientId: ' ', clientSecret }, /credentials\.clientId debe ser un string no vacío/],
-    ['clientSecret vacío', { clientId, clientSecret: '' }, /credentials\.clientSecret debe ser un string no vacío/],
-    ['clientId no string', { clientId: 42, clientSecret }, /credentials\.clientId debe ser un string no vacío/],
+    ['clientId vacío', { clientId: ' ', clientSecret }, /credentials\.clientId must be a non-empty string/],
+    ['clientSecret vacío', { clientId, clientSecret: '' }, /credentials\.clientSecret must be a non-empty string/],
+    ['clientId no string', { clientId: 42, clientSecret }, /credentials\.clientId must be a non-empty string/],
   ])('rechaza %s', (_, extra, message) => {
     const credentials = { username: 'V1:2468:T9PK:AA', password, ...extra } as never;
     expect(() => resolveSessionCredentials(credentials)).toThrow(TypeError);
@@ -128,11 +128,11 @@ describe('SabreLegacy', () => {
   });
 
   it.each<[string, SabreConfig, RegExp]>([
-    ['username sin formato EPR', v2({ username: '2468' }), /credentials\.username debe tener el formato/],
-    ['PCC inválido', v2({ username: 'V1:2468:T9PK12:AA' }), /el PCC de credentials\.username/],
-    ['solo clientId', v2({ username: 'V1:2468:T9PK:AA', clientId }), /van juntos/],
-    ['solo clientSecret', v2({ username: 'V1:2468:T9PK:AA', clientSecret }), /van juntos/],
-    ['config inválida', { environment: 'cert' } as never, /environment debe ser 'sandbox' o 'production'/],
+    ['username sin formato EPR', v2({ username: '2468' }), /credentials\.username must have the format/],
+    ['PCC inválido', v2({ username: 'V1:2468:T9PK12:AA' }), /the PCC in credentials\.username/],
+    ['solo clientId', v2({ username: 'V1:2468:T9PK:AA', clientId }), /go together/],
+    ['solo clientSecret', v2({ username: 'V1:2468:T9PK:AA', clientSecret }), /go together/],
+    ['config inválida', { environment: 'cert' } as never, /environment must be 'sandbox' or 'production'/],
   ])('falla en el constructor, sin red: %s', (_, input, message) => {
     const fetch = mockFetch();
     const withFetch = { ...input, fetch } as SabreConfig;

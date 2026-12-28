@@ -149,10 +149,10 @@ describe('buildBookingFlightDetails con seats', () => {
 
   it('el mensaje dice que los índices empiezan en 1', () => {
     expect(() => buildBookingFlightDetails({ ...sample(), seats: [{ segmentIndex: 0, travelerIndex: 1, number: '13A' }] })).toThrow(
-      'pide el vuelo 0, y hay 2 (empieza en 1)',
+      'asks for flight 0, and there are 2 (starting at 1)',
     );
     expect(() => buildBookingFlightDetails({ ...sample(), seats: [{ segmentIndex: 1, travelerIndex: 0, number: '13A' }] })).toThrow(
-      'pide el viajero 0, y hay 2 (empieza en 1)',
+      'asks for traveler 0, and there are 2 (starting at 1)',
     );
   });
 });

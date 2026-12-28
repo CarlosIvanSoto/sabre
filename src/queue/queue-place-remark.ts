@@ -4,18 +4,18 @@
 import { isInstructionCode } from './instruction-code.js';
 import { MAX_QUEUE_NUMBER } from './queue-ref.js';
 
-/** Un remark `QUEUE_PLACE` ya separado en sus partes. */
+/** A `QUEUE_PLACE` remark already split into its parts. */
 export interface QueuePlaceRemark {
-  /** El PCC de la cola, de 3 o 4 caracteres alfanuméricos (`'Q1W'`, `'AB12'`). */
+  /** The PCC of the queue, 3 or 4 alphanumeric characters (`'Q1W'`, `'AB12'`). */
   pcc: string;
   /**
-   * La fecha de la colocación, `DDMMM` sin año, tal cual llegó (`'25SEP'`). El año se resuelve con
-   * `resolveHostDate(date, referenceDate)`.
+   * The date of the placement, `DDMMM` without a year, exactly as it arrived (`'25SEP'`). Resolve
+   * the year with `resolveHostDate(date, referenceDate)`.
    */
   date: string;
-  /** El número de cola, de 0 a 511. */
+  /** The queue number, 0 to 511. */
   queue: number;
-  /** El PIC (prefatory instruction code), de 0 a 191 o de 200 a 254. Llega con ceros a la izquierda. */
+  /** The PIC (prefatory instruction code), 0 to 191 or 200 to 254. It comes with leading zeros. */
   pic: number;
 }
 
@@ -29,14 +29,13 @@ const MONTHS = new Set(['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 
 const REMARK = /^([A-Z0-9]{3,4})(\d{2})([A-Z]{3})(\d{1,3})\/(\d{1,3})$/;
 
 /**
- * Parsea el `text` de un remark `QUEUE_PLACE` de Get Booking (`remarks[].type === 'QUEUE_PLACE'`).
- * La forma es la de Q-090: `Q1W25SEP146/015` da
- * `{ pcc: 'Q1W', date: '25SEP', queue: 146, pic: 15 }`.
+ * Parses the `text` of a `QUEUE_PLACE` remark of Get Booking (`remarks[].type === 'QUEUE_PLACE'`).
+ * E.g. `Q1W25SEP146/015` gives `{ pcc: 'Q1W', date: '25SEP', queue: 146, pic: 15 }`.
  *
- * Devuelve `null` si el texto no tiene esa forma, o si el día no está entre 01 y 31, el mes entre
- * `JAN` y `DEC`, la cola entre 0 y 511, o el PIC en 0–191 o 200–254. No lanza: con un valor que no
- * es un string también devuelve `null`. Ignora los espacios a los costados. Sabre manda el texto en
- * mayúsculas, así que uno en minúsculas da `null`.
+ * Returns `null` if the text does not have that shape, or if the day is not between 01 and 31, the
+ * month between `JAN` and `DEC`, the queue between 0 and 511, or the PIC in 0–191 or 200–254. It
+ * does not throw: with a value that is not a string it also returns `null`. It ignores surrounding
+ * spaces. Sabre sends the text in uppercase, so a lowercase one gives `null`.
  */
 export function parseQueuePlaceRemark(text: string): QueuePlaceRemark | null {
   if (typeof text !== 'string') return null;

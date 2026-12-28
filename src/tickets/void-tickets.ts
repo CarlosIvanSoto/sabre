@@ -44,47 +44,49 @@ const TICKET_NUMBER = /^[0-9A-Z]{13}(\/[0-9]{2})?$/;
 /** What both forms of `VoidTicketsRequest` share: everything except which tickets to void. */
 export interface VoidTicketsRequestBase {
   /**
-   * Sin valor, Sabre aplica `HALT_ON_ERROR`: se detiene en el primer error. Con
-   * `ALLOW_PARTIAL_CANCEL` sigue con los demás boletos: si faltó alguno, `status` es `partial`.
+   * If not set, Sabre applies `HALT_ON_ERROR`: it stops at the first error. With
+   * `ALLOW_PARTIAL_CANCEL` it goes on with the other tickets: if at least one is missing, `status`
+   * is `partial`.
    */
   errorHandlingPolicy?: CancelBookingErrorPolicy;
-  /** PCC que emitió los boletos. Sin valor, el del token. */
+  /** PCC that issued the tickets. If not set, the one of the token. */
   targetPcc?: string;
-  /** Firma del cambio en el PNR. Sabre usa `LW CANCEL API` por defecto. */
+  /** Signature of the change in the PNR. Sabre uses `LW CANCEL API` by default. */
   receivedFrom?: string;
-  /** `email` o `queuePlacement`, no los dos. Se envía tal cual. */
+  /** `email` or `queuePlacement`, not both. It is sent as is. */
   notification?: CancelBookingNotification;
 }
 
-/** Los boletos a anular, por número. */
+/** The tickets to void, by number. */
 export interface VoidTicketsByNumberRequest extends VoidTicketsRequestBase {
   /**
-   * De 1 a 12 números de 13 caracteres, todos de la misma reserva. Dos con los mismos 13
-   * caracteres lanzan `TypeError` sin red, aunque cambie el sufijo `/NN`.
+   * 1 to 12 numbers of 13 characters, all from the same booking. Two with the same 13 characters
+   * throw `TypeError` without reaching the network, even if the `/NN` suffix differs.
    */
   tickets: readonly string[];
   confirmationId?: never;
 }
 
-/** Todos los boletos de la reserva. */
+/** All the tickets of the booking. */
 export interface VoidTicketsByBookingRequest extends VoidTicketsRequestBase {
-  /** Localizador del PNR u Order ID. */
+  /** PNR locator or Order ID. */
   confirmationId: string;
   tickets?: never;
 }
 
 /**
- * `tickets` o `confirmationId`, **nunca los dos**: juntos, Sabre responde HTTP 200 con
- * `INVALID_FLAGS_COMBINATION` y no anula nada (CERT). El SDK lanza `TypeError` sin red.
+ * `tickets` or `confirmationId`, **never both**: together, Sabre answers HTTP 200 with
+ * `INVALID_FLAGS_COMBINATION` and voids nothing (CERT). The SDK throws `TypeError` without reaching
+ * the network.
  */
 export type VoidTicketsRequest = VoidTicketsByNumberRequest | VoidTicketsByBookingRequest;
 
 export interface VoidTicketsOptions {
   /**
-   * Abortar **después** de mandar el request no deshace el void: lanza
-   * `SabreUncertainOutcomeError` con `reason: 'ABORTED'` y el motivo del `signal` en `cause`, sea
-   * un `AbortError`, el `TimeoutError` de `AbortSignal.timeout(ms)` o uno propio. Antes de
-   * mandarlo, el motivo se propaga tal cual.
+   * Aborting **after** the request is sent does not undo the void: it throws
+   * `SabreUncertainOutcomeError` with `reason: 'ABORTED'` and the reason of the `signal` in
+   * `cause`, whether it is an `AbortError`, the `TimeoutError` of `AbortSignal.timeout(ms)` or one
+   * of your own. Before it is sent, the reason is propagated as is.
    */
   signal?: AbortSignal;
   /**
@@ -93,15 +95,15 @@ export interface VoidTicketsOptions {
    * `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and it is never retried.
    */
   timeoutInMs?: number;
-  /** Respuesta cruda del último intento HTTP: ver `SabreRawResponse`. */
+  /** Raw response of the last HTTP attempt: see `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
-  /** Request crudo que se mandó, sin `Authorization`: ver `SabreRawRequest`. */
+  /** Raw request that was sent, without `Authorization`: see `SabreRawRequest`. */
   onRawRequest?: SabreRawRequestCallback;
-  /** No se acepta: el void nunca se reintenta. Solo `{ maxRetries: 0 }`, o nada. */
+  /** Not accepted: the void is never retried. Only `{ maxRetries: 0 }`, or nothing. */
   retry?: { maxRetries?: number };
 }
 
-/** Eco del request con los defaults de Sabre completados. */
+/** Echo of the request with Sabre's defaults filled in. */
 export interface VoidTicketsRequestEcho extends VoidTicketsRequestBase {
   tickets?: string[];
   confirmationId?: string;
@@ -116,25 +118,25 @@ export interface RawVoidTicketsResponse {
   errors?: BookingResponseError[];
 }
 
-/** Void con éxito: al menos un boleto anulado, y ningún error que no sea un aviso. */
+/** Successful void: at least one ticket voided, and no error other than a warning. */
 export interface VoidTicketsResponse {
   timestamp?: string;
   request?: VoidTicketsRequestEcho;
   /**
-   * `partial`: se anularon menos boletos que los pedidos, o Sabre avisó `UNABLE_TO_VOID_TICKET`.
-   * Solo con `ALLOW_PARTIAL_CANCEL`: con `HALT_ON_ERROR`, un faltante lanza
+   * `partial`: fewer tickets were voided than requested, or Sabre warned `UNABLE_TO_VOID_TICKET`.
+   * Only with `ALLOW_PARTIAL_CANCEL`: with `HALT_ON_ERROR`, a missing one throws
    * `SabreUncertainOutcomeError`.
    *
-   * Por `confirmationId` el SDK no sabe cuántos boletos tenía la reserva: `partial` sale solo con
-   * ese aviso. Si `warnings` trae otros, `voided` **no confirma** que no faltara alguno: revisa los
-   * `ticketStatusCode` con `sabre.booking.get`.
+   * By `confirmationId` the SDK does not know how many tickets the booking had: `partial` comes
+   * only with that warning. If `warnings` has others, `voided` **does not confirm** that none is
+   * missing: check the `ticketStatusCode` values with `sabre.booking.get`.
    */
   status: 'voided' | 'partial';
-  /** Los boletos que se anularon. */
+  /** The tickets that were voided. */
   voidedTickets: string[];
   /**
-   * Elementos de `errors[]` con `category: WARNING`, p. ej. `UNABLE_TO_VOID_TICKET`. Un `partial`
-   * puede llegar sin avisos: para saber qué faltó, compara tu lista con `voidedTickets`.
+   * Items of `errors[]` with `category: WARNING`, e.g. `UNABLE_TO_VOID_TICKET`. A `partial` can
+   * come without warnings: to know what is missing, compare your list with `voidedTickets`.
    */
   warnings: SabreWarning[];
 }
@@ -187,28 +189,28 @@ export async function voidTickets(transport: RestTransport, request: VoidTickets
 
 function validateVoidTicketsRequest(request: VoidTicketsRequest, options: VoidTicketsOptions): void {
   if (!isObject(request)) {
-    throw new TypeError('sabre-client: tickets.void espera { tickets: string[] } o { confirmationId: string }');
+    throw new TypeError('sabre-client: tickets.void expects { tickets: string[] } or { confirmationId: string }');
   }
   const { tickets, confirmationId } = request as { tickets?: unknown; confirmationId?: unknown };
   if (tickets !== undefined && confirmationId !== undefined) {
-    throw new TypeError('sabre-client: tickets.void no combina tickets con confirmationId');
+    throw new TypeError('sabre-client: tickets.void cannot combine tickets with confirmationId');
   }
   if (tickets === undefined) {
     if (!nonEmpty(confirmationId)) {
-      throw new TypeError('sabre-client: tickets.void espera { tickets: string[] } o { confirmationId: string }');
+      throw new TypeError('sabre-client: tickets.void expects { tickets: string[] } or { confirmationId: string }');
     }
   } else if (!Array.isArray(tickets) || tickets.length === 0 || tickets.length > MAX_TICKETS) {
-    throw new TypeError(`sabre-client: tickets.void espera de 1 a ${MAX_TICKETS} boletos en tickets`);
+    throw new TypeError(`sabre-client: tickets.void expects 1 to ${MAX_TICKETS} tickets in tickets`);
   } else if (!tickets.every((ticket) => typeof ticket === 'string' && TICKET_NUMBER.test(ticket))) {
-    throw new TypeError('sabre-client: tickets.void espera números de boleto de 13 caracteres, sin guiones');
+    throw new TypeError('sabre-client: tickets.void expects ticket numbers of 13 characters, without hyphens');
   } else if (new Set(tickets.map(documentNumber)).size !== tickets.length) {
     // El segundo podría fallar con el primero ya anulado. Sin fuente de qué significa `/NN`, `A/01`
     // y `A/02` cuentan como el mismo boleto: la respuesta no permitiría saber cuál faltó.
-    throw new TypeError('sabre-client: tickets.void no admite boletos repetidos en tickets (mismos 13 caracteres, aunque cambie el sufijo /NN)');
+    throw new TypeError('sabre-client: tickets.void does not accept repeated tickets in tickets (same 13 characters, even if the /NN suffix differs)');
   }
   const maxRetries = options.retry?.maxRetries;
   if (maxRetries !== undefined && maxRetries !== 0) {
-    throw new TypeError('sabre-client: tickets.void no se reintenta (retry.maxRetries solo puede ser 0). Verifica con booking.get antes de reintentar.');
+    throw new TypeError('sabre-client: tickets.void is never retried (retry.maxRetries can only be 0). Check with booking.get before retrying.');
   }
 }
 
@@ -229,7 +231,7 @@ function validateVoidTicketsRequest(request: VoidTicketsRequest, options: VoidTi
  * En los inciertos, el `SabreBusinessError` va en `cause` si lo hay.
  */
 export function classifyVoidTickets(body: unknown, request: VoidTicketsRequest): SabreError | undefined {
-  if (!isObject(body)) return uncertain('UNPARSEABLE', 'respuesta 2xx sin un objeto JSON', request, { raw: body });
+  if (!isObject(body)) return uncertain('UNPARSEABLE', '2xx response without a JSON object', request, { raw: body });
   const response = body as RawVoidTicketsResponse;
   const items = responseErrors(response);
   const voided = voidedOf(response);
@@ -246,19 +248,20 @@ export function classifyVoidTickets(body: unknown, request: VoidTicketsRequest):
     return uncertain('END_TRANSACTION_PROBLEM', readableDescription(pending.description) ?? 'Confirmation is pending', request, context);
   }
   const timeout = items.find((item) => item.type === INTERNAL_SERVER_TIMEOUT);
-  if (timeout !== undefined) return uncertain('INTERNAL_SERVER_TIMEOUT', timeout.description ?? 'Sabre agotó su tiempo', request, context);
+  if (timeout !== undefined) return uncertain('INTERNAL_SERVER_TIMEOUT', timeout.description ?? 'Sabre timed out', request, context);
 
   if (voided.length > 0) {
-    if (failure !== undefined) return uncertain('PARTIALLY_APPLIED', `${voided.length} boleto(s) ya anulado(s) y un error ${failure.code}`, request, context);
+    if (failure !== undefined)
+      return uncertain('PARTIALLY_APPLIED', `${voided.length} ticket(s) already voided and an error ${failure.code}`, request, context);
     if (isIncomplete(response, request) && request.errorHandlingPolicy !== 'ALLOW_PARTIAL_CANCEL') {
-      return uncertain('PARTIALLY_APPLIED', `${voided.length} boleto(s) anulado(s), y faltó alguno`, request, context);
+      return uncertain('PARTIALLY_APPLIED', `${voided.length} ticket(s) voided, and at least one was not reported as voided`, request, context);
     }
     return undefined;
   }
   const outcome = voidFailureOutcome(items, { singleTicket: request.tickets?.length === 1, unreadable: hasUnreadableVoid(body) });
   if (outcome === 'rejected' && failure !== undefined) return failure;
   const codes = items.map((item) => item.type).filter(nonEmpty);
-  const detail = `respuesta 2xx sin voidedTickets legibles${codes.length === 0 ? ' ni un error reconocible' : `, con ${codes.join(', ')}`}`;
+  const detail = `2xx response without readable voidedTickets${codes.length === 0 ? ' or a recognizable error' : `, with ${codes.join(', ')}`}`;
   return uncertain(outcome === 'rejected' ? 'UNPARSEABLE' : outcome, detail, request, context);
 }
 
@@ -312,7 +315,7 @@ function uncertain(
   context: { tickets?: Array<{ number: string }>; warnings?: SabreWarning[]; raw: unknown; cause?: unknown },
 ): SabreUncertainOutcomeError {
   return new SabreUncertainOutcomeError(
-    `${VOID_TICKETS_SERVICE}: no se sabe si el void se hizo completo (${reason}: ${detail}). Verifica con ${VERIFY_VOID} antes de reintentar.`,
+    `${VOID_TICKETS_SERVICE}: it is unknown whether the void was fully completed (${reason}: ${detail}). Check with ${VERIFY_VOID} before retrying.`,
     {
       operation: VOID_TICKETS_OPERATION,
       confirmationId: request.confirmationId ?? '',

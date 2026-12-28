@@ -6,19 +6,19 @@
 // ADR-034. Solo Web
 // Standard APIs.
 
-/** Un segmento aéreo sembrado, con los campos que el SDK lee de `Segment/Air` y `Segment/Product`. */
+/** A seeded air segment, with the fields that the SDK reads from `Segment/Air` and `Segment/Product`. */
 export interface QueueFakeAirSegment {
-  /** `Air@id`: el que se pasa en `expectedSegmentIds` o `segmentIds`. Único dentro del PNR. */
+  /** `Air@id`: the one passed in `expectedSegmentIds` or `segmentIds`. Unique within the PNR. */
   id: string;
   /**
-   * `Product@id`: el que borra `ProductUpdate op="D"`. Por defecto, igual a `id`, como en los
-   * ejemplos oficiales. Uno distinto, o `null` para omitir `Product`, sirve para forzar
-   * `SEGMENT_ID_MISMATCH` (ADR-034, precisión 11). Único dentro del PNR.
+   * `Product@id`: the one that `ProductUpdate op="D"` deletes. Default: the same as `id`, as in the
+   * official examples. A different one, or `null` to omit `Product`, is for forcing
+   * `SEGMENT_ID_MISMATCH` (ADR-034). Unique within the PNR.
    */
   productId?: string | null;
   /**
-   * `Air@sequence`: el orden en el itinerario. Por defecto, la posición en la lista (1, 2…).
-   * Después de una baja, los que quedan se renumeran de 1 en adelante, como en los ejemplos.
+   * `Air@sequence`: the order in the itinerary. Default: the position in the list (1, 2…). After a
+   * removal, the ones left are renumbered from 1 on, as in the examples.
    */
   sequence?: number;
   /** `ActionCode`: `TK`, `UN`, `HX`, `HK`, `KK`… */
@@ -27,50 +27,52 @@ export interface QueueFakeAirSegment {
   flightNumber?: string;
   from?: string;
   to?: string;
-  /** Hora local sin zona, como la manda Sabre (`'2021-03-30T11:45:00'`). */
+  /** Local time without a zone, as Sabre sends it (`'2021-03-30T11:45:00'`). */
   departure?: string;
   arrival?: string;
 }
 
-/** Un PNR para las escrituras de ADR-034 (`confirmAirSegments` y `removeAirSegments`). */
+/** A PNR for the ADR-034 writes (`confirmAirSegments` and `removeAirSegments`). */
 export interface QueueFakeReservation {
-  /** Localizador de 6 caracteres alfanuméricos en mayúscula. */
+  /** Locator of 6 uppercase alphanumeric characters. */
   locator: string;
-  /** Los segmentos aéreos, en el orden del PNR. */
+  /** The air segments, in PNR order. */
   segments: readonly QueueFakeAirSegment[];
 }
 
-/** Las `reason` de `SabreUncertainOutcomeError` que el fake sabe producir en `UpdateReservationRQ`. */
+/** The `reason` values of `SabreUncertainOutcomeError` that the fake can produce in `UpdateReservationRQ`. */
 export type QueueFakeReservationUpdateUncertainReason =
   'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED' | 'END_TRANSACTION_PROBLEM' | 'PREVIOUS_ENTRY_ACTIVE';
 
 /**
- * El desenlace de un `UpdateReservationRQ`. Sin forzar, `'applied'`.
- * - `'applied'`: escribe y responde `Success` con el PNR: `CONFIRM-ALL` pasa los `TK` a `HK`, y
- *   cada `ProductUpdate op="D"` borra su segmento.
- * - `'notApplied'`: responde `Success` con el PNR sin cambios; el SDK avisa `NOT_APPLIED`. Cada
- *   baja trae su `UpdateResult` con `Status="SUCCESS"`, como la fixture `delete-not-applied`.
- * - `{ notApplied: { status? } }`: igual, pero el `UpdateResult@Status` de cada baja es `status`
- *   (p. ej. `'FAILED'`), que también suma a `NOT_APPLIED` (ADR-034, precisión 13). Solo tiene
- *   efecto en `removeAirSegments`: `CONFIRM-ALL` no trae `UpdateResult`, así que en
- *   `confirmAirSegments` el `status` se ignora y es igual que `'notApplied'`.
- * - `{ sideEffects }`: escribe lo pedido y además cambia segmentos que nadie pidió, por `Air@id`:
- *   `null` lo borra y un `ActionCode` le pone ese status. Para forzar `UNEXPECTED_CHANGE`
- *   (precisión 13), en los dos métodos.
- * - `{ error, removed? }`: un `Errors/Error` de Sabre sin `Success`. Sin `removed`, no escribe;
- *   con `700432`, `700411`, `700408` y `500810`, el texto por defecto es el de las fuentes, y
- *   después el SDK manda `IgnoreTransactionLLSRQ`. `removed` (ids `Air@id` de bajas pedidas en
- *   ese Update) fuerza una baja parcial: esos segmentos sí se borran, y la respuesta trae el PNR
- *   sin ellos y su `UpdateResult` `SUCCESS`, para `PARTIALLY_APPLIED` (precisión 12).
- * - `{ uncertain, applied? }`: el SDK lanza `SabreUncertainOutcomeError` con esa `reason`.
- *   `applied` dice si el cambio queda guardado en el fake, para probar la relectura. Por
- *   defecto, sí con `END_TRANSACTION_PROBLEM` y no con las demás. Solo `END_TRANSACTION_PROBLEM`
- *   trae el PNR en la respuesta; con las demás, `applied: true` no deja evidencia en ella. Por
- *   ejemplo, `PREVIOUS_ENTRY_ACTIVE` responde solo `Errors`, así que el SDK da
- *   `PREVIOUS_ENTRY_ACTIVE` igual (no `PARTIALLY_APPLIED`). Lo revela el reintento en una sesión
- *   nueva: `noop` en `confirmAirSegments`, `SEGMENT_NOT_FOUND` en `removeAirSegments`.
+ * The outcome of an `UpdateReservationRQ`. If not forced, `'applied'`.
+ * - `'applied'`: writes and answers `Success` with the PNR: `CONFIRM-ALL` moves the `TK` segments
+ *   to `HK`, and each `ProductUpdate op="D"` deletes its segment.
+ * - `'notApplied'`: answers `Success` with the PNR unchanged; the SDK warns with `NOT_APPLIED`.
+ *   Each removal has its `UpdateResult` with `Status="SUCCESS"`, like the `delete-not-applied`
+ *   fixture.
+ * - `{ notApplied: { status? } }`: the same, but the `UpdateResult@Status` of each removal is
+ *   `status` (e.g. `'FAILED'`), which also adds to `NOT_APPLIED` (ADR-034). It only has an effect
+ *   in `removeAirSegments`: `CONFIRM-ALL` has no `UpdateResult`, so in `confirmAirSegments` the
+ *   `status` is ignored and it is the same as `'notApplied'`.
+ * - `{ sideEffects }`: writes what was requested and also changes segments that nobody requested,
+ *   by `Air@id`: `null` deletes it and an `ActionCode` sets that status. For forcing
+ *   `UNEXPECTED_CHANGE`, in both methods.
+ * - `{ error, removed? }`: an `Errors/Error` from Sabre without `Success`. Without `removed`, it
+ *   does not write; with `700432`, `700411`, `700408` and `500810`, the default text is that of the
+ *   sources, and then the SDK sends `IgnoreTransactionLLSRQ`. `removed` (`Air@id` ids of removals
+ *   requested in that Update) forces a partial removal: those segments are deleted, and the
+ *   response has the PNR without them and their `UpdateResult` `SUCCESS`, for `PARTIALLY_APPLIED`.
+ * - `{ uncertain, applied? }`: the SDK throws `SabreUncertainOutcomeError` with that `reason`.
+ *   `applied` tells whether the change is saved in the fake, to test reading the PNR again.
+ *   Default: yes with `END_TRANSACTION_PROBLEM` and no with the others. Only
+ *   `END_TRANSACTION_PROBLEM` has the PNR in the response; with the others, `applied: true` leaves
+ *   no evidence in it. For example, `PREVIOUS_ENTRY_ACTIVE` answers only `Errors`, so the SDK gives
+ *   `PREVIOUS_ENTRY_ACTIVE` all the same (not `PARTIALLY_APPLIED`). The retry in a new session
+ *   reveals it: `noop` in `confirmAirSegments`, `SEGMENT_NOT_FOUND` in `removeAirSegments`.
  *
- * El fake no simula el AAA: un `700408` (`No PNR in AAA`) solo sale si se fuerza como `error`.
+ * The fake does not simulate the AAA: a `700408` (`No PNR in AAA`) only comes if it is forced as
+ * `error`.
  */
 export type QueueFakeReservationUpdateOutcome =
   | 'applied'
@@ -81,11 +83,11 @@ export type QueueFakeReservationUpdateOutcome =
   | { uncertain: QueueFakeReservationUpdateUncertainReason; applied?: boolean };
 
 export interface QueueFakeReservationUpdate {
-  /** Los PNR que se pueden leer y modificar. Un localizador no sembrado da `700226` en la lectura. */
+  /** The PNRs that can be read and changed. A locator that was not seeded gives `700226` in the read. */
   reservations?: readonly QueueFakeReservation[];
   /**
-   * Desenlaces forzados, en orden: cada `UpdateReservationRQ` que llega consume el primero que
-   * queda. Un `noop` o un `SEGMENTS_CHANGED` no mandan Update, así que no consumen ninguno.
+   * Forced outcomes, in order: each `UpdateReservationRQ` that arrives consumes the first one left.
+   * A `noop` or a `SEGMENTS_CHANGED` does not send an Update, so it does not consume any.
    */
   outcomes?: readonly QueueFakeReservationUpdateOutcome[];
 }
@@ -166,33 +168,33 @@ interface Stored {
 const FIELDS = ['marketingCarrier', 'flightNumber', 'from', 'to', 'departure', 'arrival'] as const;
 
 function toReservation(value: QueueFakeReservation, label: string): Stored {
-  if (typeof value !== 'object' || value === null) fail(`${label} debe ser un objeto`);
-  if (typeof value.locator !== 'string' || !LOCATOR.test(value.locator)) fail(`${label}.locator debe tener 6 caracteres alfanuméricos en mayúscula`);
-  if (!Array.isArray(value.segments)) fail(`${label}.segments debe ser una lista`);
+  if (typeof value !== 'object' || value === null) fail(`${label} must be an object`);
+  if (typeof value.locator !== 'string' || !LOCATOR.test(value.locator)) fail(`${label}.locator must have 6 uppercase alphanumeric characters`);
+  if (!Array.isArray(value.segments)) fail(`${label}.segments must be a list`);
   const ids = new Set<string>();
   const products = new Set<string>();
   const segments = value.segments.map((segment, index): Segment => {
     const at = `${label}.segments[${index}]`;
-    if (typeof segment !== 'object' || segment === null) fail(`${at} debe ser un objeto`);
-    if (typeof segment.id !== 'string' || segment.id.trim() === '') fail(`${at}.id debe ser un texto no vacío`);
-    if (ids.has(segment.id)) fail(`${at}.id '${segment.id}' está repetido en el PNR`);
+    if (typeof segment !== 'object' || segment === null) fail(`${at} must be an object`);
+    if (typeof segment.id !== 'string' || segment.id.trim() === '') fail(`${at}.id must be a non-empty string`);
+    if (ids.has(segment.id)) fail(`${at}.id '${segment.id}' is repeated in the PNR`);
     ids.add(segment.id);
     if (segment.productId !== undefined && segment.productId !== null && (typeof segment.productId !== 'string' || segment.productId.trim() === '')) {
-      fail(`${at}.productId debe ser un texto no vacío o null`);
+      fail(`${at}.productId must be a non-empty string or null`);
     }
     const productId = segment.productId === null ? undefined : (segment.productId ?? segment.id);
     if (productId !== undefined) {
-      if (products.has(productId)) fail(`${at}.productId '${productId}' está repetido en el PNR`);
+      if (products.has(productId)) fail(`${at}.productId '${productId}' is repeated in the PNR`);
       products.add(productId);
     }
-    if (typeof segment.status !== 'string' || !STATUS.test(segment.status)) fail(`${at}.status debe ser un ActionCode de dos letras mayúsculas (TK, HK…)`);
+    if (typeof segment.status !== 'string' || !STATUS.test(segment.status)) fail(`${at}.status must be an ActionCode of two uppercase letters (TK, HK…)`);
     const sequence = segment.sequence ?? index + 1;
-    if (!Number.isInteger(sequence) || sequence < 1) fail(`${at}.sequence debe ser un entero ≥ 1`);
+    if (!Number.isInteger(sequence) || sequence < 1) fail(`${at}.sequence must be an integer ≥ 1`);
     const fields: Segment['fields'] = {};
     for (const key of FIELDS) {
       const found = segment[key];
       if (found === undefined) continue;
-      if (typeof found !== 'string' || found === '') fail(`${at}.${key} debe ser un texto no vacío`);
+      if (typeof found !== 'string' || found === '') fail(`${at}.${key} must be a non-empty string`);
       fields[key] = found;
     }
     return { id: segment.id, productId, sequence, status: segment.status, fields };
@@ -205,39 +207,39 @@ function toOutcome(value: unknown, label: string): QueueFakeReservationUpdateOut
   if (typeof value === 'object' && value !== null) {
     if ('error' in value) {
       const error = node((value as { error: unknown }).error);
-      if (error === undefined || typeof error.code !== 'string' || error.code === '') fail(`${label}.error necesita un code`);
-      if (error.message !== undefined && typeof error.message !== 'string') fail(`${label}.error.message debe ser un texto`);
-      if (error.severity !== undefined && typeof error.severity !== 'string') fail(`${label}.error.severity debe ser un texto`);
+      if (error === undefined || typeof error.code !== 'string' || error.code === '') fail(`${label}.error needs a code`);
+      if (error.message !== undefined && typeof error.message !== 'string') fail(`${label}.error.message must be a string`);
+      if (error.severity !== undefined && typeof error.severity !== 'string') fail(`${label}.error.severity must be a string`);
       const { removed } = value as { removed?: unknown };
       if (removed !== undefined && (!Array.isArray(removed) || removed.length === 0 || !removed.every((id) => typeof id === 'string' && id !== ''))) {
-        fail(`${label}.removed debe ser una lista no vacía de ids`);
+        fail(`${label}.removed must be a non-empty list of ids`);
       }
       return value as QueueFakeReservationUpdateOutcome;
     }
     if ('notApplied' in value) {
       const notApplied = node((value as { notApplied: unknown }).notApplied);
-      if (notApplied === undefined) fail(`${label}.notApplied debe ser un objeto`);
+      if (notApplied === undefined) fail(`${label}.notApplied must be an object`);
       if (notApplied.status !== undefined && (typeof notApplied.status !== 'string' || notApplied.status === ''))
-        fail(`${label}.notApplied.status debe ser un texto no vacío`);
+        fail(`${label}.notApplied.status must be a non-empty string`);
       return value as QueueFakeReservationUpdateOutcome;
     }
     if ('sideEffects' in value) {
       const effects = node((value as { sideEffects: unknown }).sideEffects);
-      if (effects === undefined || Object.keys(effects).length === 0) fail(`${label}.sideEffects debe ser un objeto con al menos un id`);
+      if (effects === undefined || Object.keys(effects).length === 0) fail(`${label}.sideEffects must be an object with at least one id`);
       for (const [id, status] of Object.entries(effects)) {
         if (status !== null && (typeof status !== 'string' || !STATUS.test(status)))
-          fail(`${label}.sideEffects['${id}'] debe ser null o un ActionCode de dos letras mayúsculas`);
+          fail(`${label}.sideEffects['${id}'] must be null or an ActionCode of two uppercase letters`);
       }
       return value as QueueFakeReservationUpdateOutcome;
     }
     if ('uncertain' in value) {
       const { uncertain, applied } = value as { uncertain: unknown; applied?: unknown };
-      if (!UNCERTAIN_REASONS.has(String(uncertain))) fail(`${label}.uncertain debe ser una de ${[...UNCERTAIN_REASONS].join(' | ')}`);
-      if (applied !== undefined && typeof applied !== 'boolean') fail(`${label}.applied debe ser boolean`);
+      if (!UNCERTAIN_REASONS.has(String(uncertain))) fail(`${label}.uncertain must be one of ${[...UNCERTAIN_REASONS].join(' | ')}`);
+      if (applied !== undefined && typeof applied !== 'boolean') fail(`${label}.applied must be a boolean`);
       return value as QueueFakeReservationUpdateOutcome;
     }
   }
-  fail(`${label} debe ser 'applied', 'notApplied', { notApplied }, { sideEffects }, { error } o { uncertain }`);
+  fail(`${label} must be 'applied', 'notApplied', { notApplied }, { sideEffects }, { error } or { uncertain }`);
 }
 
 const segmentXml = (segment: Segment): string => {
@@ -277,7 +279,7 @@ const root = (name: 'GetReservationRS' | 'UpdateReservationRS', inner: string) =
   `<stl19:${name} xmlns:stl19="${NAMESPACE}" Version="1.19.0">${inner}</stl19:${name}>`;
 
 const notSimulated = (detail: string): ReservationUpdateReply => ({
-  fault: { code: 'soap-env:Client.InvalidAction', text: `sabre-client/testing: ${detail} no está simulado` },
+  fault: { code: 'soap-env:Client.InvalidAction', text: `sabre-client/testing: ${detail} is not simulated` },
 });
 
 /**
@@ -288,12 +290,12 @@ export function createReservationUpdateHandler(
   options: QueueFakeReservationUpdate | undefined,
   record: (call: { command: ReservationUpdateFakeCommand; locator?: string; receivedFrom?: string }) => void,
 ) {
-  if (options !== undefined && (typeof options !== 'object' || options === null)) fail('reservationUpdate debe ser un objeto');
+  if (options !== undefined && (typeof options !== 'object' || options === null)) fail('reservationUpdate must be an object');
   const stored = new Map<string, Stored>();
   for (const [index, value] of (options?.reservations ?? []).entries()) {
     const label = `reservationUpdate.reservations[${index}]`;
     const pnr = toReservation(value, label);
-    if (stored.has(pnr.locator)) fail(`${label}: el PNR ${pnr.locator} está sembrado dos veces`);
+    if (stored.has(pnr.locator)) fail(`${label}: PNR ${pnr.locator} is seeded twice`);
     stored.set(pnr.locator, pnr);
   }
   const outcomes = (options?.outcomes ?? []).map((outcome, index) => toOutcome(outcome, `reservationUpdate.outcomes[${index}]`));
@@ -327,8 +329,8 @@ export function createReservationUpdateHandler(
     const locator = read.get(session);
     record({ command: 'updateReservation', ...(locator === undefined ? {} : { locator }), ...(receivedFrom === undefined ? {} : { receivedFrom }) });
     const pnr = locator === undefined ? undefined : stored.get(locator);
-    if (pnr === undefined) return notSimulated('UpdateReservationRQ sin un GetReservationRQ previo en la sesión');
-    if (text(node(rq.RequestType)?.['@commitTransaction']) !== 'true') return notSimulated('UpdateReservationRQ sin commitTransaction="true"');
+    if (pnr === undefined) return notSimulated('UpdateReservationRQ without a previous GetReservationRQ in the session');
+    if (text(node(rq.RequestType)?.['@commitTransaction']) !== 'true') return notSimulated('UpdateReservationRQ without commitTransaction="true"');
 
     const steps: ((segments: readonly Segment[]) => Segment[])[] = [];
     /** Las bajas pedidas, en orden: cada una lleva su `UpdateResult` en `Results`; `CONFIRM-ALL` no trae ninguno (como el ejemplo). */
@@ -343,14 +345,14 @@ export function createReservationUpdateHandler(
       } else if (product !== undefined && text(product['@op']) === 'D') {
         const productId = text(product['@id']) ?? '';
         const target = pnr.segments.find((segment) => segment.productId === productId);
-        if (target === undefined) return notSimulated(`ProductUpdate op="D" de un segmento que no está en el PNR ('${productId}')`);
+        if (target === undefined) return notSimulated(`ProductUpdate op="D" of a segment that is not in the PNR ('${productId}')`);
         steps.push(remove(productId));
         deletes.push({ updateId, id: target.id, productId });
       } else {
-        return notSimulated('ese ReservationUpdateItem');
+        return notSimulated('that ReservationUpdateItem');
       }
     }
-    if (steps.length === 0) return notSimulated('UpdateReservationRQ sin ReservationUpdateItem');
+    if (steps.length === 0) return notSimulated('UpdateReservationRQ without ReservationUpdateItem');
 
     const outcome = outcomes.shift() ?? 'applied';
     const save = (segments: Segment[], renumbered: boolean) => {
@@ -391,7 +393,7 @@ export function createReservationUpdateHandler(
     if ('sideEffects' in outcome) {
       const effects = Object.entries(outcome.sideEffects);
       const missing = effects.find(([id]) => !pnr.segments.some((segment) => segment.id === id));
-      if (missing !== undefined) return notSimulated(`sideEffects de un segmento que no está en el PNR ('${missing[0]}')`);
+      if (missing !== undefined) return notSimulated(`sideEffects of a segment that is not in the PNR ('${missing[0]}')`);
       const requested = steps.reduce<Segment[]>((current, step) => step(current), [...pnr.segments]);
       const effect = new Map(effects);
       const changed = requested.flatMap((segment) => {
@@ -404,12 +406,12 @@ export function createReservationUpdateHandler(
     }
     if ('error' in outcome) {
       const { code, message, severity } = outcome.error;
-      const errors = errorXml(code, message ?? KNOWN_ERRORS[code] ?? 'sabre-client/testing: error forzado', severity ?? 'MODERATE');
+      const errors = errorXml(code, message ?? KNOWN_ERRORS[code] ?? 'sabre-client/testing: forced error', severity ?? 'MODERATE');
       if (outcome.removed === undefined) return { action: 'UpdateReservationRS', payload: root('UpdateReservationRS', errors) };
       // Baja parcial (precisión 12): solo las bajas de `removed` quedan guardadas.
       const removed = new Set(outcome.removed);
       const outside = [...removed].find((id) => !deletes.some((item) => item.id === id));
-      if (outside !== undefined) return notSimulated(`removed con un id que no es una baja de ese Update ('${outside}')`);
+      if (outside !== undefined) return notSimulated(`removed with an id that is not a removal of that Update ('${outside}')`);
       save(
         pnr.segments.filter((segment) => !removed.has(segment.id)),
         true,
@@ -427,12 +429,12 @@ export function createReservationUpdateHandler(
       case 'ABORTED':
         return 'abort';
       case 'GATEWAY_5XX':
-        return { fault: { code: 'soap-env:Server.SystemError', text: 'sabre-client/testing: 500 forzado' } };
+        return { fault: { code: 'soap-env:Server.SystemError', text: 'sabre-client/testing: forced 500' } };
       case 'UNPARSEABLE':
-        return { html: '<html>sabre-client/testing: cuerpo ilegible forzado</html>' };
+        return { html: '<html>sabre-client/testing: forced unreadable body</html>' };
       case 'END_TRANSACTION_PROBLEM':
         // Supuesto del fake: no hay fuente del texto de un `Success` con `Errors` (precisión 3).
-        return success(errorXml('END_TRANSACTION_PROBLEM', 'sabre-client/testing: Success con Errors forzado', 'MODERATE'));
+        return success(errorXml('END_TRANSACTION_PROBLEM', 'sabre-client/testing: forced Success with Errors', 'MODERATE'));
       case 'PREVIOUS_ENTRY_ACTIVE':
         return { action: 'UpdateReservationRS', payload: root('UpdateReservationRS', errorXml('PREVIOUS_ENTRY_ACTIVE', 'PREVIOUS ENTRY ACTIVE', 'MODERATE')) };
     }

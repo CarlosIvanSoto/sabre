@@ -153,7 +153,7 @@ describe('queue.activity: formas raras', () => {
     const { session } = await openWith(xml(200, soap(payload)));
     const error = await rejection(session.queue.activity());
     expect(error).toBeInstanceOf(SabreGatewayError);
-    expect((error as Error).message).toMatch(/^queueAnalysis: respuesta no reconocida/);
+    expect((error as Error).message).toMatch(/^queueAnalysis: unrecognized response/);
     expect((error as SabreGatewayError).raw).toContain('<QueueAnalysisRS');
   });
 
@@ -195,11 +195,11 @@ describe('queue.activity: cola y rango (#203)', () => {
   });
 
   it.each<[string, unknown, string]>([
-    ['queue y range juntos', { queue: 20, range: { start: 1, end: 25 } }, 'queue.activity recibe queue o range, no los dos: Sabre no los combina'],
-    ['un range con start ≥ end', { range: { start: 9, end: 2 } }, 'range.start debe ser menor que range.end (para una sola cola, usa queue)'],
-    ['un range fuera de 0–511', { range: { start: 1, end: 600 } }, 'range.end debe ser un número de cola entero de 0 a 511'],
-    ['una queue inválida', { queue: { name: 'S' } }, "queue: 'S' es una cola alfabética: pasa 'S', no { name: 'S' }"],
-    ['un request que no es objeto', 'QA', 'queue.activity recibe { pcc?, queue?, range? }'],
+    ['queue y range juntos', { queue: 20, range: { start: 1, end: 25 } }, 'queue.activity takes queue or range, not both: Sabre does not combine them'],
+    ['un range con start ≥ end', { range: { start: 9, end: 2 } }, 'range.start must be less than range.end (for a single queue, use queue)'],
+    ['un range fuera de 0–511', { range: { start: 1, end: 600 } }, 'range.end must be an integer queue number from 0 to 511'],
+    ['una queue inválida', { queue: { name: 'S' } }, "queue: 'S' is an alphabetic queue: pass 'S', not { name: 'S' }"],
+    ['un request que no es objeto', 'QA', 'queue.activity takes { pcc?, queue?, range? }'],
   ])('%s lanza TypeError sin red', async (_name, request, message) => {
     const { fetch, session } = await openWith();
     const error = await rejection(session.queue.activity(request as never));

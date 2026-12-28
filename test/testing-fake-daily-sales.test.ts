@@ -141,7 +141,7 @@ describe('reporting.dailySalesSummary contra el fake', () => {
   it.each([
     [{ p8x1: {} }, 'PCC'],
     [{ P8X1: { '12NOV': [] } }, 'YYYY-MM-DD'],
-    [{ P8X1: { '2026-03-12': { transactions: 'x' } } }, 'lista de transacciones'],
+    [{ P8X1: { '2026-03-12': { transactions: 'x' } } }, 'list of transactions'],
     [{ P8X1: { '2026-03-12': { transactions: [], status: 'late' } } }, 'status'],
     [{ P8X1: { '2026-03-12': [{ documentType: 'TKT' }] } }, 'transactionCode'],
   ])('una siembra inválida (%j) falla al crear el fake', (dailySales, message) => {

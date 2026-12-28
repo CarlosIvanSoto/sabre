@@ -128,7 +128,7 @@ describe('buildSeatAvailabilityRequest', () => {
     const source = await revalidated(connection as unknown as Fixture);
     expect(buildSeatAvailabilityRequest({ ...source, segments: [2] }).returnSeatMapsOnlyForSegmentRefs).toEqual(['S2']);
     expect(buildSeatAvailabilityRequest({ ...source, segments: [1, 2] }).returnSeatMapsOnlyForSegmentRefs).toEqual(['S1', 'S2']);
-    expect(() => buildSeatAvailabilityRequest({ ...source, segments: [0] })).toThrow('(empieza en 1)');
+    expect(() => buildSeatAvailabilityRequest({ ...source, segments: [0] })).toThrow('(starting at 1)');
     expect(() => buildSeatAvailabilityRequest({ ...source, segments: [3] })).toThrow(/^sabre-client: /);
     expect(() => buildSeatAvailabilityRequest({ ...source, segments: [] })).toThrow(/^sabre-client: /);
   });

@@ -206,15 +206,15 @@ describe('sabre.booking.cancel', () => {
 
 describe('validación local de booking.cancel', () => {
   it.each<[string, CancelBookingRequest, string]>([
-    ['sin confirmationId', { cancelAll: true } as CancelBookingRequest, 'espera { confirmationId: string, ... }'],
-    ['cancelAll con flights', { confirmationId: 'KFZHAA', cancelAll: true, flights: [{ itemId: '2' }] }, 'no combina cancelAll con listas'],
-    ['cancelAll con segments vacío', { confirmationId: 'KFZHAA', cancelAll: true, segments: [] }, 'no combina cancelAll con listas'],
-    ['sin cancelAll ni listas', { confirmationId: 'KFZHAA' }, 'necesita cancelAll: true o al menos una lista'],
-    ['cancelAll: false y listas vacías', { confirmationId: 'KFZHAA', cancelAll: false, flights: [] }, 'necesita cancelAll: true o al menos una lista'],
+    ['sin confirmationId', { cancelAll: true } as CancelBookingRequest, 'expects { confirmationId: string, ... }'],
+    ['cancelAll con flights', { confirmationId: 'KFZHAA', cancelAll: true, flights: [{ itemId: '2' }] }, 'cannot combine cancelAll with lists'],
+    ['cancelAll con segments vacío', { confirmationId: 'KFZHAA', cancelAll: true, segments: [] }, 'cannot combine cancelAll with lists'],
+    ['sin cancelAll ni listas', { confirmationId: 'KFZHAA' }, 'needs cancelAll: true or at least one list'],
+    ['cancelAll: false y listas vacías', { confirmationId: 'KFZHAA', cancelAll: false, flights: [] }, 'needs cancelAll: true or at least one list'],
     [
       'offerItemId con flightTicketOperation',
       { confirmationId: 'KFZHAA', cancelAll: true, offerItemId: 'OFFER1', flightTicketOperation: 'VOID' },
-      'no combina offerItemId con flightTicketOperation',
+      'cannot combine offerItemId with flightTicketOperation',
     ],
   ])('%s → TypeError sin red', async (_case, request, message) => {
     const fetch = router([]);

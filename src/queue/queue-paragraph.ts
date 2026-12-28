@@ -4,45 +4,45 @@ import { referenceDay, resolveHostDate } from './host-date.js';
 
 export interface QueueParagraphOptions {
   /**
-   * Fecha contra la que se resuelve el año de las fechas sin año: un `'YYYY-MM-DD'` o un `Date`
-   * (se toma el día en UTC). Es obligatoria. Ver `resolveHostDate`.
+   * Date used to resolve the year of the dates without one: a `'YYYY-MM-DD'` or a `Date` (the UTC
+   * day is taken). Required. See `resolveHostDate`.
    */
   referenceDate: Date | string;
 }
 
-/** Aviso de cola del principio del párrafo: el código PIC y su descripción (`011  SEE REMARKS`). */
+/** Queue message at the start of the paragraph: the PIC code and its description (`011  SEE REMARKS`). */
 export interface QueueParagraphMessage {
   instructionCode: number;
   text: string;
 }
 
-/** Un nombre del PNR (`1.1TEST/SWS*FSG`). */
+/** A name in the PNR (`1.1TEST/SWS*FSG`). */
 export interface QueueParagraphPassenger {
-  /** Número de nombre, tal cual: `'1.1'`. */
+  /** Name number, as is: `'1.1'`. */
   nameNumber: string;
   surname: string;
   givenName?: string;
-  /** Lo que sigue al `*` del nombre. */
+  /** What follows the `*` of the name. */
   nameRemark?: string;
-  /** El nombre como llegó, sin el número: `'TEST/SWS*FSG'`. */
+  /** The name as it arrived, without the number: `'TEST/SWS*FSG'`. */
   text: string;
 }
 
 /** What the air and non-air segments of a queue paragraph share. */
 export interface QueueParagraphSegmentBase {
-  /** Número de segmento en el PNR. */
+  /** Segment number in the PNR. */
   number: number;
-  /** Fecha ISO (`'2026-05-22'`), con el año resuelto con la regla `'nearest'`. */
+  /** ISO date (`'2026-05-22'`), with the year resolved with the `'nearest'` rule. */
   date?: string;
-  /** Estado del segmento: `HK`, `HX`, `UN`, `GK`… */
+  /** Segment status: `HK`, `HX`, `UN`, `GK`… */
   status: string;
-  /** Cantidad que acompaña al estado (`HK1` → `1`). */
+  /** Quantity that goes with the status (`HK1` → `1`). */
   quantity: number;
-  /** La línea como llegó, sin espacios a los costados. */
+  /** The line as it arrived, without surrounding spaces. */
   text: string;
 }
 
-/** Un segmento aéreo: ` 1 DL2151E 20MAR 5 MIALGA HK1  0700  1003  /DCDL*HTDHAT /E`. */
+/** An air segment: ` 1 DL2151E 20MAR 5 MIALGA HK1  0700  1003  /DCDL*HTDHAT /E`. */
 export interface QueueParagraphAirSegment extends QueueParagraphSegmentBase {
   kind: 'air';
   airlineCode: string;
@@ -50,56 +50,56 @@ export interface QueueParagraphAirSegment extends QueueParagraphSegmentBase {
   bookingClass: string;
   fromAirportCode: string;
   toAirportCode: string;
-  /** Hora local de salida, en 24 horas (`'07:00'`). */
+  /** Local departure time, in 24 hours (`'07:00'`). */
   departureTime?: string;
-  /** Hora local de llegada, en 24 horas. Puede ser de otro día: el host no siempre lo marca. */
+  /** Local arrival time, in 24 hours. It can be on another day: the host does not always mark it. */
   arrivalTime?: string;
 }
 
-/** Un segmento no aéreo con fecha: `2  CAR ZE 22APR Q GK1  DFW/24APR/…`. */
+/** A non-air segment with a date: `2  CAR ZE 22APR Q GK1  DFW/24APR/…`. */
 export interface QueueParagraphOtherSegment extends QueueParagraphSegmentBase {
   kind: 'other';
-  /** Tipo de segmento del host: `CAR`, `OTH`… */
+  /** Host segment type: `CAR`, `OTH`… */
   segmentType: string;
   vendorCode: string;
 }
 
 export type QueueParagraphSegment = QueueParagraphAirSegment | QueueParagraphOtherSegment;
 
-/** Una entrada del campo de ticketing (`TKT/TIME LIMIT`). */
+/** An entry of the ticketing field (`TKT/TIME LIMIT`). */
 export interface QueueParagraphTicketingEntry {
-  /** Número de la entrada: `1` en `1.T-13MAY-X6R3*N18`. */
+  /** Entry number: `1` in `1.T-13MAY-X6R3*N18`. */
   number: number;
-  /** `'T-'`, `'TAW'` (o `TAC`, `TAM`, `TAT`, `TAX`), o `'TE'`/`'TK'` para una línea de boleto. */
+  /** `'T-'`, `'TAW'` (or `TAC`, `TAM`, `TAT`, `TAX`), or `'TE'`/`'TK'` for a ticket line. */
   code: string;
-  /** Fecha ISO de la entrada, con el año resuelto con la regla `'nearest'`. */
+  /** ISO date of the entry, with the year resolved with the `'nearest'` rule. */
   date?: string;
   pseudoCityCode?: string;
   agentSine?: string;
-  /** Número de boleto de una línea `TE` o `TK`. */
+  /** Ticket number of a `TE` or `TK` line. */
   ticketNumber?: string;
-  /** La entrada como llegó, sin el número: `'T-13MAY-X6R3*N18'`. */
+  /** The entry as it arrived, without the number: `'T-13MAY-X6R3*N18'`. */
   text: string;
 }
 
 export interface QueueParagraphTicketing {
   entries: QueueParagraphTicketingEntry[];
-  /** `true` si alguna entrada es una línea de boleto (`TE` o `TK`, con número). */
+  /** `true` if any entry is a ticket line (`TE` or `TK`, with a number). */
   issued: boolean;
 }
 
 /**
- * La línea `RECEIVED FROM - …` y la línea de firma del PNR
- * (`<PCC>.<PCC>*<agente> HHMM/DDMMMYY <localizador> H`). La firma es la de la última modificación.
+ * The `RECEIVED FROM - …` line and the signature line of the PNR
+ * (`<PCC>.<PCC>*<agent> HHMM/DDMMMYY <locator> H`). The signature is that of the last change.
  */
 export interface QueueParagraphReceivedFrom {
-  /** Lo que sigue a `RECEIVED FROM - `. */
+  /** What follows `RECEIVED FROM - `. */
   name?: string;
-  /** El primer PCC de la firma. */
+  /** The first PCC of the signature. */
   pseudoCityCode?: string;
-  /** La firma del agente, lo que sigue al `*`. */
+  /** The agent sine, what follows the `*`. */
   agentSine?: string;
-  /** Fecha y hora de la firma, `'YYYY-MM-DDTHH:mm'`. Sin año, se resuelve hacia atrás. */
+  /** Date and time of the signature, `'YYYY-MM-DDTHH:mm'`. Without a year, it is resolved backward. */
   receivedAt?: string;
   locator?: string;
 }
@@ -108,11 +108,11 @@ export interface QueueParagraph {
   messages: QueueParagraphMessage[];
   passengers: QueueParagraphPassenger[];
   segments: QueueParagraphSegment[];
-  /** El campo de ticketing, si el párrafo trae la sección `TKT/TIME LIMIT`. */
+  /** The ticketing field, if the paragraph has the `TKT/TIME LIMIT` section. */
   ticketing?: QueueParagraphTicketing;
-  /** La línea de recibido y la firma, si llega alguna de las dos. */
+  /** The received-from line and the signature, if either of them is there. */
   receivedFrom?: QueueParagraphReceivedFrom;
-  /** Las líneas que no se reconocieron, tal cual y en orden. Las líneas vacías no se incluyen. */
+  /** The lines that were not recognized, as is and in order. Empty lines are not included. */
   unparsed: string[];
 }
 
@@ -137,27 +137,27 @@ const Phase = { Messages: 0, Passengers: 1, Segments: 2, Body: 3 } as const;
 type Phase = (typeof Phase)[keyof typeof Phase];
 
 /**
- * Lee un párrafo de cola (`QueueItem.paragraph`) y extrae las secciones estándar de un PNR en
- * formato de host: los avisos de cola, los nombres, los segmentos con su estado, el campo de
- * ticketing y la línea de recibido con la firma.
+ * Reads a queue paragraph (`QueueItem.paragraph`) and extracts the standard sections of a PNR in
+ * host format: the queue messages, the names, the segments with their status, the ticketing field
+ * and the received-from line with the signature.
  *
- * **Es best-effort**: el formato de host no tiene contrato. Una línea que no reconoce va a
- * `unparsed` y nunca lanza por el contenido del párrafo. Solo lanza `TypeError` si `lines` no es
- * un array o si `referenceDate` falta o no es válida.
+ * **It is best-effort**: the host format has no contract. A line it does not recognize goes to
+ * `unparsed`, and it never throws because of the content of the paragraph. It only throws
+ * `TypeError` if `lines` is not an array or if `referenceDate` is missing or not valid.
  *
- * **No extrae** los plazos escritos en texto libre por la aerolínea (`ADTK BY`, `BEFORE` en
- * remarks, SSR u OSI): su formato lo pone cada aerolínea. Esas líneas van a `unparsed`.
+ * **It does not extract** the deadlines that the airline writes in free text (`ADTK BY`, `BEFORE`
+ * in remarks, SSR or OSI): each airline sets its own format. Those lines go to `unparsed`.
  *
- * Las fechas salen como strings ISO sin zona horaria. Los segmentos y el ticketing toman la fecha
- * más cercana a `referenceDate` dentro de ±6 meses, y la firma se resuelve hacia atrás.
+ * Dates come out as ISO strings without a time zone. Segments and ticketing take the date closest
+ * to `referenceDate` within ±6 months, and the signature is resolved backward.
  *
- * **Versionado**: que una línea pase de `unparsed` a un campo nuevo es un cambio minor. Que cambie
- * la forma de un campo existente es major.
+ * **Versioning**: a line moving from `unparsed` to a new field is a minor change. A change in the
+ * shape of an existing field is major.
  */
 export function parseQueueParagraph(lines: readonly string[], options: QueueParagraphOptions): QueueParagraph {
-  if (!Array.isArray(lines)) throw new TypeError('sabre-client: lines debe ser un array de strings');
+  if (!Array.isArray(lines)) throw new TypeError('sabre-client: lines must be an array of strings');
   if (typeof options !== 'object' || options === null) {
-    throw new TypeError("sabre-client: referenceDate es obligatoria, como 'YYYY-MM-DD' o un Date válido");
+    throw new TypeError("sabre-client: referenceDate is required, as 'YYYY-MM-DD' or a valid Date");
   }
   const { referenceDate } = options;
   referenceDay(referenceDate);

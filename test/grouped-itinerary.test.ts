@@ -163,7 +163,7 @@ describe('denormalizeGroupedItineraryResponse — casos borde', () => {
     }
     expect(error).toBeInstanceOf(SabreError);
     expect(error).toMatchObject({ retryable: false });
-    expect((error as Error).message).toBe('bargainFinderMax: respuesta malformada, ref 2 sin descriptor en legDescs');
+    expect((error as Error).message).toBe('bargainFinderMax: malformed response, ref 2 has no descriptor in legDescs');
   });
 
   it('lanza SabreError si los segments del componente y del descriptor no tienen el mismo largo', () => {
@@ -171,7 +171,7 @@ describe('denormalizeGroupedItineraryResponse — casos borde', () => {
       desc.id === 1 ? { ...desc, segments: [{ segment: { stopover: true } }, { segment: { stopover: false } }] } : desc,
     );
     expect(() => denormalizeGroupedItineraryResponse({ ...bfm, fareComponentDescs: descs }, 'bargainFinderMax')).toThrow(
-      'bargainFinderMax: respuesta malformada, fareComponents con 1 segmentos y fareComponentDescs 1 con 2',
+      'bargainFinderMax: malformed response, fareComponents with 1 segments and fareComponentDescs 1 with 2',
     );
   });
 

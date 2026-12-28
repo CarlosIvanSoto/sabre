@@ -13,26 +13,26 @@ export class Air {
   }
 
   /**
-   * Bargain Finder Max v5: busca itinerarios de menor precio. Devuelve el
-   * `groupedItineraryResponse` con las referencias ya resueltas.
+   * Bargain Finder Max v5: searches for the lowest-priced itineraries. Returns the
+   * `groupedItineraryResponse` with its references already resolved.
    */
   bargainFinderMax(request: BargainFinderMaxRequest, options?: RequestOptions): Promise<BargainFinderMaxResponse> {
     return bargainFinderMax(this.#transport, request, options);
   }
 
   /**
-   * Revalidate Itinerary v5: revalida disponibilidad y precio de un itinerario ya elegido,
-   * sin sostener inventario. El request se arma con `buildRevalidateItineraryRequest`.
+   * Revalidate Itinerary v5: revalidates the availability and price of an itinerary already chosen,
+   * without holding inventory. Build the request with `buildRevalidateItineraryRequest`.
    */
   revalidateItinerary(request: RevalidateItineraryRequest, options?: RequestOptions): Promise<RevalidateItineraryResponse> {
     return revalidateItinerary(this.#transport, request, options);
   }
 
   /**
-   * Get Seats v3: mapa de asientos con disponibilidad y precio. Sin `pnrLocator` va a
-   * `byReservationPayload`, armado con `buildSeatAvailabilityRequest`; con `pnrLocator`, a
-   * `byPnrLocator`. Un `pnrLocator` vacío o mezclado con `segments`, `passengers` o
-   * `returnSeatMapsOnlyForSegmentRefs` lanza `TypeError` sin llamar a la red.
+   * Get Seats v3: seat map with availability and price. Without `pnrLocator` it goes to
+   * `byReservationPayload`, built with `buildSeatAvailabilityRequest`; with `pnrLocator`, to
+   * `byPnrLocator`. An empty `pnrLocator`, or one mixed with `segments`, `passengers` or
+   * `returnSeatMapsOnlyForSegmentRefs`, throws `TypeError` without calling the network.
    */
   getSeats(request: GetSeatsRequest, options?: RequestOptions): Promise<GetSeatsResponse> {
     return getSeats(this.#transport, request, options);

@@ -97,18 +97,18 @@ describe('tickets.void: status', () => {
 
 describe('tickets.void: validación local, sin red', () => {
   it.each<[string, unknown, VoidTicketsOptions | undefined, string]>([
-    ['tickets con confirmationId', { tickets: [NUMBER], confirmationId: 'ABCDEF' }, undefined, 'no combina'],
-    ['un request null', null, undefined, 'espera'],
-    ['ni tickets ni confirmationId', {}, undefined, 'espera'],
-    ['confirmationId vacío', { confirmationId: '' }, undefined, 'espera'],
-    ['tickets vacío', { tickets: [] }, undefined, 'de 1 a 12'],
-    ['13 boletos', { tickets: Array.from({ length: 13 }, () => NUMBER) }, undefined, 'de 1 a 12'],
-    ['tickets que no es lista', { tickets: NUMBER }, undefined, 'de 1 a 12'],
-    ['número con guion', { tickets: ['006-0000000001'] }, undefined, '13 caracteres'],
-    ['un boleto repetido', { tickets: [NUMBER, OTHER, NUMBER] }, undefined, 'repetidos'],
-    ['el mismo boleto con y sin sufijo', { tickets: [NUMBER, `${NUMBER}/01`] }, undefined, 'repetidos'],
-    ['el mismo boleto con dos sufijos', { tickets: [`${NUMBER}/01`, `${NUMBER}/02`] }, undefined, 'mismos 13 caracteres'],
-    ['retry', { tickets: [NUMBER] }, { retry: { maxRetries: 1 } }, 'no se reintenta'],
+    ['tickets con confirmationId', { tickets: [NUMBER], confirmationId: 'ABCDEF' }, undefined, 'cannot combine'],
+    ['un request null', null, undefined, 'expects'],
+    ['ni tickets ni confirmationId', {}, undefined, 'expects'],
+    ['confirmationId vacío', { confirmationId: '' }, undefined, 'expects'],
+    ['tickets vacío', { tickets: [] }, undefined, '1 to 12'],
+    ['13 boletos', { tickets: Array.from({ length: 13 }, () => NUMBER) }, undefined, '1 to 12'],
+    ['tickets que no es lista', { tickets: NUMBER }, undefined, '1 to 12'],
+    ['número con guion', { tickets: ['006-0000000001'] }, undefined, '13 characters'],
+    ['un boleto repetido', { tickets: [NUMBER, OTHER, NUMBER] }, undefined, 'repeated'],
+    ['el mismo boleto con y sin sufijo', { tickets: [NUMBER, `${NUMBER}/01`] }, undefined, 'repeated'],
+    ['el mismo boleto con dos sufijos', { tickets: [`${NUMBER}/01`, `${NUMBER}/02`] }, undefined, 'same 13 characters'],
+    ['retry', { tickets: [NUMBER] }, { retry: { maxRetries: 1 } }, 'is never retried'],
   ])('%s lanza TypeError', async (_label, request, options, message) => {
     const fetch = router([]);
     const thrown = await rejection(voidWith(fetch, request as VoidTicketsRequest, options));
@@ -207,7 +207,7 @@ describe('tickets.void: incierto (ADR-031)', () => {
     const other = { category: 'WARNING', type: 'OTHER_WARNING', description: 'Other' };
     const thrown = (await rejection(voidWith(router([json(200, { errors: [other] })])))) as SabreUncertainOutcomeError;
     expect(thrown.reason).toBe('UNPARSEABLE');
-    expect(thrown.message).toContain('sin voidedTickets legibles, con OTHER_WARNING');
+    expect(thrown.message).toContain('without readable voidedTickets, with OTHER_WARNING');
     expect(thrown.cause).toBeUndefined();
     expect(thrown.warnings.map((warning) => warning.code)).toEqual(['OTHER_WARNING']);
   });

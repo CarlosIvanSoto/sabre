@@ -19,7 +19,7 @@ export interface AccessToken {
   accessToken: string;
   /** Vida del token en segundos, tal cual llega en `expires_in`. */
   expiresIn: number;
-  /** Momento de obtención, en ms desde epoch. */
+  /** When it was obtained, in ms since the epoch. */
   obtainedAt: number;
 }
 
@@ -193,7 +193,7 @@ export class AuthManager {
     const accessToken = response?.access_token;
     const expiresIn = response?.expires_in;
     if (typeof accessToken !== 'string' || accessToken === '' || typeof expiresIn !== 'number' || !(expiresIn > 0)) {
-      throw new SabreGatewayError(`${TOKEN_SERVICE}: respuesta sin access_token/expires_in válidos`, {
+      throw new SabreGatewayError(`${TOKEN_SERVICE}: response without a valid access_token/expires_in`, {
         protocol: 'rest',
         status: 200,
         retryable: false,

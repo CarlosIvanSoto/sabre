@@ -9,11 +9,14 @@ import { TicketsManagement } from './tickets/tickets-management.js';
 export class Sabre {
   readonly #config: ResolvedConfig;
   readonly #transport: RestTransport;
-  /** Servicios de Air: shopping, revalidación. */
+  /** Air services: shopping, revalidation. */
   readonly air: Air;
-  /** Booking Management: creación de reservas. */
+  /** Booking Management: booking creation. */
   readonly booking: BookingManagement;
-  /** Emisión de boletos (Fulfill Flight Tickets), su verificación y su void (Void Flight Tickets). Mueve dinero: ver ADR-031. */
+  /**
+   * Ticket issuance (Fulfill Flight Tickets), its verification and its void (Void Flight Tickets).
+   * It moves money: see ADR-031.
+   */
   readonly tickets: TicketsManagement;
 
   constructor(config: SabreConfig) {

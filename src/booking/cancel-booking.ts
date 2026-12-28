@@ -40,43 +40,57 @@ const PATH = '/v1/trip/orders/cancelBooking';
 const NO_ITEMS_CANCELLED = 'NO_ITEMS_CANCELLED';
 const ITEM_LISTS = ['flights', 'hotels', 'cars', 'trains', 'cruises', 'segments'] as const;
 
-/** `HALT_ON_ERROR` (default de Sabre, con rollback) o `ALLOW_PARTIAL_CANCEL`. */
+/** `HALT_ON_ERROR` (Sabre's default, with rollback) or `ALLOW_PARTIAL_CANCEL`. */
 export type CancelBookingErrorPolicy = 'HALT_ON_ERROR' | 'ALLOW_PARTIAL_CANCEL';
 
 export type FlightTicketOperation = 'VOID' | 'REFUND';
 
 export type RefundDocumentsType = 'Tickets' | 'EMDs' | 'Tickets and EMDs';
 
-/** Producto a cancelar, por el `itemId` que devuelve Get Booking (p. ej. `flights[].itemId`). */
+/** Product to cancel, by the `itemId` that Get Booking returns (e.g. `flights[].itemId`). */
 export interface BookingItemReference {
   itemId: string;
 }
 
 /**
- * Segmento a cancelar, por `id` o por `sequence`. Sabre desaconseja `sequence`: la posición
- * puede cambiar entre la lectura y la cancelación.
+ * Segment to cancel, by `id` or by `sequence`. Sabre advises against `sequence`: the position can
+ * change between the read and the cancellation.
  */
 export interface CancelSegmentReference {
   id?: string;
   sequence?: number;
 }
 
-/** `Notification` del spec: `email` o `queuePlacement`, no los dos. Se envía tal cual. */
+/** `Notification` in the spec: `email` or `queuePlacement`, not both. It is sent as is. */
 export interface CancelBookingNotification {
   email?: 'DEFAULT' | 'INVOICE' | 'ETICKET' | 'ETICKET_PDF' | 'ITINERARY' | 'ITINERARY_PDF';
   queuePlacement?: Array<Record<string, unknown>>;
 }
 
 /**
- * `CancelBookingRequest` del spec v1.33. El Tier 1 usa `cancelAll` o `flights[].itemId` sobre
- * contenido ATPCO; los campos de tickets, NDC, impresoras, notificación y retención se envían
- * tal cual, sin lógica propia.
+ * `CancelBookingRequest` in the v1.33 spec. Tier 1 uses `cancelAll` or `flights[].itemId` on ATPCO
+ * content; the fields for printers, notification, retention, non-electronic tickets and refund
+ * documents are sent as is.
+ *
+ * `flightTicketOperation` and `offerItemId` (NDC) are also sent as is, but passing both throws
+ * `TypeError` without calling the network. `'REFUND'` has no other logic of its own. `'VOID'` does,
+ * because a void is irreversible (ADR-031):
+ *
+ * - It succeeds only if the response has `voidedTickets` and nothing that counts as an error.
+ * - It throws `SabreBusinessError` if nothing was voided: Sabre says that it did nothing, or rejects
+ *   the request as invalid.
+ * - It throws `SabreUncertainOutcomeError` if it is unknown whether anything was voided, or whether
+ *   everything was: for example, a network failure, a timeout or a 5xx after the request was sent,
+ *   `END_TRANSACTION_PROBLEM` (without `VOID`, only a warning) or an error along with `voidedTickets`.
+ *   Check with `booking.get` before retrying.
+ *
+ * `booking.cancel` has the full list of outcomes.
  */
 export interface CancelBookingRequest {
-  /** Localizador del PNR u Order ID (`^[A-Z0-9]{6,}$`). Único campo obligatorio. */
+  /** PNR locator or Order ID (`^[A-Z0-9]{6,}$`). The only required field. */
   confirmationId: string;
   bookingSource?: BookingSource;
-  /** Cancela todos los segmentos. No se combina con las listas. */
+  /** Cancels all the segments. It cannot be combined with the lists. */
   cancelAll?: boolean;
   flights?: BookingItemReference[];
   hotels?: BookingItemReference[];
@@ -84,17 +98,17 @@ export interface CancelBookingRequest {
   trains?: BookingItemReference[];
   cruises?: BookingItemReference[];
   segments?: CancelSegmentReference[];
-  /** Sin valor, Sabre aplica `HALT_ON_ERROR`: si algo falla, deshace lo ya cancelado. */
+  /** If not set, Sabre applies `HALT_ON_ERROR`: if something fails, it undoes what was already cancelled. */
   errorHandlingPolicy?: CancelBookingErrorPolicy;
-  /** Si es `true`, la respuesta trae el estado posterior en `booking`. */
+  /** If `true`, the response has the resulting state in `booking`. */
   retrieveBooking?: boolean;
-  /** Firma del cambio en el PNR. Sabre usa `LW CANCEL API` por defecto. */
+  /** Signature of the change in the PNR. Sabre uses `LW CANCEL API` by default. */
   receivedFrom?: string;
-  /** El contexto no se revierte al terminar. */
+  /** The context is not reverted at the end. */
   targetPcc?: string;
-  /** No se combina con `offerItemId`. */
+  /** `'VOID'` is irreversible and has its own outcomes: see above. It cannot be combined with `offerItemId`. */
   flightTicketOperation?: FlightTicketOperation;
-  /** Solo NDC. No se combina con `flightTicketOperation`. */
+  /** NDC only. It cannot be combined with `flightTicketOperation`. */
   offerItemId?: string;
   notification?: CancelBookingNotification;
   designatePrinters?: Array<Record<string, unknown>>;
@@ -106,10 +120,11 @@ export interface CancelBookingRequest {
 
 export interface CancelBookingOptions {
   /**
-   * Con `flightTicketOperation: 'VOID'`, abortar **después** de mandar el request no deshace el
-   * void: lanza `SabreUncertainOutcomeError` con `reason: 'ABORTED'` y el motivo del `signal` en
-   * `cause`, sea un `AbortError`, el `TimeoutError` de `AbortSignal.timeout(ms)` o uno propio.
-   * Antes de mandarlo, y siempre sin `VOID`, el motivo se propaga tal cual.
+   * With `flightTicketOperation: 'VOID'`, aborting **after** the request is sent does not undo the
+   * void: it throws `SabreUncertainOutcomeError` with `reason: 'ABORTED'` and the reason of the
+   * `signal` in `cause`, whether it is an `AbortError`, the `TimeoutError` of
+   * `AbortSignal.timeout(ms)` or one of your own. Before it is sent, and always without `VOID`, the
+   * reason is propagated as is.
    */
   signal?: AbortSignal;
   /**
@@ -119,9 +134,9 @@ export interface CancelBookingOptions {
    * `SabreGatewayError` with `retryable: false`.
    */
   timeoutInMs?: number;
-  /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */
+  /** Raw response of the last HTTP attempt. The body carries PII: see `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
-  /** Request crudo del último intento que se mandó, sin `Authorization`. Trae PII: ver `SabreRawRequest`. */
+  /** Raw request of the last attempt that was sent, without `Authorization`. It carries PII: see `SabreRawRequest`. */
   onRawRequest?: SabreRawRequestCallback;
 }
 
@@ -137,20 +152,20 @@ export interface RawCancelBookingResponse {
   errors?: BookingResponseError[];
 }
 
-/** Cancelación con éxito: sin errores fatales y sin `NO_ITEMS_CANCELLED`. */
+/** Successful cancellation: without fatal errors and without `NO_ITEMS_CANCELLED`. */
 export interface CancelBookingResponse {
   timestamp?: string;
-  /** Eco del request con los defaults de Sabre completados. */
+  /** Echo of the request with Sabre's defaults filled in. */
   request?: CancelBookingRequest;
-  /** Estado posterior de la reserva, anidado (solo con `retrieveBooking: true`). */
+  /** Resulting state of the booking, nested (only with `retrieveBooking: true`). */
   booking?: Booking;
   tickets?: Array<Record<string, unknown>>;
   voidedTickets?: string[];
   refundedTickets?: string[];
   flightRefunds?: Array<Record<string, unknown>>;
   /**
-   * Elementos de `errors[]` con `category: WARNING`. Con `END_TRANSACTION_PROBLEM` la
-   * confirmación quedó pendiente: verifica el resultado con `sabre.booking.get`.
+   * Items of `errors[]` with `category: WARNING`. With `END_TRANSACTION_PROBLEM` the confirmation
+   * was left pending: check the result with `sabre.booking.get`.
    */
   warnings: SabreWarning[];
 }
@@ -230,7 +245,7 @@ function classifyVoid(body: unknown, confirmationId: string): SabreError | undef
   const voided = voidedOf(response);
   const voidUncertain = (reason: SabreUncertainOutcomeReason, detail: string, cause?: SabreError) =>
     new SabreUncertainOutcomeError(
-      `${CANCEL_BOOKING_SERVICE}: no se sabe si el void se hizo (${reason}: ${detail}). Verifica con ${VERIFY_VOID} antes de reintentar.`,
+      `${CANCEL_BOOKING_SERVICE}: it is unknown whether the void was carried out (${reason}: ${detail}). Check with ${VERIFY_VOID} before retrying.`,
       {
         operation: CANCEL_BOOKING_OPERATION,
         confirmationId,
@@ -241,7 +256,7 @@ function classifyVoid(body: unknown, confirmationId: string): SabreError | undef
         ...(cause === undefined ? {} : { cause }),
       },
     );
-  if (!isObject(body)) return voidUncertain('UNPARSEABLE', 'respuesta 2xx sin un objeto JSON');
+  if (!isObject(body)) return voidUncertain('UNPARSEABLE', '2xx response without a JSON object');
   // Estos cuentan como error aunque lleguen como aviso. `SYSTEM_SLOW_DOWN` es el principal: con él,
   // un `NO_ITEMS_CANCELLED` no prueba que no se anuló nada, y su código engañaría a quien lo lea.
   const decisive = items.find((item) => item.type === SYSTEM_SLOW_DOWN) ?? items.find(isNothingDone);
@@ -251,15 +266,15 @@ function classifyVoid(body: unknown, confirmationId: string): SabreError | undef
     return voidUncertain('END_TRANSACTION_PROBLEM', readableDescription(pending.description) ?? 'Confirmation is pending', failure);
   }
   const timeout = items.find((item) => item.type === INTERNAL_SERVER_TIMEOUT);
-  if (timeout !== undefined) return voidUncertain('INTERNAL_SERVER_TIMEOUT', timeout.description ?? 'Sabre agotó su tiempo', failure);
+  if (timeout !== undefined) return voidUncertain('INTERNAL_SERVER_TIMEOUT', timeout.description ?? 'Sabre timed out', failure);
   if (voided.length > 0) {
     if (failure === undefined) return undefined;
-    return voidUncertain('PARTIALLY_APPLIED', `${voided.length} boleto(s) ya anulado(s), y un error`, failure);
+    return voidUncertain('PARTIALLY_APPLIED', `${voided.length} ticket(s) already voided, and an error`, failure);
   }
   const outcome = voidFailureOutcome(items, { unreadable: hasUnreadableVoid(body) });
   if (outcome === 'rejected' && failure !== undefined) return failure;
   const codes = items.map((item) => item.type).filter(nonEmpty);
-  const detail = `respuesta 2xx sin voidedTickets legibles${codes.length === 0 ? ' ni un error reconocible' : `, con ${codes.join(', ')}`}`;
+  const detail = `2xx response without readable voidedTickets${codes.length === 0 ? ' or a recognizable error' : `, with ${codes.join(', ')}`}`;
   return voidUncertain(outcome === 'rejected' ? 'UNPARSEABLE' : outcome, detail, failure);
 }
 
@@ -280,18 +295,18 @@ function voidedOf(body: RawCancelBookingResponse): string[] {
 /** Combinaciones que Sabre rechaza seguro (`INVALID_FLAGS_COMBINATION`, `CANCEL_DATA_MISSING`). */
 function validateCancelBookingRequest(request: CancelBookingRequest): void {
   if (!isObject(request) || !nonEmpty(request.confirmationId)) {
-    throw new TypeError('sabre-client: booking.cancel espera { confirmationId: string, ... }');
+    throw new TypeError('sabre-client: booking.cancel expects { confirmationId: string, ... }');
   }
   const lists = ITEM_LISTS.join(', ');
   if (request.cancelAll === true) {
     if (ITEM_LISTS.some((list) => request[list] !== undefined)) {
-      throw new TypeError(`sabre-client: booking.cancel no combina cancelAll con listas (${lists})`);
+      throw new TypeError(`sabre-client: booking.cancel cannot combine cancelAll with lists (${lists})`);
     }
   } else if (!ITEM_LISTS.some((list) => Array.isArray(request[list]) && request[list].length > 0)) {
-    throw new TypeError(`sabre-client: booking.cancel necesita cancelAll: true o al menos una lista (${lists})`);
+    throw new TypeError(`sabre-client: booking.cancel needs cancelAll: true or at least one list (${lists})`);
   }
   if (request.offerItemId !== undefined && request.flightTicketOperation !== undefined) {
-    throw new TypeError('sabre-client: booking.cancel no combina offerItemId con flightTicketOperation');
+    throw new TypeError('sabre-client: booking.cancel cannot combine offerItemId with flightTicketOperation');
   }
 }
 
@@ -306,7 +321,7 @@ function validateCancelBookingRequest(request: CancelBookingRequest): void {
  */
 export function classifyCancelBooking(body: unknown): SabreError | undefined {
   if (!isObject(body)) {
-    return new SabreError(`${CANCEL_BOOKING_SERVICE}: respuesta malformada, se esperaba un objeto`, {
+    return new SabreError(`${CANCEL_BOOKING_SERVICE}: malformed response, expected an object`, {
       retryable: false,
       raw: body,
     });

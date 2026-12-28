@@ -10,17 +10,17 @@
 export interface Booking {
   /**
    * The booking reference ID as shown in the source supplier/vendor system. For `SABRE`, this is
-   * the PNR Locator or NDC `orderId` value, depending on content type. Ej.: `1SXXX1A2B3C4D`.
+   * the PNR Locator or NDC `orderId` value, depending on content type. E.g. `1SXXX1A2B3C4D`.
    */
   bookingId?: string;
   /**
    * The start date of the booking in [ISO
-   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. Ej.: `2024-07-09`.
+   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. E.g. `2024-07-09`.
    */
   startDate?: string;
   /**
    * The end date of the booking in [ISO
-   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. Ej.: `2024-07-19`.
+   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. E.g. `2024-07-19`.
    */
   endDate?: string;
   /**
@@ -32,12 +32,12 @@ export interface Booking {
   isTicketed?: boolean;
   /**
    * The customer identifier used by their travel agency, also known as the customer number or the
-   * DK number. Can be a six, seven, or 10-character string. Ej.: `1234567`.
+   * DK number. Can be a six, seven, or 10-character string. E.g. `1234567`.
    */
   agencyCustomerNumber?: string;
   /**
-   * Contains details about the creation. El plazo de compra (`TAW`) suele venir en
-   * `fares[].creationDetails`, no aquí (CERT, 2026-11-05).
+   * Contains details about the creation. The purchase deadline (`TAW`) usually comes in
+   * `fares[].creationDetails`, not here (CERT, 2026-11-05).
    */
   creationDetails?: BookingCreationDetails;
   /** Contains contact information for the booking. */
@@ -95,10 +95,10 @@ export interface Booking {
   /**
    * The retention date of the booking. Used optionally to keep the booking active past the date of
    * the last itinerary item (flight, hotel, car, etc.). After this date, the booking is set for
-   * purging. Ej.: `2024-01-30`.
+   * purging. E.g. `2024-01-30`.
    */
   retentionEndDate?: string;
-  /** The label associated with the retention date. Ej.: `RETENTION DATE`. */
+  /** The label associated with the retention date. E.g. `RETENTION DATE`. */
   retentionLabel?: string;
   /** Lists accounting items from the booking. */
   accountingItems?: BookingAccountingItem[];
@@ -108,7 +108,7 @@ export interface Booking {
   travelersEmployers?: BookingTravelersEmployer[];
   /** Lists profiles used in the booking. */
   profiles?: BookingProfile[];
-  /** Campos que Sabre agregue después de la v1.33. */
+  /** Fields that Sabre adds after v1.33. */
   [field: string]: unknown;
 }
 
@@ -116,48 +116,48 @@ export interface Booking {
 export interface BookingCreationDetails {
   /**
    * The sine of the Employee Profile Record that created the booking. Not supported for NDC
-   * bookings. Ej.: `A12`.
+   * bookings. E.g. `A12`.
    */
   creationUserSine?: string;
-  /** The date in `YYYY-MM-DD` format when the booking was created. Ej.: `2024-01-09`. */
+  /** The date in `YYYY-MM-DD` format when the booking was created. E.g. `2024-01-09`. */
   creationDate?: string;
   /**
-   * The time in `HH:MM` format when the booking was created. Not supported for NDC bookings. Ej.:
+   * The time in `HH:MM` format when the booking was created. Not supported for NDC bookings. E.g.
    * `15:00`.
    */
   creationTime?: string;
   /**
    * The date in the `YYYY-MM-DD` format by which the price is guaranteed by the airline. Applies
-   * to NDC content only. Ej.: `2024-01-09`.
+   * to NDC content only. E.g. `2024-01-09`.
    */
   purchaseDeadlineDate?: string;
   /**
    * The time in the `HH:MM` format by which the price is guaranteed by the airline. Applies to NDC
-   * content only. Ej.: `15:00`.
+   * content only. E.g. `15:00`.
    */
   purchaseDeadlineTime?: string;
   /**
-   * A unique identifier accredited by the International Air Transport Association (IATA). Ej.:
+   * A unique identifier accredited by the International Air Transport Association (IATA). E.g.
    * `99119911`.
    */
   agencyIataNumber?: string;
-  /** The pseudo city code where the booking was created. Ej.: `AB12`. */
+  /** The pseudo city code where the booking was created. E.g. `AB12`. */
   userWorkPcc?: string;
-  /** The pseudo city code of the agent who created the booking. Ej.: `CD34`. */
+  /** The pseudo city code of the agent who created the booking. E.g. `CD34`. */
   userHomePcc?: string;
   /**
    * The identification code for the prime host (global distribution system) associated with the
-   * reservation. Ej.: `1S`.
+   * reservation. E.g. `1S`.
    */
   primeHostId?: string;
-  /** The date in `YYYY-MM-DD` format when the booking was last updated. Ej.: `2026-01-09`. */
+  /** The date in `YYYY-MM-DD` format when the booking was last updated. E.g. `2026-01-09`. */
   lastUpdateDate?: string;
   /**
    * The time in `HH:MM` format when the booking was last updated. Not supported for NDC bookings.
-   * Ej.: `15:00`.
+   * E.g. `15:00`.
    */
   lastUpdateTime?: string;
-  /** The number of all booking updates committed. Ej.: `4`. */
+  /** The number of all booking updates committed. E.g. `4`. */
   numberOfUpdates?: number;
 }
 
@@ -175,16 +175,16 @@ export interface BookingContactInformation {
 
 /** Contains traveler information. */
 export interface BookingTraveler {
-  /** The traveler's first name. Ej.: `John`. */
+  /** The traveler's first name. E.g. `John`. */
   givenName: string;
   /**
    * The middle name or the initial of the middle name of the traveler. Currently not supported in
-   * the Create Booking endpoint. Ej.: `W`.
+   * the Create Booking endpoint. E.g. `W`.
    */
   middleName?: string;
-  /** The traveler's last name. Ej.: `Smith`. */
+  /** The traveler's last name. E.g. `Smith`. */
   surname: string;
-  /** The date of birth of the traveler in `YYYY-MM-DD` format. Ej.: `2024-01-23`. */
+  /** The date of birth of the traveler in `YYYY-MM-DD` format. E.g. `2024-01-23`. */
   birthDate?: string;
   /** Identifies the gender of the traveler. Applies to NDC content only. */
   gender?: BookingGenderEnum;
@@ -192,17 +192,17 @@ export interface BookingTraveler {
   type?: BookingTravelerTypeEnum;
   /**
    * The ATPCO code of the passenger type used for pricing, ticketing or fare rules of booked
-   * flights. Ej.: `ADT`.
+   * flights. E.g. `ADT`.
    */
   passengerCode?: string;
   /**
    * The ID associated with the traveler. Used for reference purposes after a booking PNR divide
-   * operation or traveler name change have been performed. Ej.: `3`.
+   * operation or traveler name change have been performed. E.g. `3`.
    */
   nameAssociationId?: string;
   /**
    * An additional code associated with the traveler (the so-called MAN number or statement
-   * information) used for accounting or identification purposes. Ej.: `C05`.
+   * information) used for accounting or identification purposes. E.g. `C05`.
    */
   nameReferenceCode?: string;
   /** If `true`, the traveler is associated with a group booking. */
@@ -225,25 +225,25 @@ export interface BookingTraveler {
   formOfPaymentIndices?: number[];
   /**
    * The ID of an item from the `travelersEmployers` array. Indicates the employer associated with
-   * the traveler. Ej.: `1`.
+   * the traveler. E.g. `1`.
    */
   employerIndex?: number;
 }
 
 /** Contains information about the group the travelers belong to. */
 export interface BookingTravelersGroup {
-  /** Contains the ID of the group. Ej.: `3`. */
+  /** Contains the ID of the group. E.g. `3`. */
   itemId?: string;
-  /** The name of the group. Ej.: `GROUP ONE`. */
+  /** The name of the group. E.g. `GROUP ONE`. */
   name?: string;
   /**
    * The total number of travelers within the group. Lap infants are not taken into consideration.
-   * Ej.: `1`.
+   * E.g. `1`.
    */
   numberOfTravelers?: number;
   /**
    * The number of remaining travelers within the group whose names are not provided. Lap infants
-   * are not taken into consideration. Ej.: `1`.
+   * are not taken into consideration. E.g. `1`.
    */
   numberOfTravelersRemaining?: number;
 }
@@ -253,35 +253,35 @@ export type BookingFlight = BookingFlightReference & BookingFlightItem;
 
 /** Contains details of the flights within the journey. */
 export interface BookingJourney {
-  /** The three-letter IATA airport code of the first flight in the journey. Ej.: `DFW`. */
+  /** The three-letter IATA airport code of the first flight in the journey. E.g. `DFW`. */
   firstAirportCode: string;
   /**
-   * The scheduled departure date in `YYYY-MM-DD` format in the airport's time zone. Ej.:
+   * The scheduled departure date in `YYYY-MM-DD` format in the airport's time zone. E.g.
    * `2024-07-09`.
    */
   departureDate: string;
-  /** The scheduled time of departure in `HH:MM` format. Ej.: `09:15`. */
+  /** The scheduled time of departure in `HH:MM` format. E.g. `09:15`. */
   departureTime: string;
-  /** The three-letter IATA airport code of the last flight in the journey. Ej.: `HNL`. */
+  /** The three-letter IATA airport code of the last flight in the journey. E.g. `HNL`. */
   lastAirportCode: string;
-  /** The total number of flights in the journey. Ej.: `1`. */
+  /** The total number of flights in the journey. E.g. `1`. */
   numberOfFlights: number;
 }
 
 /** Contains eligibility requirements and travel restrictions for a flight. */
 export interface BookingFareRule {
-  /** The three-letter IATA airport code of the origin airport. Ej.: `DFW`. */
+  /** The three-letter IATA airport code of the origin airport. E.g. `DFW`. */
   originAirportCode?: string;
-  /** The three-letter IATA airport code of the destination airport. Ej.: `ATL`. */
+  /** The three-letter IATA airport code of the destination airport. E.g. `ATL`. */
   destinationAirportCode?: string;
   /**
    * The two-letter [IATA](https://www.iata.org/about/members/Pages/airline-list.aspx?All=true)
-   * designator code of the airline that owns the fare rule. Ej.: `AA`.
+   * designator code of the airline that owns the fare rule. E.g. `AA`.
    */
   owningAirlineCode: string;
   /**
    * The ATPCO code of the passenger type. Applicable travelers are identified by the passenger
-   * type code. Ej.: `ADT`.
+   * type code. E.g. `ADT`.
    */
   passengerCode?: string;
   /**
@@ -341,22 +341,22 @@ export interface BookingFareOffer {
 /** Contains construction details of a specific fare. */
 export interface BookingFare {
   /**
-   * Contains details about the fare creation. Aquí llega el plazo de compra (`TAW`):
-   * `purchaseDeadlineDate/Time`. En CERT llegó solo aquí y no en `Booking.creationDetails`, aunque
-   * el spec lo define en los dos (2026-11-05).
+   * Contains details about the fare creation. The purchase deadline (`TAW`) comes here:
+   * `purchaseDeadlineDate/Time`. In CERT it came only here and not in `Booking.creationDetails`,
+   * although the spec defines it in both (2026-11-05).
    */
   creationDetails?: BookingFareCreationDetails;
   /**
    * The two-letter [IATA](https://www.iata.org/about/members/Pages/airline-list.aspx?All=true)
-   * designator code of the airline that validated the fare. Ej.: `AA`.
+   * designator code of the airline that validated the fare. E.g. `AA`.
    */
   airlineCode?: string;
   /**
-   * Coded fare construction information. Ej.: `BUE AA DFW Q430.00 5740.00NUC6170.00END ROE1.00
+   * Coded fare construction information. E.g. `BUE AA DFW Q430.00 5740.00NUC6170.00END ROE1.00
    * XT175.50TQ175.50QO315.90US96.50YC122.90XY69.50XA`.
    */
   fareCalculationLine?: string;
-  /** The tour code applied to price the fare. Ej.: `123456789ABCDE`. */
+  /** The tour code applied to price the fare. E.g. `123456789ABCDE`. */
   tourCode?: string;
   /**
    * If `true`, the fare used for pricing is negotiated. If `false`, the fare used for pricing is
@@ -396,9 +396,9 @@ export interface BookingFare {
   pricingStatusName?: BookingPricingStatusNameEnum;
   /**
    * If `true`, the fare pricing is valid for the agency. If `false`, the agency's local date
-   * exceeds the purchase date. **`false` quiere decir que el plazo de compra (`TAW`) ya pasó**, no
-   * que el precio sea inválido: sale de `PriceQuote/Indicators/@isExpired` (Q-091). El `TAW` viene
-   * en `creationDetails.purchaseDeadlineDate/Time` de esta tarifa.
+   * exceeds the purchase date. **`false` means that the purchase deadline (`TAW`) has already
+   * passed**, not that the price is invalid: it comes from `PriceQuote/Indicators/@isExpired`. The
+   * `TAW` is in `creationDetails.purchaseDeadlineDate/Time` of this fare.
    */
   hasValidPricing?: boolean;
   /**
@@ -406,18 +406,18 @@ export interface BookingFare {
    * Record (EPR) needs to include the ORGFQD keyword.
    */
   initialSellingFare?: BookingInitialSellingFare;
-  /** The type code of the traveler requested when pricing the fare. Ej.: `C08`. */
+  /** The type code of the traveler requested when pricing the fare. E.g. `C08`. */
   requestedTravelerType?: string;
   /**
    * The type code of the traveler returned in the pricing response and stored in the price quote.
-   * Ej.: `C08`.
+   * E.g. `C08`.
    */
   pricedTravelerType?: string;
-  /** The code describing the source of the fare. Ej.: `PQ`. */
+  /** The code describing the source of the fare. E.g. `PQ`. */
   recordTypeCode?: string;
-  /** The name describing the source of the fare. Ej.: `Price Quote`. */
+  /** The name describing the source of the fare. E.g. `Price Quote`. */
   recordTypeName?: string;
-  /** The ID of the fare source. Ej.: `12`. */
+  /** The ID of the fare source. E.g. `12`. */
   recordId?: string;
 }
 
@@ -425,9 +425,9 @@ export interface BookingFare {
 export interface BookingRemark {
   /** Identifies the type of remark. */
   type?: BookingRemarkTypeEnum;
-  /** The character coding used for the `ALPHA_CODED` remark type. Ej.: `T`. */
+  /** The character coding used for the `ALPHA_CODED` remark type. E.g. `T`. */
   alphaCode?: string;
-  /** The original text of the remark. Ej.: `XXATW/`. */
+  /** The original text of the remark. E.g. `XXATW/`. */
   text?: string;
 }
 
@@ -448,20 +448,20 @@ export type BookingSegmentBasics = BookingSegmentReference & BookingSegmentBasic
 
 /** Contains information about an electronic flight ticket or EMD issued for a traveler. */
 export interface BookingFlightTicket {
-  /** The electronic flight ticket number. Ej.: `0167489825830`. */
+  /** The electronic flight ticket number. E.g. `0167489825830`. */
   number: string;
-  /** The date the electronic flight ticket was issued in `YYYY-MM-DD` format. Ej.: `2024-07-01`. */
+  /** The date the electronic flight ticket was issued in `YYYY-MM-DD` format. E.g. `2024-07-01`. */
   date: string;
-  /** The unique identifier of an IATA-accredited agency that issued the ticket. Ej.: `12344321`. */
+  /** The unique identifier of an IATA-accredited agency that issued the ticket. E.g. `12344321`. */
   agencyIataNumber?: string;
   /**
    * The two-letter [IATA](https://www.iata.org/about/members/Pages/airline-list.aspx?All=true)
-   * designator code of the issuing airline. Ej.: `AA`.
+   * designator code of the issuing airline. E.g. `AA`.
    */
   airlineCode: string;
   /**
    * Specifies the traveler from the `travelers` array whose name is associated with the ticket.
-   * Ej.: `1`.
+   * E.g. `1`.
    */
   travelerIndex: number;
   /** Lists all coupons of booked and ticketed flights referenced by the flight `itemId`. */
@@ -483,9 +483,9 @@ export interface BookingFlightTicket {
   isBundledTicket?: boolean;
   /** Identifies the current status of the ticket, e.g. `Issued`. */
   ticketStatusName?: BookingTicketStatusEnum;
-  /** The code of the ticket status. Ej.: `TE`. */
+  /** The code of the ticket status. E.g. `TE`. */
   ticketStatusCode?: string;
-  /** The pseudo city code of the agency which issued the ticket or EMD. Ej.: `G7HE`. */
+  /** The pseudo city code of the agency which issued the ticket or EMD. E.g. `G7HE`. */
   ticketingPcc?: string;
   /** Contains commission applied during ticketing. */
   commission?: BookingCommission;
@@ -523,23 +523,23 @@ export interface BookingTotalPayments {
 
 /** Contains Other Service Information (OSI) sent to or retrieved from a specific vendor. */
 export type BookingOtherServiceInformation = BookingCommonOtherServiceInformation & {
-  /** The two-character code of the hotel chain. Ej.: `BY`. */
+  /** The two-character code of the hotel chain. E.g. `BY`. */
   chainCode?: string;
-  /** The two-letter code of the car rental vendor. Ej.: `ZE`. */
+  /** The two-letter code of the car rental vendor. E.g. `ZE`. */
   vendorCode?: string;
 };
 
 /** Contains a detailed ticket arrangement for a future date. */
 export interface BookingFutureTicketingPolicy {
-  /** Used to specify a pseudocity code. Ej.: `G7RE`. */
+  /** Used to specify a pseudocity code. E.g. `G7RE`. */
   ticketingPcc?: string;
-  /** Used to specify a queue number. Ej.: `55`. */
+  /** Used to specify a queue number. E.g. `55`. */
   queueNumber?: string;
-  /** The ticketing date. Ej.: `2024-07-09`. */
+  /** The ticketing date. E.g. `2024-07-09`. */
   ticketingDate?: string;
-  /** The ticketing time in `HH:MM` format. Ej.: `11:00`. */
+  /** The ticketing time in `HH:MM` format. E.g. `11:00`. */
   ticketingTime?: string;
-  /** Free text comment. Ej.: `TICKET BEFORE TUES`. */
+  /** Free text comment. E.g. `TICKET BEFORE TUES`. */
   comment?: string;
 }
 
@@ -558,22 +558,22 @@ export interface BookingSpecialService {
   /**
    * Defines the category of the special service request sent to the airline. Visit the official
    * IATA website for the list of currently supported SSR code references. Some airline-specific
-   * codes may be missing within these IATA resources. Ej.: `WCHR`.
+   * codes may be missing within these IATA resources. E.g. `WCHR`.
    */
   code?: string;
   /**
    * The name of the special service request. This property is not returned when the name is
-   * unknown. Ej.: `Wheelchair/Passenger can walk up stairs`.
+   * unknown. E.g. `Wheelchair/Passenger can walk up stairs`.
    */
   name?: string;
   /**
    * Miscellaneous free text information used in teletype messages sent to or from the airline. May
    * contain additional special service details which are mandatory to distinguish product
-   * characteristics on the airline's side. Ej.: `/PREPAID`.
+   * characteristics on the airline's side. E.g. `/PREPAID`.
    */
   message?: string;
   /**
-   * The two-letter status code used by vendors. It indicates the special service status. Ej.:
+   * The two-letter status code used by vendors. It indicates the special service status. E.g.
    * `HK`.
    */
   statusCode?: string;
@@ -594,16 +594,16 @@ export interface BookingAccountingItem {
   creationType?: BookingAccountingItemCreationTypeEnum;
   /**
    * The two-letter [IATA](https://www.iata.org/about/members/Pages/airline-list.aspx?All=true)
-   * designator code of the marketing airline. Ej.: `AA`.
+   * designator code of the marketing airline. E.g. `AA`.
    */
   airlineCode?: string;
-  /** The number of the electronic document. Ej.: `2200011234567`. */
+  /** The number of the electronic document. E.g. `2200011234567`. */
   ticketNumber?: string;
   /** Contains commission details applicable to the fare. */
   commission?: BookingCommission;
-  /** The monetary amount of the fare paid for the ticket. Ej.: `520.00`. */
+  /** The monetary amount of the fare paid for the ticket. E.g. `520.00`. */
   fareAmount?: string;
-  /** The monetary amount of the tax applied to the fare. Ej.: `123.00`. */
+  /** The monetary amount of the tax applied to the fare. E.g. `123.00`. */
   taxAmount?: string;
   /**
    * Lists the indices of travelers in the `travelers` array to whom the particular accounting item
@@ -612,28 +612,28 @@ export interface BookingAccountingItem {
   travelerIndices?: number[];
   /** Indicates the type of tariff basis. */
   tariffBasisType?: BookingTariffBasisTypeEnum;
-  /** The number of a credit or debit card. Ej.: `4537156488578956`. */
+  /** The number of a credit or debit card. E.g. `4537156488578956`. */
   cardNumber?: string;
-  /** The vendor code of a credit or debit card. Ej.: `VI`. */
+  /** The vendor code of a credit or debit card. E.g. `VI`. */
   cardTypeCode?: string;
-  /** The three-letter ISO 4217 currency code. Ej.: `USD`. */
+  /** The three-letter ISO 4217 currency code. E.g. `USD`. */
   currencyCode?: string;
   /** Contains details of Goods and Services Tax (GST). */
   goodsAndServicesTax?: BookingGoodsAndServicesTax;
   /**
    * Contains order invoice number. Supported for NDC only. This field is deprecated and will be
-   * removed in future versions. Use invoiceNumbers instead. Ej.: `0266839`.
+   * removed in future versions. Use invoiceNumbers instead. E.g. `0266839`.
    */
   invoiceNumber?: string;
   /** Lists order invoice numbers. Supported for NDC only. */
   invoiceNumbers?: string[];
   /**
-   * The original text of the ATPCO accounting line. Ej.: `LH$5519872356/ 0.00/ 3059.00/
+   * The original text of the ATPCO accounting line. E.g. `LH$5519872356/ 0.00/ 3059.00/
    * 624.63/ONE/CA 1.1DOE JOHN/1/F/E/`.
    */
   text?: string;
   /**
-   * The manual approval code of a credit or debit card. Created during fulfillment step. Ej.:
+   * The manual approval code of a credit or debit card. Created during fulfillment step. E.g.
    * `265599`.
    */
   approvalCode?: string;
@@ -643,22 +643,22 @@ export interface BookingAccountingItem {
 export interface BookingNonElectronicTicket {
   /** Identifies the status of a nonelectronic ticket. */
   ticketStatus?: BookingNonElectronicTicketStatusEnum;
-  /** The number of the nonelectronic ticket. Ej.: `0011234567899`. */
+  /** The number of the nonelectronic ticket. E.g. `0011234567899`. */
   ticketNumber?: string;
-  /** The index of the traveler to whom the ticket is assigned. Ej.: `1`. */
+  /** The index of the traveler to whom the ticket is assigned. E.g. `1`. */
   travelerIndex?: number;
-  /** The code of the user that issued the ticket. Not supported for NDC bookings. Ej.: `A12`. */
+  /** The code of the user that issued the ticket. Not supported for NDC bookings. E.g. `A12`. */
   ticketingUserCode?: string;
-  /** The pseudo city code of the agency which issued the ticket. Ej.: `G7HE`. */
+  /** The pseudo city code of the agency which issued the ticket. E.g. `G7HE`. */
   ticketingPcc?: string;
   /**
    * The date the nonelectronic ticket was issued, provided in `YYYY-MM-DD` format in the issuing
-   * agency's time zone. Ej.: `2024-07-01`.
+   * agency's time zone. E.g. `2024-07-01`.
    */
   date?: string;
   /**
    * The time the nonelectronic ticket was issued, provided in `HH:MM` format in the issuing
-   * agency's time zone. Ej.: `09:15`.
+   * agency's time zone. E.g. `09:15`.
    */
   time?: string;
 }
@@ -667,9 +667,9 @@ export interface BookingNonElectronicTicket {
 export interface BookingTravelersEmployer {
   /** Identifies the type of employer ID. */
   idType?: BookingEmployerIdTypeEnum;
-  /** The unique identifier of the employer. Ej.: `22AAAAA0000A1Z5`. */
+  /** The unique identifier of the employer. E.g. `22AAAAA0000A1Z5`. */
   employerId?: string;
-  /** The name of the employer. Ej.: `Sabre`. */
+  /** The name of the employer. E.g. `Sabre`. */
   employerName?: string;
   /** Lists all phone numbers associated with the employer. */
   phones?: BookingPhone[];
@@ -677,26 +677,26 @@ export interface BookingTravelersEmployer {
   emails?: string[];
   /**
    * The street name and house number accompanied with the number of apartment, unit, or suite, if
-   * applicable. Ej.: `1230 Ellen Ave, apt 10`.
+   * applicable. E.g. `1230 Ellen Ave, apt 10`.
    */
   street?: string;
-  /** The name of the city. Ej.: `Dallas`. */
+  /** The name of the city. E.g. `Dallas`. */
   city?: string;
-  /** The name or code of the state or province. Ej.: `TX`. */
+  /** The name or code of the state or province. E.g. `TX`. */
   stateProvince?: string;
-  /** The zip or postal code. Ej.: `75063`. */
+  /** The zip or postal code. E.g. `75063`. */
   postalCode?: string;
-  /** The two- or three-letter ISO 3166-1 country code. Ej.: `US`. */
+  /** The two- or three-letter ISO 3166-1 country code. E.g. `US`. */
   countryCode?: string;
 }
 
 /** Contains parameters needed to retrieve profile information. */
 export interface BookingProfile {
-  /** A unique profile type code. Ej.: `TVL`. */
+  /** A unique profile type code. E.g. `TVL`. */
   profileTypeCode?: string;
-  /** The unique profile ID number. Ej.: `720320171`. */
+  /** The unique profile ID number. E.g. `720320171`. */
   uniqueId?: string;
-  /** The traveler index that is associated with the TVL profile. Ej.: `1`. */
+  /** The traveler index that is associated with the TVL profile. E.g. `1`. */
   travelerIndex?: number;
 }
 
@@ -709,22 +709,22 @@ export type BookingTravelerTypeEnum =
 
 /** Contains phone details. */
 export interface BookingPhoneResponse {
-  /** The formatted phone number of the traveler. Ej.: `+1-555-123-4567`. */
+  /** The formatted phone number of the traveler. E.g. `+1-555-123-4567`. */
   number: string;
   /**
    * The type of the phone number. Available phone type codes are `H` - home, `B` - business, `C` -
-   * cell and `M` - mobile. Ej.: `M`.
+   * cell and `M` - mobile. E.g. `M`.
    */
   label?: string;
 }
 
 /** Contains address information. */
 export type BookingGenericAddress = BookingAddress & {
-  /** The name of the person or the company/organization. Ej.: `John Smith`. */
+  /** The name of the person or the company/organization. E.g. `John Smith`. */
   name?: string;
   /**
    * The full address provided as free text. Use this alternative address representation when a
-   * structured address is not available. Ej.: `John Smith 1230 Ellen Ave, Apt 10 Dallas, TX 75063
+   * structured address is not available. E.g. `John Smith 1230 Ellen Ave, Apt 10 Dallas, TX 75063
    * US `.
    */
   freeText?: string;
@@ -732,7 +732,7 @@ export type BookingGenericAddress = BookingAddress & {
 
 /** Contains details of an identity document. */
 export interface BookingIdentityDocument {
-  /** The unique identifier of the document. Ej.: `0123456789`. */
+  /** The unique identifier of the document. E.g. `0123456789`. */
   documentNumber?: string;
   /** Identifies the type of passenger document. */
   documentType: BookingDocumentTypeEnum;
@@ -750,42 +750,42 @@ export interface BookingIdentityDocument {
    * displayed as `Unknown`.
    */
   visaType?: BookingVisaTypeResponseEnum;
-  /** The expiration date of the identity document in the `YYYY-MM-DD` format. Ej.: `2024-07-09`. */
+  /** The expiration date of the identity document in the `YYYY-MM-DD` format. E.g. `2024-07-09`. */
   expiryDate?: string;
   /**
    * The country issuing the passenger document provided as a two- or three-letter ISO 3166 code.
-   * Ej.: `US`.
+   * E.g. `US`.
    */
   issuingCountryCode?: string;
   /**
    * The country the passenger resides in or their nationality country provided as a two- or
-   * three-letter ISO 3166 code. Ej.: `US`.
+   * three-letter ISO 3166 code. E.g. `US`.
    */
   residenceCountryCode?: string;
-  /** The name of the place where the document was issued. Ej.: `ROME`. */
+  /** The name of the place where the document was issued. E.g. `ROME`. */
   placeOfIssue?: string;
   /**
    * The passenger's place of birth, fully spelled out. This is mainly used for the `VISA` document
-   * type. Ej.: `KOSZALIN`.
+   * type. E.g. `KOSZALIN`.
    */
   placeOfBirth?: string;
   /**
    * The two- or three-letter ISO 3166 country code where the document is valid. This is mainly
-   * used for the `VISA` document type. Ej.: `US`.
+   * used for the `VISA` document type. E.g. `US`.
    */
   hostCountryCode?: string;
   /**
    * The date the identity document was issued in `YYYY-MM-DD` format. This is mainly used for the
-   * `visa` document type. Ej.: `2024-07-09`.
+   * `visa` document type. E.g. `2024-07-09`.
    */
   issueDate?: string;
-  /** The traveler's first name. Ej.: `John`. */
+  /** The traveler's first name. E.g. `John`. */
   givenName?: string;
-  /** The traveler's middle name. (NDC not supported). Ej.: `Jack`. */
+  /** The traveler's middle name. (NDC not supported). E.g. `Jack`. */
   middleName?: string;
-  /** The traveler's last name. Ej.: `Smith`. */
+  /** The traveler's last name. E.g. `Smith`. */
   surname?: string;
-  /** The traveler's date of birth in the `YYYY-MM-DD` format. Ej.: `2024-12-02`. */
+  /** The traveler's date of birth in the `YYYY-MM-DD` format. E.g. `2024-12-02`. */
   birthDate?: string;
   /** Identifies the gender of the traveler. */
   gender?: BookingGenderEnum;
@@ -802,12 +802,12 @@ export interface BookingIdentityDocument {
    */
   flightIndices?: number[];
   /**
-   * The unique identifier of the document. Ej.:
+   * The unique identifier of the document. E.g.
    * `76c2817b178cc264fa44cf85df1da5fb9e1b963006b2339aa5edc09129415bba5fcf5bf91a5f`.
    */
   itemId?: string;
   /**
-   * The traveler's citizenship country provided as a two- or three-letter ISO 3166 code. Ej.:
+   * The traveler's citizenship country provided as a two- or three-letter ISO 3166 code. E.g.
    * `US`.
    */
   citizenshipCountryCode?: string;
@@ -815,30 +815,30 @@ export interface BookingIdentityDocument {
 
 /** Contains details of the passenger's loyalty program, such as a frequent flyer card. */
 export interface BookingLoyaltyProgram {
-  /** The two-letter code that issued the number such as the IATA airline code. Ej.: `AA`. */
+  /** The two-letter code that issued the number such as the IATA airline code. E.g. `AA`. */
   supplierCode?: string;
   /** Contains loyalty program type codes. */
   programType?: BookingProgramTypeEnum;
   /**
-   * The traveler membership number for loyalty program such as the frequent flyer number. Ej.:
+   * The traveler membership number for loyalty program such as the frequent flyer number. E.g.
    * `987654321`.
    */
   programNumber: string;
-  /** The level reached by the traveler in the loyalty program. Ej.: `3`. */
+  /** The level reached by the traveler in the loyalty program. E.g. `3`. */
   tierLevel?: number;
-  /** The two-letter receiver code, such as IATA airline code. Ej.: `UA`. */
+  /** The two-letter receiver code, such as IATA airline code. E.g. `UA`. */
   receiverCode?: string;
 }
 
 /** Contains the details for an ancillary. */
 export interface BookingAncillary {
-  /** The ID of an ancillary item. Ej.: `12`. */
+  /** The ID of an ancillary item. E.g. `12`. */
   itemId?: string;
-  /** The commercial name of the ancillary. Ej.: `UPTO33LB 15KG BAGGAGE`. */
+  /** The commercial name of the ancillary. E.g. `UPTO33LB 15KG BAGGAGE`. */
   commercialName?: string;
-  /** Quantity of ancillary items. Ej.: `1`. */
+  /** Quantity of ancillary items. E.g. `1`. */
   numberOfItems?: number;
-  /** The IATA-defined reason for issuance code (RFIC). Ej.: `C`. */
+  /** The IATA-defined reason for issuance code (RFIC). E.g. `C`. */
   reasonForIssuanceCode?: string;
   /**
    * Specifies the IATA-defined reason for the issuance code (RFIC) applicable to the Electronic
@@ -852,18 +852,18 @@ export interface BookingAncillary {
    * have standard definitions, and are maintained by
    * [ATPCO](https://www.atpco.net/sites/atpco-public/files/all_pdfs/Opt_Scvs_Industry_Sub_Codes_Online_C.pdf).
    * Airline-defined subcodes are available for specific airlines only, and are defined and
-   * maintained by the airline utilizing the code. Ej.: `05Z`.
+   * maintained by the airline utilizing the code. E.g. `05Z`.
    */
   subcode?: string;
   /**
    * The two-letter [IATA](https://www.iata.org/about/members/Pages/airline-list.aspx?All=true)
-   * designator code of the airline that owns the service. Ej.: `EY`.
+   * designator code of the airline that owns the service. E.g. `EY`.
    */
   airlineCode?: string;
   /**
    * The two-letter [IATA](https://www.iata.org/about/members/Pages/airline-list.aspx?All=true)
    * designator code of the airline providing the service. Mutually exclusive with the `source`
-   * property. Ej.: `EY`.
+   * property. E.g. `EY`.
    */
   vendorCode?: string;
   /**
@@ -871,7 +871,7 @@ export interface BookingAncillary {
    * property.
    */
   source?: BookingAncillarySourceEnum;
-  /** The electronic document number. Ej.: `6074333222111`. */
+  /** The electronic document number. E.g. `6074333222111`. */
   electronicMiscellaneousDocumentNumber?: string;
   /** If true, the ancilliary is refundable. */
   isRefundable?: boolean;
@@ -890,7 +890,7 @@ export interface BookingAncillary {
    * ancillary item.
    */
   flights?: BookingFlightReference[];
-  /** The two-letter status code used by vendors. It indicates the booking status. Ej.: `HD`. */
+  /** The two-letter status code used by vendors. It indicates the booking status. E.g. `HD`. */
   statusCode?: string;
   /** The meaningful value describing the booking status. */
   statusName?: BookingAncillaryStatusNameEnum;
@@ -899,7 +899,7 @@ export interface BookingAncillary {
   /** Lists tax information associated with the ancillary. */
   taxes?: BookingTax[];
   /**
-   * The category of the special service associated with the selected ancillary service. Ej.:
+   * The category of the special service associated with the selected ancillary service. E.g.
    * `ABAG`.
    */
   specialServiceCode?: string;
@@ -907,7 +907,7 @@ export interface BookingAncillary {
 
 /** Contains flight object reference by `itemId`. */
 export interface BookingFlightReference {
-  /** The ID of a flight. Ej.: `12`. */
+  /** The ID of a flight. E.g. `12`. */
   itemId: string;
 }
 
@@ -915,77 +915,76 @@ export interface BookingFlightReference {
 export interface BookingFlightItem {
   /**
    * The booking reference ID in the carrier's system. For example, this value would reflect the
-   * PNR Locator for American Airlines. Ej.: `NIEBNY`.
+   * PNR Locator for American Airlines. E.g. `NIEBNY`.
    */
   confirmationId?: string;
   /** Identifies applicable type of the source of booking flight. */
   sourceType?: BookingFlightSourceEnum;
-  /** The flight number associated with the marketing carrier. Ej.: `123`. */
+  /** The flight number associated with the marketing carrier. E.g. `123`. */
   flightNumber: number;
   /**
    * The two-letter [IATA](https://www.iata.org/about/members/Pages/airline-list.aspx?All=true)
-   * designator code of the marketing airline. Ej.: `AA`.
+   * designator code of the marketing airline. E.g. `AA`.
    */
   airlineCode: string;
-  /** The name of the marketing airline. Ej.: `AMERICAN AIRLINES`. */
+  /** The name of the marketing airline. E.g. `AMERICAN AIRLINES`. */
   airlineName?: string;
-  /** The flight number associated with the operating carrier. Ej.: `321`. */
+  /** The flight number associated with the operating carrier. E.g. `321`. */
   operatingFlightNumber?: number;
   /**
    * The two-letter [IATA](https://www.iata.org/about/members/Pages/airline-list.aspx?All=true)
-   * designator code of the operating airline. Ej.: `UA`.
+   * designator code of the operating airline. E.g. `UA`.
    */
   operatingAirlineCode?: string;
-  /** The name of the operating airline. Ej.: `UNITED AIRLINES`. */
+  /** The name of the operating airline. E.g. `UNITED AIRLINES`. */
   operatingAirlineName?: string;
-  /** The three-letter IATA airport code of the origin airport. Ej.: `DFW`. */
+  /** The three-letter IATA airport code of the origin airport. E.g. `DFW`. */
   fromAirportCode: string;
-  /** The three-letter IATA airport code of the destination airport. Ej.: `HNL`. */
+  /** The three-letter IATA airport code of the destination airport. E.g. `HNL`. */
   toAirportCode: string;
   /**
-   * The scheduled departure date in `YYYY-MM-DD` format in the airport's time zone. Ej.:
+   * The scheduled departure date in `YYYY-MM-DD` format in the airport's time zone. E.g.
    * `2024-07-09`.
    */
   departureDate: string;
-  /** The scheduled time of departure in `HH:MM` format. Ej.: `09:15`. */
+  /** The scheduled time of departure in `HH:MM` format. E.g. `09:15`. */
   departureTime: string;
   /**
    * The estimated (before departure) or actual departure date in `YYYY-MM-DD` format in the
-   * airport's time zone. Ej.: `2024-07-09`. **Es una demora operativa, no un cambio de horario del
-   * itinerario** (Q-091). El cambio de horario se ve en `flightStatusCode` (`UN`, `TK`, `SC`,
-   * `WK`).
+   * airport's time zone. E.g. `2024-07-09`. **This is an operational delay, not a schedule change
+   * of the itinerary.** The schedule change shows in `flightStatusCode` (`UN`, `TK`, `SC`, `WK`).
    */
   updatedDepartureDate?: string;
   /**
-   * The estimated (before departure) or actual departure time in `HH:MM` format. Ej.: `09:25`.
-   * Demora operativa, no cambio de horario (ver `updatedDepartureDate`).
+   * The estimated (before departure) or actual departure time in `HH:MM` format. E.g. `09:25`.
+   * Operational delay, not a schedule change (see `updatedDepartureDate`).
    */
   updatedDepartureTime?: string;
-  /** The departure terminal name. Ej.: `Terminal D`. */
+  /** The departure terminal name. E.g. `Terminal D`. */
   departureTerminalName?: string;
-  /** The departure gate number. Ej.: `D`. */
+  /** The departure gate number. E.g. `D`. */
   departureGate?: string;
   /**
-   * The scheduled arrival date in `YYYY-MM-DD` format in the airport's time zone. Ej.:
+   * The scheduled arrival date in `YYYY-MM-DD` format in the airport's time zone. E.g.
    * `2024-07-09`.
    */
   arrivalDate: string;
-  /** The scheduled time of arrival in `HH:MM` format. Ej.: `12:28`. */
+  /** The scheduled time of arrival in `HH:MM` format. E.g. `12:28`. */
   arrivalTime: string;
   /**
    * The estimated (before arrival) or actual arrival date in `YYYY-MM-DD` format in the airport's
-   * time zone. Ej.: `2024-07-09`. Demora operativa, no cambio de horario (ver
+   * time zone. E.g. `2024-07-09`. Operational delay, not a schedule change (see
    * `updatedDepartureDate`).
    */
   updatedArrivalDate?: string;
   /**
-   * The estimated (before arrival) or actual arrival time in `HH:MM` format. Ej.: `12:38`. Demora
-   * operativa, no cambio de horario (ver `updatedDepartureDate`).
+   * The estimated (before arrival) or actual arrival time in `HH:MM` format. E.g. `12:38`.
+   * Operational delay, not a schedule change (see `updatedDepartureDate`).
    */
   updatedArrivalTime?: string;
-  /** The arrival terminal name. Ej.: `Terminal 1`. */
+  /** The arrival terminal name. E.g. `Terminal 1`. */
   arrivalTerminalName?: string;
-  /** The arrival gate's number. Ej.: `1`. */
+  /** The arrival gate's number. E.g. `1`. */
   arrivalGate?: string;
   /**
    * Lists seats assigned to the travelers. The first seat in the `seats` array corresponds to the
@@ -1004,42 +1003,42 @@ export interface BookingFlightItem {
   changeOfGaugeSeats?: BookingSeat[];
   /**
    * The quantity of seats occupied by the travelers. Specific seat details, if applicable, are
-   * listed in the 'seats' array. Ej.: `1`.
+   * listed in the 'seats' array. E.g. `1`.
    */
   numberOfSeats?: number;
   /**
    * The type of aircraft cabin. The name used is specific to the airline carrier's naming
-   * convention. Ej.: `Coach`.
+   * convention. E.g. `Coach`.
    */
   cabinTypeName?: string;
-  /** The cabin type code. Ej.: `C`. */
+  /** The cabin type code. E.g. `C`. */
   cabinTypeCode?: string;
-  /** The IATA code of the aircraft. Ej.: `E90`. */
+  /** The IATA code of the aircraft. E.g. `E90`. */
   aircraftTypeCode?: string;
-  /** The name of the aircraft model. Ej.: `EMBRAER EMB E90`. */
+  /** The name of the aircraft model. E.g. `EMBRAER EMB E90`. */
   aircraftTypeName?: string;
-  /** The booking inventory code of the marketing airline. Ej.: `Y`. */
+  /** The booking inventory code of the marketing airline. E.g. `Y`. */
   bookingClass?: string;
   /** Lists the meal options provided on the flight. */
   meals?: BookingMeal[];
-  /** The two-letter status code used by vendors. It indicates the booking status. Ej.: `AF`. */
+  /** The two-letter status code used by vendors. It indicates the booking status. E.g. `AF`. */
   flightStatusCode?: string;
   /** The meaningful value describing the booking status. */
   flightStatusName?: BookingStatusNameEnum;
-  /** Flight duration in minutes. Ej.: `590`. */
+  /** Flight duration in minutes. E.g. `590`. */
   durationInMinutes?: number;
-  /** The flight distance in miles. Ej.: `5143`. */
+  /** The flight distance in miles. E.g. `5143`. */
   distanceInMiles?: number;
   /**
    * The IATA code of the aircraft. This property is not returned when the aircraft type is
    * unchanged. This property will be deprecated in the future major version of this API. If you
-   * wish to check hidden stop information, use the `hiddenStops` list instead. Ej.: `E90`.
+   * wish to check hidden stop information, use the `hiddenStops` list instead. E.g. `E90`.
    */
   hiddenStopAircraftTypeCode?: string;
   /**
    * The name of the aircraft model. This property is not returned when the aircraft type is
    * unchanged. This property will be deprecated in the future major version of this API. If you
-   * wish to check hidden stop information, use the `hiddenStops` list instead. Ej.: `EMBRAER EMB
+   * wish to check hidden stop information, use the `hiddenStops` list instead. E.g. `EMBRAER EMB
    * E90`.
    */
   hiddenStopAircraftTypeName?: string;
@@ -1047,35 +1046,35 @@ export interface BookingFlightItem {
    * The three-letter IATA airport code of the hidden stop airport. This property is not returned
    * when the aircraft type is unchanged. This property will be deprecated in the future major
    * version of this API. If you wish to check hidden stop information, use the `hiddenStops` list
-   * instead. Ej.: `HAV`.
+   * instead. E.g. `HAV`.
    */
   hiddenStopAirportCode?: string;
   /**
    * The arrival date to the hidden stop airport in the `YYYY-MM-DD` format in the airport's time
    * zone. This property is not returned when the aircraft type is unchanged. This property will be
    * deprecated in the future major version of this API. If you wish to check hidden stop
-   * information, use the `hiddenStops` list instead. Ej.: `2024-07-09`.
+   * information, use the `hiddenStops` list instead. E.g. `2024-07-09`.
    */
   hiddenStopArrivalDate?: string;
   /**
    * The time of arrival to the hidden stop airport in the `HH:MM` format. This property is not
    * returned when the aircraft type is unchanged. This property will be deprecated in the future
    * major version of this API. If you wish to check hidden stop information, use the `hiddenStops`
-   * list instead. Ej.: `09:15`.
+   * list instead. E.g. `09:15`.
    */
   hiddenStopArrivalTime?: string;
   /**
    * The departure date from the hidden stop airport in the `YYYY-MM-DD` format in the airport's
    * time zone. This property is not returned when the aircraft type is unchanged. This property
    * will be deprecated in the future major version of this API. If you wish to check hidden stop
-   * information, use the `hiddenStops` list instead. Ej.: `2024-07-09`.
+   * information, use the `hiddenStops` list instead. E.g. `2024-07-09`.
    */
   hiddenStopDepartureDate?: string;
   /**
    * The time of departure from the hidden stop airport in the `HH:MM` format. This property is not
    * returned when the aircraft type is unchanged. This property will be deprecated in the future
    * major version of this API. If you wish to check hidden stop information, use the `hiddenStops`
-   * list instead. Ej.: `09:15`.
+   * list instead. E.g. `09:15`.
    */
   hiddenStopDepartureTime?: string;
   /** Lists details of hidden stops that are part of the flight. */
@@ -1091,12 +1090,12 @@ export interface BookingFlightItem {
   isPast?: boolean;
   /**
    * The date in `YYYY-MM-DD` format when the flight was booked and stored in the booking. Not
-   * applicable for NDC. Ej.: `2021-01-09`.
+   * applicable for NDC. E.g. `2021-01-09`.
    */
   creationDate?: string;
   /**
    * The time in `HH:MM` format when the flight was booked and stored in the booking. Not
-   * applicable for NDC. Ej.: `15:00`.
+   * applicable for NDC. E.g. `15:00`.
    */
   creationTime?: string;
 }
@@ -1119,12 +1118,12 @@ export interface BookingFareRulePenalty {
 export interface BookingBaggageAllowance {
   /**
    * The maximum number of baggage pieces allowed across all baggage policies. A value of 0
-   * indicates that no baggage pieces are permitted. Ej.: `1`.
+   * indicates that no baggage pieces are permitted. E.g. `1`.
    */
   maximumPieces?: number;
-  /** Maximum summary weight of all allowed baggage measured in pounds [lb]. Ej.: `50`. */
+  /** Maximum summary weight of all allowed baggage measured in pounds [lb]. E.g. `50`. */
   totalWeightInPounds?: number;
-  /** Maximum summary weight of all allowed baggage measured in kilograms [kg]. Ej.: `23`. */
+  /** Maximum summary weight of all allowed baggage measured in kilograms [kg]. E.g. `23`. */
   totalWeightInKilograms?: number;
   /** Lists baggage allowance policies for each type of baggage. */
   baggagePieces?: BookingBaggagePolicy[];
@@ -1134,30 +1133,30 @@ export interface BookingBaggageAllowance {
 export interface BookingBaggagePolicy {
   /**
    * Maximum allowed size of the baggage piece measured in inches [in]. If null, no size limit is
-   * specified for this type of baggage. Ej.: `46`.
+   * specified for this type of baggage. E.g. `46`.
    */
   maximumSizeInInches?: number;
   /**
    * Maximum allowed size of the baggage piece measured in centimeters [cm]. If null, no size limit
-   * is specified for this type of baggage. Ej.: `118`.
+   * is specified for this type of baggage. E.g. `118`.
    */
   maximumSizeInCentimeters?: number;
   /**
    * Maximum allowed weight of the baggage piece measured in pounds [lb]. If null, no weight limit
-   * is specified for this type of baggage. Ej.: `50`.
+   * is specified for this type of baggage. E.g. `50`.
    */
   maximumWeightInPounds?: number;
   /**
    * Maximum allowed weight of the baggage piece measured in kilograms [kg]. If null, no weight
-   * limit is specified for this type of baggage. Ej.: `23`.
+   * limit is specified for this type of baggage. E.g. `23`.
    */
   maximumWeightInKilograms?: number;
-  /** The number of pieces allowed within the baggage policy. Ej.: `1`. */
+  /** The number of pieces allowed within the baggage policy. E.g. `1`. */
   numberOfPieces: number;
   /**
    * The description of the special baggage items allowed, if the baggage policy provides
    * information about special baggage items such as musical instruments, fishing or sporting
-   * equipment, mobility device, etc. Ej.: `SKI EQUIPMENT UP TO 50LB`.
+   * equipment, mobility device, etc. E.g. `SKI EQUIPMENT UP TO 50LB`.
    */
   specialItemDescription?: string;
   /**
@@ -1176,49 +1175,49 @@ export interface BookingBaggagePolicy {
 export interface BookingFareCreationDetails {
   /**
    * The sine of the Employee Profile Record that created the booking. Not supported for NDC
-   * bookings. Ej.: `A12`.
+   * bookings. E.g. `A12`.
    */
   creationUserSine?: string;
-  /** The date in `YYYY-MM-DD` format when the booking was created. Ej.: `2024-01-09`. */
+  /** The date in `YYYY-MM-DD` format when the booking was created. E.g. `2024-01-09`. */
   creationDate?: string;
   /**
-   * The time in `HH:MM` format when the booking was created. Not supported for NDC bookings. Ej.:
+   * The time in `HH:MM` format when the booking was created. Not supported for NDC bookings. E.g.
    * `15:00`.
    */
   creationTime?: string;
   /**
-   * The date in the `YYYY-MM-DD` format by which the stored fare must be ticketed. Ej.:
+   * The date in the `YYYY-MM-DD` format by which the stored fare must be ticketed. E.g.
    * `2024-01-09`.
    */
   purchaseDeadlineDate?: string;
-  /** The time in the `HH:MM` format by which the stored fare must be ticketed. Ej.: `15:00`. */
+  /** The time in the `HH:MM` format by which the stored fare must be ticketed. E.g. `15:00`. */
   purchaseDeadlineTime?: string;
   /**
-   * A unique identifier accredited by the International Air Transport Association (IATA). Ej.:
+   * A unique identifier accredited by the International Air Transport Association (IATA). E.g.
    * `99119911`.
    */
   agencyIataNumber?: string;
-  /** The pseudo city code where the booking was created. Ej.: `AB12`. */
+  /** The pseudo city code where the booking was created. E.g. `AB12`. */
   userWorkPcc?: string;
-  /** The pseudo city code of the agent who created the booking. Ej.: `CD34`. */
+  /** The pseudo city code of the agent who created the booking. E.g. `CD34`. */
   userHomePcc?: string;
   /**
    * The identification code for the prime host (global distribution system) associated with the
-   * reservation. Ej.: `1S`.
+   * reservation. E.g. `1S`.
    */
   primeHostId?: string;
 }
 
 /** Contains the commission amount applicable to the fare or ticket. */
 export interface BookingCommission {
-  /** The commission amount included in the fare or applied during ticketing. Ej.: `25.00`. */
+  /** The commission amount included in the fare or applied during ticketing. E.g. `25.00`. */
   commissionAmount?: string;
   /**
    * The three letters [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) currency code.
-   * Ej.: `USD`.
+   * E.g. `USD`.
    */
   currencyCode?: string;
-  /** The commission percentage included in the fare or applied during ticketing. Ej.: `5.00`. */
+  /** The commission percentage included in the fare or applied during ticketing. E.g. `5.00`. */
   commissionPercentage?: string;
 }
 
@@ -1238,17 +1237,17 @@ export interface BookingFareComponent {
    * within the `FareComponent` object.
    */
   flightIndices?: number[];
-  /** The fare basis code used for fare construction. Ej.: `ABCDE10`. */
+  /** The fare basis code used for fare construction. E.g. `ABCDE10`. */
   fareBasisCode?: string;
   /** Contains the base fare amount. */
   baseRate?: BookingValue;
-  /** The code of the Branded Fare. Ej.: `ECOFLEX`. */
+  /** The code of the Branded Fare. E.g. `ECOFLEX`. */
   brandFareCode?: string;
-  /** The name of the Branded Fare. Ej.: `ECO FLEX`. */
+  /** The name of the Branded Fare. E.g. `ECO FLEX`. */
   brandFareName?: string;
-  /** The code of the program the Branded Fare belongs to. Ej.: `CFFLH`. */
+  /** The code of the program the Branded Fare belongs to. E.g. `CFFLH`. */
   brandProgramCode?: string;
-  /** The name of the program the Branded Fare belongs to. Ej.: `LH BRANDED FARES INTERCONT`. */
+  /** The name of the program the Branded Fare belongs to. E.g. `LH BRANDED FARES INTERCONT`. */
   brandProgramName?: string;
   /** Lists Branded Fare (Price Class) attributes from NDC offers. */
   brandAttributes?: BookingBrandAttribute[];
@@ -1260,13 +1259,13 @@ export interface BookingFareComponent {
   isCurrentItinerary?: boolean;
   /** Indicates the allowed checked baggage included in the fare. */
   checkedBaggageAllowance?: BookingBaggageAllowance;
-  /** The accountCode used for fare construction. Ej.: `SME23`. */
+  /** The accountCode used for fare construction. E.g. `SME23`. */
   accountCode?: string;
 }
 
 /** Contains details for a single tax. */
 export interface BookingTaxComponent {
-  /** The desired tax code. Must be combined with `taxAmount`. Ej.: `XY`. */
+  /** The desired tax code. Must be combined with `taxAmount`. E.g. `XY`. */
   taxCode?: string;
   /** Contains the tax amount. */
   taxAmount?: BookingValue;
@@ -1279,30 +1278,30 @@ export interface BookingTaxComponent {
  * amount of fees, and the amount of tax.
  */
 export type BookingTotalValues = BookingGenericTotalValues & {
-  /** The amount of all applicable fees. Ej.: `20.00`. */
+  /** The amount of all applicable fees. E.g. `20.00`. */
   fees?: string;
   /**
    * The net remit amount. The EPR keyword "NETFQD" is required to return `netRemit`. Net remit is
    * used to arrange the payment of an additional commission above the standard commission amount.
    * This extra commission is payable by the validating carrier through the BSP settlement cycle.
-   * Ej.: `110.00`.
+   * E.g. `110.00`.
    */
   netRemit?: string;
 };
 
 /** Contains a service or fee that is bundled with the fare. */
 export interface BookingFareService {
-  /** The type of the fare service or fee. Ej.: `FEE`. */
+  /** The type of the fare service or fee. E.g. `FEE`. */
   type?: string;
-  /** The category of the fare service or fee. Ej.: `SEAT`. */
+  /** The category of the fare service or fee. E.g. `SEAT`. */
   code?: string;
-  /** The applicable unit count for the service or fee. Ej.: `1`. */
+  /** The applicable unit count for the service or fee. E.g. `1`. */
   quantity?: number;
-  /** The monetary amount of fare fee. Ej.: `100.00`. */
+  /** The monetary amount of fare fee. E.g. `100.00`. */
   amount?: string;
-  /** The three-letter ISO 4217 code of the `amount` currency. Ej.: `USD`. */
+  /** The three-letter ISO 4217 code of the `amount` currency. E.g. `USD`. */
   currencyCode?: string;
-  /** Textual information about the service or fee. Ej.: `Qantas Points`. */
+  /** Textual information about the service or fee. E.g. `Qantas Points`. */
   description?: string;
 }
 
@@ -1312,11 +1311,11 @@ export interface BookingFareService {
  */
 export interface BookingOriginalTotalValues {
   /**
-   * The total amount in original currency; the sum of the `subtotal`, `taxes`, and `fees`. Ej.:
+   * The total amount in original currency; the sum of the `subtotal`, `taxes`, and `fees`. E.g.
    * `128.00`.
    */
   total?: string;
-  /** The three-letter ISO 4217 currency code. Ej.: `USD`. */
+  /** The three-letter ISO 4217 currency code. E.g. `USD`. */
   currencyCode?: string;
 }
 
@@ -1369,34 +1368,34 @@ export type BookingRemarkTypeEnum =
 
 /** Contains hotel object reference by `itemId`. */
 export interface BookingHotelReference {
-  /** The ID of a hotel reservation. Ej.: `12`. */
+  /** The ID of a hotel reservation. E.g. `12`. */
   itemId: string;
 }
 
 /** Contains hotel information for the given booking. */
 export interface BookingHotelItem {
-  /** The hotel supplier reservation number. Ej.: `23428937429074`. */
+  /** The hotel supplier reservation number. E.g. `23428937429074`. */
   confirmationId?: string;
-  /** The full name of the hotel. Ej.: `Ilia Hotel and Luxury Suites`. */
+  /** The full name of the hotel. E.g. `Ilia Hotel and Luxury Suites`. */
   hotelName: string;
   /** The exact location of the hotel. */
   address: BookingHotelAddress;
-  /** The check-in date in `YYYY-MM-DD` format in the hotel's local time zone. Ej.: `2024-07-09`. */
+  /** The check-in date in `YYYY-MM-DD` format in the hotel's local time zone. E.g. `2024-07-09`. */
   checkInDate: string;
-  /** The check-in time in `HH:MM` format in the hotel's local time. Ej.: `15:00`. */
+  /** The check-in time in `HH:MM` format in the hotel's local time. E.g. `15:00`. */
   checkInTime: string;
-  /** The checkout date in `YYYY-MM-DD` format in the hotel's local time zone. Ej.: `2024-07-19`. */
+  /** The checkout date in `YYYY-MM-DD` format in the hotel's local time zone. E.g. `2024-07-19`. */
   checkOutDate: string;
-  /** The checkout time in `HH:MM` format in the hotel's local time. Ej.: `11:00`. */
+  /** The checkout time in `HH:MM` format in the hotel's local time. E.g. `11:00`. */
   checkOutTime: string;
   /**
    * A discount code that a company may provide to an agency. Usually tied to a negotiated rate
-   * code. Ej.: `6878700`.
+   * code. E.g. `6878700`.
    */
   corporateDiscountCode?: number;
   /**
    * Specifies the lead traveler from the travelers list with whom the hotel booking is associated.
-   * Ej.: `1`.
+   * E.g. `1`.
    */
   leadTravelerIndex?: number;
   /** The number of rooms in the hotel reservation. */
@@ -1409,45 +1408,45 @@ export interface BookingHotelItem {
   /** Lists conditions and payments for hotel room reservation cancellations. */
   refundPenalties?: BookingHotelDateRangeRefundPenalty[];
   /**
-   * The penalty code for a cancellation within the context of legacy GDS hotel content. Ej.:
+   * The penalty code for a cancellation within the context of legacy GDS hotel content. E.g.
    * `01D`.
    */
   refundPenaltyPolicyCode?: string;
   /**
-   * The one or two-letter status code used by vendors. It indicates the hotel booking status. Ej.:
+   * The one or two-letter status code used by vendors. It indicates the hotel booking status. E.g.
    * `HK`.
    */
   hotelStatusCode?: string;
   /** The meaningful value describing hotel booking status. */
   hotelStatusName?: BookingStatusNameEnum;
-  /** The two character code of the chain. Ej.: `BY`. */
+  /** The two character code of the chain. E.g. `BY`. */
   chainCode?: string;
-  /** The name of the chain. Ej.: `Banyan Tree Hotels and Resorts`. */
+  /** The name of the chain. E.g. `Banyan Tree Hotels and Resorts`. */
   chainName?: string;
-  /** The unique ID of the property agreed between vendors. Ej.: `100144834`. */
+  /** The unique ID of the property agreed between vendors. E.g. `100144834`. */
   propertyId?: string;
   /**
    * The code that uniquely identifies a single hotel property. This is a legacy concept, to be
-   * sunset in the future major version. Ej.: `7678`.
+   * sunset in the future major version. E.g. `7678`.
    */
   sabrePropertyId?: string;
   /** Contains contact information for the hotel. */
   contactInfo?: BookingContactInformation;
   /**
-   * Additional special requests put in by the traveler with regards to the hotel reservation. Ej.:
+   * Additional special requests put in by the traveler with regards to the hotel reservation. E.g.
    * `Need a wi-fi in the room.`.
    */
   specialInstructions?: string;
   /**
    * The Open Travel Alliance [Payment Type
    * Code](https://opentravel.org/download-the-opentravel-specification). Applicable OTA codes can
-   * be one of the following - 5, 18, 19, 29, 30, or 43. Ej.: `5`.
+   * be one of the following - 5, 18, 19, 29, 30, or 43. E.g. `5`.
    */
   guaranteeTypeCode?: number;
   /** The name associated with the Open Travel Alliance Payment Type Code. */
   guaranteeTypeName?: BookingGuaranteeTypeNameEnum;
   /**
-   * Provides information regarding the guarantee provided for the legacy GDS hotel content. Ej.:
+   * Provides information regarding the guarantee provided for the legacy GDS hotel content. E.g.
    * `GVI4XXXXXXXXXXX1111EXP 01 25-HOTEL`.
    */
   guaranteePaymentNote?: string;
@@ -1455,18 +1454,18 @@ export interface BookingHotelItem {
   paymentPolicy?: BookingHotelPaymentPolicyEnum;
   /** Contains payment information for the service. */
   payment?: BookingTotalValues;
-  /** The number of guests. Ej.: `1`. */
+  /** The number of guests. E.g. `1`. */
   numberOfGuests?: number;
   /** Contains flight arrival and departure information used mainly for hotel bookings. */
   associatedFlightDetails?: BookingAssociatedFlightDetails;
-  /** A specific numeric code indicating the source of the hotel booking. Ej.: `100`. */
+  /** A specific numeric code indicating the source of the hotel booking. E.g. `100`. */
   sourceTypeCode?: number;
   /** Identifies the source of the hotel booking. */
   sourceTypeName?: BookingHotelSourceEnum;
   /**
    * Identifier of the hotel reservation as provided by Booking.com. This field is populated only
    * for reservations sourced from Booking.com and is not applicable to other lodging providers.
-   * Ej.: `0890`.
+   * E.g. `0890`.
    */
   pinCode?: string;
   /** Indicates whether force update was applied to the booking. */
@@ -1475,51 +1474,51 @@ export interface BookingHotelItem {
 
 /** Contains car object reference by `itemId`. */
 export interface BookingCarReference {
-  /** The id of the given car reservation. Ej.: `12`. */
+  /** The id of the given car reservation. E.g. `12`. */
   itemId: string;
 }
 
 /** Contains car rental information for the given booking. */
 export interface BookingCarItem {
-  /** The car rental reservation number. Ej.: `843296421`. */
+  /** The car rental reservation number. E.g. `843296421`. */
   confirmationId?: string;
   /**
-   * Specifies the traveler from the travelers list with whom the car booking is associated. Ej.:
+   * Specifies the traveler from the travelers list with whom the car booking is associated. E.g.
    * `1`.
    */
   travelerIndex?: number;
-  /** The full name of the car rental vendor. Ej.: `National`. */
+  /** The full name of the car rental vendor. E.g. `National`. */
   vendorName: string;
-  /** The two-letter code of the car rental vendor. Ej.: `ZE`. */
+  /** The two-letter code of the car rental vendor. E.g. `ZE`. */
   vendorCode: string;
-  /** The code of the pick-up location. Ej.: `DFW`. */
+  /** The code of the pick-up location. E.g. `DFW`. */
   pickUpLocationCode?: string;
   /** Car pick up location. */
   pickUpAddress: BookingGenericAddress;
   /**
    * The pick up date of the rental car in `YYYY-MM-DD` format in the pick up location local time
-   * zone. Ej.: `2024-07-09`.
+   * zone. E.g. `2024-07-09`.
    */
   pickUpDate: string;
   /**
-   * The time of the rental car pick up in `HH:MM` format in the pick up location local time. Ej.:
+   * The time of the rental car pick up in `HH:MM` format in the pick up location local time. E.g.
    * `13:00`.
    */
   pickUpTime: string;
   /** Contains contact information for the pickup location. */
   pickUpContactInfo?: BookingContactInformation;
-  /** The code of the drop-off location. Ej.: `DEN`. */
+  /** The code of the drop-off location. E.g. `DEN`. */
   dropOffLocationCode?: string;
   /** Car drop off location. */
   dropOffAddress?: BookingGenericAddress;
   /**
    * The drop off date of the rental car in `YYYY-MM-DD` format in the drop off location local time
-   * zone. Ej.: `2024-07-19`.
+   * zone. E.g. `2024-07-19`.
    */
   dropOffDate: string;
   /**
    * The time of the rental car drop off in `HH:MM` format in the drop off location local time.
-   * Ej.: `12:00`.
+   * E.g. `12:00`.
    */
   dropOffTime: string;
   /** Contains the contact information for the drop-off location. */
@@ -1540,31 +1539,31 @@ export interface BookingCarItem {
   /** Lists the conditions and payments for a car rental cancellation. */
   refundPenalties?: BookingDateRangeRefundPenalty[];
   /**
-   * The one or two-letter status code used by vendors. It indicates the car's booking status. Ej.:
+   * The one or two-letter status code used by vendors. It indicates the car's booking status. E.g.
    * `HK`.
    */
   carStatusCode?: string;
   /** The meaningful value describing car booking status. */
   carStatusName?: BookingStatusNameEnum;
-  /** The 4 character [ACRISS](https://www.acriss.org/car-codes/) code of the car. Ej.: `MBMR`. */
+  /** The 4 character [ACRISS](https://www.acriss.org/car-codes/) code of the car. E.g. `MBMR`. */
   vehicleTypeCode?: string;
   /**
    * Identifies the name of the car type based on the second character of the
    * [ACRISS](https://www.acriss.org/car-codes/) code.
    */
   vehicleTypeName?: BookingVehicleTypeNameEnum;
-  /** The number of requested cars. Ej.: `1`. */
+  /** The number of requested cars. E.g. `1`. */
   numberOfVehicles?: number;
-  /** The unique ID for an offer at a given vendor. Ej.: `RCUD1`. */
+  /** The unique ID for an offer at a given vendor. E.g. `RCUD1`. */
   rateCode?: string;
-  /** The included distance in the car rental booking. Ej.: `UNL`. */
+  /** The included distance in the car rental booking. E.g. `UNL`. */
   distanceAllowance?: string;
   /**
-   * The payment information provided to the vendor to guarantee the booking. Ej.:
+   * The payment information provided to the vendor to guarantee the booking. E.g.
    * `GVI4XXXXXXXXXXX0008EXP 03 22-TEST CAR`.
    */
   guaranteePaymentNote?: string;
-  /** The special information provided to the vendor. Ej.: `NON-SMOKING CAR PLEASE`. */
+  /** The special information provided to the vendor. E.g. `NON-SMOKING CAR PLEASE`. */
   specialInstructions?: string;
   /** Contains payment information for the service. */
   payment?: BookingTotalValues;
@@ -1574,59 +1573,59 @@ export interface BookingCarItem {
 
 /** Contains train object reference by `itemId`. */
 export interface BookingTrainReference {
-  /** The id of the given train reservation. Ej.: `12`. */
+  /** The id of the given train reservation. E.g. `12`. */
   itemId: string;
 }
 
 /** Contains train information for the given booking. */
 export interface BookingTrainItem {
-  /** The train reservation number. Ej.: `76E220`. */
+  /** The train reservation number. E.g. `76E220`. */
   confirmationId?: string;
-  /** The train number associated with the marketing railroad company. Ej.: `822`. */
+  /** The train number associated with the marketing railroad company. E.g. `822`. */
   trainNumber: string;
-  /** The train name associated with the marketing railroad company. Ej.: `Heartland Flyer`. */
+  /** The train name associated with the marketing railroad company. E.g. `Heartland Flyer`. */
   trainName?: string;
-  /** The two-letter IATA designator code of the marketing railroad company. Ej.: `2V`. */
+  /** The two-letter IATA designator code of the marketing railroad company. E.g. `2V`. */
   vendorCode: string;
-  /** The name of the marketing railroad company. Ej.: `Amtrak`. */
+  /** The name of the marketing railroad company. E.g. `Amtrak`. */
   vendorName?: string;
-  /** The two-letter IATA designator code of the operating railroad company. Ej.: `2V`. */
+  /** The two-letter IATA designator code of the operating railroad company. E.g. `2V`. */
   operatingVendorCode?: string;
-  /** The name of the operating railroad company. Ej.: `Amtrak`. */
+  /** The name of the operating railroad company. E.g. `Amtrak`. */
   operatingVendorName?: string;
   /**
-   * The origin train station code of the marketing railroad company station coding system. Ej.:
+   * The origin train station code of the marketing railroad company station coding system. E.g.
    * `FTW`.
    */
   fromStationCode: string;
-  /** The train station name of the origin station. Ej.: `Central Station`. */
+  /** The train station name of the origin station. E.g. `Central Station`. */
   fromStationName?: string;
   /**
    * The destination train station code of the marketing railroad company station coding system.
-   * Ej.: `ATL`.
+   * E.g. `ATL`.
    */
   toStationCode: string;
-  /** The train station name of the destination station. Ej.: `Peachtree Station`. */
+  /** The train station name of the destination station. E.g. `Peachtree Station`. */
   toStationName?: string;
   /**
-   * The scheduled departure date in `YYYY-MM-DD` format in the train station's timezone. Ej.:
+   * The scheduled departure date in `YYYY-MM-DD` format in the train station's timezone. E.g.
    * `2024-07-10`.
    */
   departureDate: string;
-  /** The scheduled time of departure in `HH:MM` format. Ej.: `19:15`. */
+  /** The scheduled time of departure in `HH:MM` format. E.g. `19:15`. */
   departureTime: string;
   /**
-   * The scheduled arrival date in `YYYY-MM-DD` format in the train station's timezone. Ej.:
+   * The scheduled arrival date in `YYYY-MM-DD` format in the train station's timezone. E.g.
    * `2024-07-10`.
    */
   arrivalDate: string;
-  /** The scheduled time of arrival in `HH:MM` format. Ej.: `23:10`. */
+  /** The scheduled time of arrival in `HH:MM` format. E.g. `23:10`. */
   arrivalTime: string;
   /** If true, the train reservation can be refunded in total. */
   isRefundable?: boolean;
   /**
    * The one or two-letter status code used by vendors. It indicates the train's booking status.
-   * Ej.: `HK`.
+   * E.g. `HK`.
    */
   trainStatusCode?: string;
   /** The meaningful value describing train's booking status. */
@@ -1637,42 +1636,42 @@ export interface BookingTrainItem {
 
 /** Contains cruise object reference by `itemId`. */
 export interface BookingCruiseReference {
-  /** The id of the given cruise reservation. Ej.: `12`. */
+  /** The id of the given cruise reservation. E.g. `12`. */
   itemId: string;
 }
 
 /** Contains cruise information for the given booking. */
 export interface BookingCruiseItem {
-  /** The cruise booking reference ID in the cruise line's system. Ej.: `XPCD8Q`. */
+  /** The cruise booking reference ID in the cruise line's system. E.g. `XPCD8Q`. */
   confirmationId?: string;
-  /** The cruise vendor code. Ej.: `PC`. */
+  /** The cruise vendor code. E.g. `PC`. */
   vendorCode: string;
-  /** The ship code in the cruise line system. Ej.: `RP`. */
+  /** The ship code in the cruise line system. E.g. `RP`. */
   shipCode?: string;
-  /** The ship name in the cruise line system. Ej.: `Royal Princess`. */
+  /** The ship name in the cruise line system. E.g. `Royal Princess`. */
   shipName?: string;
-  /** The origin port code. Ej.: `ANC`. */
+  /** The origin port code. E.g. `ANC`. */
   fromPortCode: string;
   /**
    * The destination port code for cruises where destination port is different than the origin
-   * port. Ej.: `YVR`.
+   * port. E.g. `YVR`.
    */
   toPortCode?: string;
-  /** The departure date in `YYYY-MM-DD` format in the origin port's timezone. Ej.: `2024-07-12`. */
+  /** The departure date in `YYYY-MM-DD` format in the origin port's timezone. E.g. `2024-07-12`. */
   departureDate: string;
-  /** The time of departure in `HH:MM` format. Ej.: `16:00`. */
+  /** The time of departure in `HH:MM` format. E.g. `16:00`. */
   departureTime?: string;
-  /** The arrival date in `YYYY-MM-DD` format in the port's timezone. Ej.: `2024-07-15`. */
+  /** The arrival date in `YYYY-MM-DD` format in the port's timezone. E.g. `2024-07-15`. */
   arrivalDate: string;
-  /** The time of arrival in `HH:MM` format. Ej.: `09:00`. */
+  /** The time of arrival in `HH:MM` format. E.g. `09:00`. */
   arrivalTime?: string;
-  /** The number of guests. Ej.: `2`. */
+  /** The number of guests. E.g. `2`. */
   numberOfGuests?: number;
-  /** The number of the reserved cabin on the ship. Ej.: `C101`. */
+  /** The number of the reserved cabin on the ship. E.g. `C101`. */
   cabinNumber?: string;
   /**
    * The one or two-letter status code used by vendors. It indicates the cruise's booking status.
-   * Ej.: `GK`.
+   * E.g. `GK`.
    */
   cruiseStatusCode?: string;
   /** The meaningful value describing the cruise's booking status. */
@@ -1683,7 +1682,7 @@ export interface BookingCruiseItem {
 export interface BookingSegmentReference {
   /**
    * The unique ID of the segment which may correspond to the itemId of a booking element, such as
-   * flight, hotel, car, etc. Ej.: `12`.
+   * flight, hotel, car, etc. E.g. `12`.
    */
   id: string;
 }
@@ -1693,28 +1692,28 @@ export interface BookingSegmentReference {
  * are only relevant to the segment type.
  */
 export interface BookingSegmentBasicAttributes {
-  /** The type of the booking segment. Ej.: `FLIGHT`. */
+  /** The type of the booking segment. E.g. `FLIGHT`. */
   type: string;
   /**
    * The name or description of the segment, such as flight number for the segment representing a
-   * flight. Ej.: `123`.
+   * flight. E.g. `123`.
    */
   text?: string;
   /**
    * The corresponding vendor code, such as carrier code for a `FLIGHT` type segment, or hotel
-   * vendor code for a `HOTEL` type segment. Ej.: `AA`.
+   * vendor code for a `HOTEL` type segment. E.g. `AA`.
    */
   vendorCode?: string;
   /**
    * The date of the event represented by the segment in `YYYY-MM-DD` format and in the event's
-   * local time zone. Not returned for events that span multiple days. Ej.: `2024-07-09`.
+   * local time zone. Not returned for events that span multiple days. E.g. `2024-07-09`.
    */
   date?: string;
-  /** The time of the event represented by the segment in `HH:MM` format. Ej.: `09:15`. */
+  /** The time of the event represented by the segment in `HH:MM` format. E.g. `09:15`. */
   time?: string;
   /**
    * The code of the location of the event represented by the segment. This attribute does not
-   * exist for an event with start and end locations. Ej.: `ATL`.
+   * exist for an event with start and end locations. E.g. `ATL`.
    */
   locationCode?: string;
   /**
@@ -1724,15 +1723,15 @@ export interface BookingSegmentBasicAttributes {
   address?: BookingGenericAddress;
   /**
    * The start date of the event represented by the segment, provided in `YYYY-MM-DD` format and in
-   * the event's local timezone. Not populated for a single-day event. Ej.: `2024-07-09`.
+   * the event's local timezone. Not populated for a single-day event. E.g. `2024-07-09`.
    */
   startDate?: string;
-  /** The start time of the event represented by the segment in `HH:MM` format. Ej.: `09:15`. */
+  /** The start time of the event represented by the segment in `HH:MM` format. E.g. `09:15`. */
   startTime?: string;
   /**
    * The code of the start location of the event represented by the segment, such as origin airport
    * code for a `FLIGHT` type segment. This attribute does not exist for a single location event,
-   * such as cruise trip. Ej.: `DFW`.
+   * such as cruise trip. E.g. `DFW`.
    */
   startLocationCode?: string;
   /**
@@ -1743,16 +1742,16 @@ export interface BookingSegmentBasicAttributes {
   startAddress?: BookingGenericAddress;
   /**
    * The end date of the event represented by the segment, provided in `YYYY-MM-DD` format and in
-   * the event's local timezone. Not populated for a single-day event, such as a one-day tour. Ej.:
+   * the event's local timezone. Not populated for a single-day event, such as a one-day tour. E.g.
    * `2024-07-09`.
    */
   endDate?: string;
-  /** The end time of the event represented by the segment in `HH:MM` format. Ej.: `12:28`. */
+  /** The end time of the event represented by the segment in `HH:MM` format. E.g. `12:28`. */
   endTime?: string;
   /**
    * The code of the ending location of the event represented by the segment, such as destination
    * airport code for a `FLIGHT` type segment. This attribute does not exist for a single location
-   * type event such as hotel or cruise reservation. Ej.: `HNL`.
+   * type event such as hotel or cruise reservation. E.g. `HNL`.
    */
   endLocationCode?: string;
   /**
@@ -1771,7 +1770,7 @@ export type BookingFlightReferenceCoupon = BookingFlightReference & BookingCoupo
 
 /** Contains coupon status details. */
 export type BookingTicketCoupon = BookingCouponStatus & {
-  /** The identifier of the flight associated with the coupon and stored in the booking. Ej.: `12`. */
+  /** The identifier of the flight associated with the coupon and stored in the booking. E.g. `12`. */
   itemId?: string;
 };
 
@@ -1790,12 +1789,12 @@ export type BookingFormOfPaymentResponse = BookingGenericFormOfPayment & {
   type: BookingFormOfPaymentTypeResponseEnum;
   /**
    * Free‑form code used to represent agency‑specific or non‑standard payment indicators, such as
-   * on‑account codes or CA/NOREF. Ej.: `CA/NOREF`.
+   * on‑account codes or CA/NOREF. E.g. `CA/NOREF`.
    */
   customPaymentCode?: string;
   /**
    * The ID of the form of payment item stored in the booking. It can be used for reference
-   * purposes during the fulfillment operation. Ej.: `12`.
+   * purposes during the fulfillment operation. E.g. `12`.
    */
   itemId?: string;
 };
@@ -1805,13 +1804,13 @@ export type BookingFormOfPaymentResponse = BookingGenericFormOfPayment & {
  * amount of tax.
  */
 export interface BookingGenericTotalValues {
-  /** The subtotal before applying taxes and fees. Ej.: `100.00`. */
+  /** The subtotal before applying taxes and fees. E.g. `100.00`. */
   subtotal?: string;
-  /** The amount of all taxes. Ej.: `8.00`. */
+  /** The amount of all taxes. E.g. `8.00`. */
   taxes?: string;
-  /** The total amount; the sum of the `subtotal`, `taxes`, and `fees`. Ej.: `128.00`. */
+  /** The total amount; the sum of the `subtotal`, `taxes`, and `fees`. E.g. `128.00`. */
   total: string;
-  /** The three-letter ISO 4217 currency code. Ej.: `USD`. */
+  /** The three-letter ISO 4217 currency code. E.g. `USD`. */
   currencyCode: string;
 }
 
@@ -1819,15 +1818,15 @@ export interface BookingGenericTotalValues {
 export interface BookingCommonOtherServiceInformation {
   /**
    * The two-letter [IATA](https://www.iata.org/about/members/Pages/airline-list.aspx?All=true)
-   * designator code of the issuing airline. Ej.: `AA`.
+   * designator code of the issuing airline. E.g. `AA`.
    */
   airlineCode?: string;
   /**
    * Specifies the traveler from the `travelers` array whose name is associated with the ticket.
-   * Ej.: `1`.
+   * E.g. `1`.
    */
   travelerIndex?: number;
-  /** The text of the service information. Ej.: `/CX-J674A0957C0`. */
+  /** The text of the service information. E.g. `/CX-J674A0957C0`. */
   serviceMessage?: string;
 }
 
@@ -1869,11 +1868,11 @@ export type BookingTariffBasisTypeEnum = 'Domestic' | 'Foreign' | 'International
 
 /** Contains details of Goods and Services Tax (GST). */
 export interface BookingGoodsAndServicesTax {
-  /** The tax code. Must be combined with `amount`. Ej.: `D`. */
+  /** The tax code. Must be combined with `amount`. E.g. `D`. */
   code?: string;
-  /** The GST tax amount. Mutually exclusive with `percentage`. Ej.: `5.00`. */
+  /** The GST tax amount. Mutually exclusive with `percentage`. E.g. `5.00`. */
   amount?: string;
-  /** The GST tax percentage. Mutually exclusive with `amount`. Ej.: `5.00`. */
+  /** The GST tax percentage. Mutually exclusive with `amount`. E.g. `5.00`. */
   percentage?: string;
 }
 
@@ -1888,11 +1887,11 @@ export type BookingEmployerIdTypeEnum = 'GST' | 'Unknown' | (string & {});
 
 /** Contains phone details. */
 export interface BookingPhone {
-  /** The formatted phone number of the traveler. Ej.: `+1-555-123-4567`. */
+  /** The formatted phone number of the traveler. E.g. `+1-555-123-4567`. */
   number: string;
   /**
    * The type of the phone number. Available phone type codes are `H` - home, `B` - business, `C` -
-   * cell and `M` - mobile. Ej.: `M`.
+   * cell and `M` - mobile. E.g. `M`.
    */
   label?: string;
 }
@@ -1901,17 +1900,17 @@ export interface BookingPhone {
 export interface BookingAddress {
   /**
    * The street name and house number accompanied with the number of apartment, unit, or suite, if
-   * applicable. Ej.: `1230 Ellen Ave, apt 10`.
+   * applicable. E.g. `1230 Ellen Ave, apt 10`.
    */
   street?: string;
-  /** The name of the city. Ej.: `Dallas`. */
+  /** The name of the city. E.g. `Dallas`. */
   city?: string;
-  /** The name or code of the state or province. Ej.: `TX`. */
+  /** The name or code of the state or province. E.g. `TX`. */
   stateProvince?: string;
-  /** The zip or postal code. Ej.: `75063`. */
+  /** The zip or postal code. E.g. `75063`. */
   postalCode?: string;
   /**
-   * The two-letter [ISO 3166](https://www.iso.org/iso-3166-country-codes.html) country code. Ej.:
+   * The two-letter [ISO 3166](https://www.iso.org/iso-3166-country-codes.html) country code. E.g.
    * `US`.
    */
   countryCode?: string;
@@ -2017,9 +2016,9 @@ export type BookingAncillaryStatusNameEnum =
 
 /** Contains desired tax codes and their associated amounts. */
 export interface BookingTax {
-  /** The desired tax code. Must be combined with `amount`. Ej.: `XY`. */
+  /** The desired tax code. Must be combined with `amount`. E.g. `XY`. */
   taxCode: string;
-  /** The monetary amount. Ej.: `100.00`. */
+  /** The monetary amount. E.g. `100.00`. */
   amount: string;
 }
 
@@ -2028,14 +2027,14 @@ export type BookingFlightSourceEnum = 'ATPCO' | 'LCC' | 'NDC' | (string & {});
 
 /** Contains detailed information about the seat. */
 export interface BookingSeat {
-  /** The traveler's assigned seat number. Ej.: `13A`. */
+  /** The traveler's assigned seat number. E.g. `13A`. */
   number: string;
   /**
    * Lists all IATA-defined characteristic codes associated with the seat. For the list of all
    * codes refer to the following resource - IATA PADIS codeset element 9825.
    */
   characteristics?: string[];
-  /** The two-letter status code used by vendors. It indicates the seat status. Ej.: `AF`. */
+  /** The two-letter status code used by vendors. It indicates the seat status. E.g. `AF`. */
   statusCode?: string;
   /** The meaningful value describing the seat status. */
   statusName?: BookingStatusNameEnum;
@@ -2045,7 +2044,7 @@ export interface BookingSeat {
 export interface BookingMeal {
   /**
    * The code of the type of meal. Available meal type codes are `P`, `B`, `O`, `C`, `K`, `D`, `F`,
-   * `G`, `H`, `L`, `M`, `N`, `R`, `V` and `S`. Ej.: `H`.
+   * `G`, `H`, `L`, `M`, `N`, `R`, `V` and `S`. E.g. `H`.
    */
   code: string;
   /** The description of the meal corresponding to the meal type code. */
@@ -2054,33 +2053,33 @@ export interface BookingMeal {
 
 /** Contains detailed information about the hidden stop location. */
 export interface BookingHiddenStop {
-  /** The three-letter IATA airport code of the hidden stop location. Ej.: `DFW`. */
+  /** The three-letter IATA airport code of the hidden stop location. E.g. `DFW`. */
   airportCode?: string;
   /**
-   * The scheduled departure date in `YYYY-MM-DD` format in the airport's timezone. Ej.:
+   * The scheduled departure date in `YYYY-MM-DD` format in the airport's timezone. E.g.
    * `2024-07-09`.
    */
   departureDate?: string;
-  /** The scheduled time of departure in `HH:MM` format. Ej.: `09:15`. */
+  /** The scheduled time of departure in `HH:MM` format. E.g. `09:15`. */
   departureTime?: string;
   /**
-   * The scheduled arrival date in `YYYY-MM-DD` format in the airport's timezone. Ej.:
+   * The scheduled arrival date in `YYYY-MM-DD` format in the airport's timezone. E.g.
    * `2024-07-09`.
    */
   arrivalDate?: string;
-  /** The scheduled time of arrival in `HH:MM` format. Ej.: `12:28`. */
+  /** The scheduled time of arrival in `HH:MM` format. E.g. `12:28`. */
   arrivalTime?: string;
-  /** The IATA code of the aircraft. Ej.: `E90`. */
+  /** The IATA code of the aircraft. E.g. `E90`. */
   aircraftTypeCode?: string;
-  /** The name of the aircraft model. Ej.: `EMBRAER EMB E90`. */
+  /** The name of the aircraft model. E.g. `EMBRAER EMB E90`. */
   aircraftTypeName?: string;
-  /** Layover duration in minutes. Ej.: `300`. */
+  /** Layover duration in minutes. E.g. `300`. */
   durationInMinutes?: number;
 }
 
 export interface BookingIdentityDocumentReference {
   /**
-   * The unique identifier of the document. Ej.:
+   * The unique identifier of the document. E.g.
    * `76c2817b178cc264fa44cf85df1da5fb9e1b963006b2339aa5edc09129415bba5fcf5bf91a5f`.
    */
   itemId?: string;
@@ -2093,17 +2092,17 @@ export type BookingFareRulePenaltyApplicabilityEnum = 'BEFORE_DEPARTURE' | 'AFTE
 
 /** Contains monetary amount information. */
 export interface BookingValue {
-  /** The monetary amount. Ej.: `100.00`. */
+  /** The monetary amount. E.g. `100.00`. */
   amount: string;
-  /** The three-letter ISO 4217 currency code. Ej.: `USD`. */
+  /** The three-letter ISO 4217 currency code. E.g. `USD`. */
   currencyCode: string;
 }
 
 /** Contains a Branded Fare attribute. */
 export interface BookingBrandAttribute {
-  /** The ID of a given Branded Fare attribute. Ej.: `SABRE_NDCC_ID_1`. */
+  /** The ID of a given Branded Fare attribute. E.g. `SABRE_NDCC_ID_1`. */
   itemId?: string;
-  /** Marketing information about the product. Ej.: `Qantas Points`. */
+  /** Marketing information about the product. E.g. `Qantas Points`. */
   description?: string;
 }
 
@@ -2112,9 +2111,9 @@ export interface BookingBrandAttribute {
  * final fare totals.
  */
 export interface BookingFareDifferenceBreakdown {
-  /** The monetary amount of the adjusted fare. Ej.: `100.00`. */
+  /** The monetary amount of the adjusted fare. E.g. `100.00`. */
   adjustedAmount?: string;
-  /** The three-letter ISO 4217 currency code. Ej.: `USD`. */
+  /** The three-letter ISO 4217 currency code. E.g. `USD`. */
   currencyCode?: string;
   /** Lists Goods and Services Taxes (GST) that adjust the total tax amount. */
   goodsAndServicesTaxes?: BookingGoodsAndServicesTax[];
@@ -2124,28 +2123,28 @@ export interface BookingFareDifferenceBreakdown {
 
 /** Contains hotel address information. */
 export type BookingHotelAddress = BookingGenericAddress & {
-  /** The three-letter IATA city code of the hotel location. Ej.: `DFW`. */
+  /** The three-letter IATA city code of the hotel location. E.g. `DFW`. */
   cityCode?: string;
 };
 
 /** Contains basic information of the rooms in the hotel with the number of rooms booked. */
 export interface BookingRoom {
-  /** The type of the room provided by the hotel supplier. Ej.: `2 double beds`. */
+  /** The type of the room provided by the hotel supplier. E.g. `2 double beds`. */
   roomType: string;
   /** Lists room extra information. */
   roomExtras?: BookingRoomExtraResponse[];
-  /** The number of booked rooms of this room type. Ej.: `1`. */
+  /** The number of booked rooms of this room type. E.g. `1`. */
   quantity: number;
   /**
-   * The detailed description of the room provided by the hotel supplier. Ej.: `Deluxe Room, 2
+   * The detailed description of the room provided by the hotel supplier. E.g. `Deluxe Room, 2
    * Double Beds`.
    */
   description?: string;
-  /** The unique ID for a room type at a given vendor. Ej.: `100144834`. */
+  /** The unique ID for a room type at a given vendor. E.g. `100144834`. */
   roomTypeCode?: string;
   /**
    * The inventory block code of the room. An ID returned by GDS suppliers for all unique room+rate
-   * combinations. Populated only for GDS products. Ej.: `SM3A00`.
+   * combinations. Populated only for GDS products. E.g. `SM3A00`.
    */
   productCode?: string;
   /** The room rate amount and currency per night. */
@@ -2158,10 +2157,10 @@ export interface BookingRoom {
   travelerIndices?: number[];
   /** Contains commission details applicable to the hotel rate. */
   agencyCommission?: BookingAgencyCommission;
-  /** The client ID code of a negotiated rate specified by `supplierRateCode`. Ej.: `FOF`. */
+  /** The client ID code of a negotiated rate specified by `supplierRateCode`. E.g. `FOF`. */
   clientIdCode?: string;
   /**
-   * The supplier-negotiated rate plan code for the client identified by `clientIdCode`. Ej.:
+   * The supplier-negotiated rate plan code for the client identified by `clientIdCode`. E.g.
    * `FOS`.
    */
   supplierRateCode?: string;
@@ -2178,13 +2177,13 @@ export interface BookingRoom {
 export interface BookingHotelDateRangeRefundPenalty {
   /**
    * The date from when the penalty becomes applicable, in [ISO
-   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. Ej.:
+   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. E.g.
    * `2024-07-07T16:00:00Z`.
    */
   applicableFromDate?: string;
   /**
    * The date when the penalty applicability ends, in [ISO
-   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. Ej.:
+   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. E.g.
    * `2024-07-09T16:00:00Z`.
    */
   applicableToDate?: string;
@@ -2207,16 +2206,16 @@ export type BookingHotelPaymentPolicyEnum = 'DEPOSIT' | 'GUARANTEE' | 'LATE' | (
 
 /** Contains flight arrival and departure information used mainly for hotel bookings. */
 export type BookingAssociatedFlightDetails = BookingAssociatedArrivalFlight & {
-  /** The scheduled time of arrival in `HH:MM` format. Ej.: `12:28`. */
+  /** The scheduled time of arrival in `HH:MM` format. E.g. `12:28`. */
   arrivalTime?: string;
   /**
    * The two-letter [IATA](https://www.iata.org/about/members/Pages/airline-list.aspx?All=true)
-   * designator code of the marketing airline for the departure flight. Ej.: `AA`.
+   * designator code of the marketing airline for the departure flight. E.g. `AA`.
    */
   departureAirlineCode?: string;
-  /** The flight number associated with the marketing carrier for the departure flight. Ej.: `123`. */
+  /** The flight number associated with the marketing carrier for the departure flight. E.g. `123`. */
   departureFlightNumber?: number;
-  /** The scheduled time of departure in `HH:MM` format. Ej.: `09:15`. */
+  /** The scheduled time of departure in `HH:MM` format. E.g. `09:15`. */
   departureTime?: string;
 };
 
@@ -2230,7 +2229,7 @@ export interface BookingForceHotelUpdateDetails {
   isUpdated?: boolean;
   /**
    * Provides the exact point in time when the force update request is generated. The
-   * updateDateTime is expressed in UTC and presented in the YYYY-MM-DDTHH:MM:SSZ format. Ej.:
+   * updateDateTime is expressed in UTC and presented in the YYYY-MM-DDTHH:MM:SSZ format. E.g.
    * `2024-10-28T11:11:21Z`.
    */
   updateDateTime?: string;
@@ -2240,13 +2239,13 @@ export interface BookingForceHotelUpdateDetails {
 export interface BookingCarRentalSite {
   /**
    * The ID of the car rental location. Cannot be combined with other address-related qualifiers.
-   * Ej.: `ABC123`.
+   * E.g. `ABC123`.
    */
   id?: string;
-  /** The name of the car rental location. Ej.: `TEST LOCATION`. */
+  /** The name of the car rental location. E.g. `TEST LOCATION`. */
   name?: string;
   /**
-   * The phone number of the car rental location involved in vehicle collection or delivery. Ej.:
+   * The phone number of the car rental location involved in vehicle collection or delivery. E.g.
    * `8175551212`.
    */
   phone?: string;
@@ -2259,13 +2258,13 @@ export interface BookingCarRentalSite {
 export interface BookingDateRangeRefundPenalty {
   /**
    * The date from when the penalty becomes applicable, in [ISO
-   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. Ej.:
+   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. E.g.
    * `2024-07-07T16:00:00Z`.
    */
   applicableFromDate?: string;
   /**
    * The date when the penalty applicability ends, in [ISO
-   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. Ej.:
+   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. E.g.
    * `2024-07-09T16:00:00Z`.
    */
   applicableToDate?: string;
@@ -2327,45 +2326,45 @@ export type BookingGenericFormOfPayment = BookingBasicFormOfPayment & {
   /** Contains virtual card details. Used primarily for the hotel bookings. */
   virtualCard?: BookingVirtualCard;
   /**
-   * The agency IATA number. Use with `AGENCY_IATA`. Used primarily for the hotel bookings. Ej.:
+   * The agency IATA number. Use with `AGENCY_IATA`. Used primarily for the hotel bookings. E.g.
    * `129345738`.
    */
   agencyIataNumber?: string;
   /** Contains the agency address. Use with `AGENCY_NAME`. Used primarily for the hotel bookings. */
   agencyAddress?: BookingGenericAddress;
-  /** The corporate identifier. Use with `CORPORATE` or `PAYMENTCARD`. Ej.: `CC006`. */
+  /** The corporate identifier. Use with `CORPORATE` or `PAYMENTCARD`. E.g. `CC006`. */
   corporateId?: string;
   /** Contains company address. Use with `COMPANY_NAME`. Used primarily for the hotel bookings. */
   companyAddress?: BookingGenericAddress;
   /** Contains `VOUCHER` information. Used primarily for vehicle bookings. */
   voucher?: BookingVoucher;
-  /** The net balance value. Use with `INSTALLMENTS`. Ej.: `300.20`. */
+  /** The net balance value. Use with `INSTALLMENTS`. E.g. `300.20`. */
   netBalance?: string;
   /**
    * The prefix of the docket (a free text document) selected as form of payment. Use with
-   * `DOCKET`. Ej.: `AGT*V`.
+   * `DOCKET`. E.g. `AGT*V`.
    */
   docketPrefix?: string;
   /**
    * The number of the docket (a free text document) selected as form of payment. Use with
-   * `DOCKET`. Ej.: `654456`.
+   * `DOCKET`. E.g. `654456`.
    */
   docketNumber?: string;
-  /** The initials of the agent who issues the docket. Use with `DOCKET`. Ej.: `LS`. */
+  /** The initials of the agent who issues the docket. Use with `DOCKET`. E.g. `LS`. */
   docketIssuingAgentInitials?: string;
   /**
-   * Details of the docket selected as form of payment in free text format. Use with `DOCKET`. Ej.:
+   * Details of the docket selected as form of payment in free text format. Use with `DOCKET`. E.g.
    * `DOCKET NUM 0123456`.
    */
   docketDescription?: string;
   /**
    * Details of the Government Travel Request selected as form of payment in free text format. Use
-   * with `GOVERNMENT_TRAVEL_REQUEST`. Ej.: `REQ-123456`.
+   * with `GOVERNMENT_TRAVEL_REQUEST`. E.g. `REQ-123456`.
    */
   governmentTravelRequestDescription?: string;
   /**
    * Details of the agency invoice selected as form of payment in free text format. Use with
-   * `INVOICE`. Ej.: `AGT INVOICE`.
+   * `INVOICE`. E.g. `AGT INVOICE`.
    */
   invoiceDescription?: string;
   /**
@@ -2442,32 +2441,32 @@ export type BookingMealDescriptionEnum =
  * covers administrative or processing costs.
  */
 export interface BookingHandlingFee {
-  /** The fee code. Ej.: `D`. */
+  /** The fee code. E.g. `D`. */
   code?: string;
-  /** The fee type. Ej.: `PTK`. */
+  /** The fee type. E.g. `PTK`. */
   type?: string;
-  /** The monetary amount of the fee. Ej.: `25.00`. */
+  /** The monetary amount of the fee. E.g. `25.00`. */
   amount?: string;
 }
 
 /** Contains room extra information. */
 export interface BookingRoomExtraResponse {
-  /** Identifies the type of the room extra. Ej.: `196`. */
+  /** Identifies the type of the room extra. E.g. `196`. */
   typeCode?: number;
-  /** The three-letter ISO 4217 currency code. Ej.: `USD`. */
+  /** The three-letter ISO 4217 currency code. E.g. `USD`. */
   currencyCode?: string;
   /** Identifies the name of the room extra. */
   typeName?: BookingRoomExtrasNameEnum;
-  /** The number of room extras of this type. Ej.: `2`. */
+  /** The number of room extras of this type. E.g. `2`. */
   quantity?: number;
-  /** The total monetary sum for room extras. Ej.: `100.00`. */
+  /** The total monetary sum for room extras. E.g. `100.00`. */
   amount?: string;
 }
 
 /** Contains commission details applicable to the hotel rate. */
 export type BookingAgencyCommission = BookingCommission & {
   /**
-   * Text describing commission details, as returned in the supplier’s rate display. Ej.:
+   * Text describing commission details, as returned in the supplier’s rate display. E.g.
    * `COMMISSIONABLE - 10.00 PERCENT`.
    */
   text?: string;
@@ -2475,18 +2474,18 @@ export type BookingAgencyCommission = BookingCommission & {
 
 /** Hotel rate for a particular time range of the whole reservation. */
 export interface BookingRateInterval {
-  /** The monetary amount. Ej.: `100.00`. */
+  /** The monetary amount. E.g. `100.00`. */
   amount?: string;
-  /** The three-letter ISO 4217 currency code. Ej.: `USD`. */
+  /** The three-letter ISO 4217 currency code. E.g. `USD`. */
   currencyCode?: string;
   /**
    * The start date of the rate applicability in [ISO
-   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. Ej.: `2026-07-09`.
+   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. E.g. `2026-07-09`.
    */
   startDate?: string;
   /**
    * The end date of the rate applicability in [ISO
-   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. Ej.: `2026-07-19`.
+   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. E.g. `2026-07-19`.
    */
   endDate?: string;
 }
@@ -2494,13 +2493,13 @@ export interface BookingRateInterval {
 /** Contains monetary amount information of hotel penalty. */
 export type BookingHotelPenaltyValue = BookingValue & {
   /**
-   * The hotel refund penalty expressed as percentage. If present, ignore `amount` returned. Ej.:
+   * The hotel refund penalty expressed as percentage. If present, ignore `amount` returned. E.g.
    * `5.00`.
    */
   percentage?: string;
   /**
    * Hotel cancellation penalty returned as the number of nights. If present, ignore `amount`
-   * returned. Ej.: `2`.
+   * returned. E.g. `2`.
    */
   numberOfNights?: number;
 };
@@ -2509,10 +2508,10 @@ export type BookingHotelPenaltyValue = BookingValue & {
 export interface BookingAssociatedArrivalFlight {
   /**
    * The two-letter [IATA](https://www.iata.org/about/members/Pages/airline-list.aspx?All=true)
-   * designator code of the marketing airline for the arrival flight. Ej.: `AA`.
+   * designator code of the marketing airline for the arrival flight. E.g. `AA`.
    */
   arrivalAirlineCode?: string;
-  /** The flight number associated with the marketing carrier for the arrival flight. Ej.: `123`. */
+  /** The flight number associated with the marketing carrier for the arrival flight. E.g. `123`. */
   arrivalFlightNumber?: number;
 }
 
@@ -2541,38 +2540,38 @@ export type BookingCouponStatusCodeEnum = 'AL' | 'BD' | 'CK' | 'E' | 'B' | 'I' |
 
 /** Contains a set of basic details related to the form of payment. */
 export interface BookingBasicFormOfPayment {
-  /** The vendor code of a credit or debit card. Use with `PAYMENTCARD`. Ej.: `VI`. */
+  /** The vendor code of a credit or debit card. Use with `PAYMENTCARD`. E.g. `VI`. */
   cardTypeCode?: string;
-  /** The number of a credit or debit card. Use with `PAYMENTCARD`. Ej.: `4537156488578956`. */
+  /** The number of a credit or debit card. Use with `PAYMENTCARD`. E.g. `4537156488578956`. */
   cardNumber?: string;
-  /** The security code of a credit or debit card. Use with `PAYMENTCARD`. Ej.: `123`. */
+  /** The security code of a credit or debit card. Use with `PAYMENTCARD`. E.g. `123`. */
   cardSecurityCode?: string;
-  /** The expiration date of a credit or debit card. Use with `PAYMENTCARD`. Ej.: `2024-07`. */
+  /** The expiration date of a credit or debit card. Use with `PAYMENTCARD`. E.g. `2024-07`. */
   expiryDate?: string;
   /**
    * The number of months by which your payment can be extended. Use with `PAYMENTCARD` or
-   * `MISCELLANEOUS`. Ej.: `12`.
+   * `MISCELLANEOUS`. E.g. `12`.
    */
   extendedPayment?: number;
-  /** The miscellaneous credit code. Use with `MISCELLANEOUS`. Ej.: `PL189947`. */
+  /** The miscellaneous credit code. Use with `MISCELLANEOUS`. E.g. `PL189947`. */
   miscellaneousCreditCode?: string;
-  /** The number of installments. Use with `INSTALLMENTS`. Ej.: `4`. */
+  /** The number of installments. Use with `INSTALLMENTS`. E.g. `4`. */
   numberOfInstallments?: number;
-  /** The airline plan code. Use with `INSTALLMENTS`. Ej.: `RG065`. */
+  /** The airline plan code. Use with `INSTALLMENTS`. E.g. `RG065`. */
   airlinePlanCode?: string;
-  /** The amount of the first installment. Use with `INSTALLMENTS`. Ej.: `100`. */
+  /** The amount of the first installment. Use with `INSTALLMENTS`. E.g. `100`. */
   installmentAmount?: string;
 }
 
 /** Contains payment card holder information. */
 export interface BookingCardHolder {
-  /** The card holder's first name. Ej.: `John`. */
+  /** The card holder's first name. E.g. `John`. */
   givenName: string;
-  /** The card holder's last name. Ej.: `Smith`. */
+  /** The card holder's last name. E.g. `Smith`. */
   surname: string;
-  /** The card holder's email address. Ej.: `john@smith.family.priv`. */
+  /** The card holder's email address. E.g. `john@smith.family.priv`. */
   email?: string;
-  /** The formatted phone numbers of the card holder. Ej.: `+1-555-123-4567`. */
+  /** The formatted phone numbers of the card holder. E.g. `+1-555-123-4567`. */
   phone?: string;
   /** The address of the traveler. */
   address?: BookingAddress;
@@ -2580,28 +2579,28 @@ export interface BookingCardHolder {
 
 /** Contains manual approval details of a form of payment. Use with `PAYMENTCARD`. */
 export interface BookingManualApproval {
-  /** The manual approval code of a credit or debit card. Use with `PAYMENTCARD`. Ej.: `12345`. */
+  /** The manual approval code of a credit or debit card. Use with `PAYMENTCARD`. E.g. `12345`. */
   code: string;
   /**
    * The manual approval request date in [ISO
    * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. Time should be provided
-   * in UTC time zone. Ej.: `2024-07-09T09:15:00Z`.
+   * in UTC time zone. E.g. `2024-07-09T09:15:00Z`.
    */
   requestDateTime: string;
   /**
    * The manual approval expiration date in [ISO
    * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. Time should be provided
-   * in UTC time zone. Ej.: `2024-07-09T09:15:00Z`.
+   * in UTC time zone. E.g. `2024-07-09T09:15:00Z`.
    */
   expiryDateTime: string;
   /**
    * The two-letter [IATA](https://www.iata.org/about/members/Pages/airline-list.aspx?All=true)
-   * designator code of the desired manual approval airline. Ej.: `AA`.
+   * designator code of the desired manual approval airline. E.g. `AA`.
    */
   airlineCode: string;
-  /** The monetary cash amount of the manual approval. Ej.: `100.00`. */
+  /** The monetary cash amount of the manual approval. E.g. `100.00`. */
   amount: string;
-  /** The [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) currency code. Ej.: `USD`. */
+  /** The [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) currency code. E.g. `USD`. */
   currencyCode: string;
 }
 
@@ -2609,12 +2608,12 @@ export interface BookingManualApproval {
 export interface BookingStrongCustomerAuthentication {
   /**
    * The 3DS authentication value (MasterCard - AAV; Amex - AEVV; Visa - CAVV). A 20-byte value
-   * that has been Base64 encoded, giving a 28-byte result. Ej.: `ABC123455533533444455555678`.
+   * that has been Base64 encoded, giving a 28-byte result. E.g. `ABC123455533533444455555678`.
    */
   secureAuthenticationValue?: string;
   /**
    * The 3DS transaction ID returned by the 3DS Directory Server. A 20 byte unsigned binary value.
-   * Ej.: `ABCDEFGHI123456789012!.1234567890123`.
+   * E.g. `ABCDEFGHI123456789012!.1234567890123`.
    */
   secureTransactionId?: string;
   /**
@@ -2622,35 +2621,35 @@ export interface BookingStrongCustomerAuthentication {
    * outage in the authentication flow between the merchant, gateway 3-D Secure (3DS) server, and
    * the Directory Server. This means an authentication request was not possible and an
    * authentication response could not be received. This is not a formal exemption, but information
-   * for issuers to consider. Ej.: `AO`.
+   * for issuers to consider. E.g. `AO`.
    */
   issueCode?: string;
-  /** Indicates whether authentication was successful. Ej.: `OK`. */
+  /** Indicates whether authentication was successful. E.g. `OK`. */
   resultCode?: string;
   /**
    * Determines how the card number was collected for the transaction. Can be `K` - keyed in for
-   * this transaction, or `S` - card on file (previously stored credentials). Ej.: `K`.
+   * this transaction, or `S` - card on file (previously stored credentials). E.g. `K`.
    */
   cardNumberCollectionCode?: string;
   /**
    * Indicates which channel the transaction was initiated in. Can be `MO` - Mail Order, `TO` -
-   * Telephone Order, `EC` - ECOM, `FA` - Face to Face. Ej.: `MO`.
+   * Telephone Order, `EC` - ECOM, `FA` - Face to Face. E.g. `MO`.
    */
   channelCode?: string;
   /**
    * The Electronic Commerce Indicator (ECI) is two alphanumeric code that is returned by the
-   * issuing banks and credit card specific networks. Ej.: `12`.
+   * issuing banks and credit card specific networks. E.g. `12`.
    */
   electronicCommerceIndicator?: string;
   /**
    * Determines which exemption was used by the Payment Service Provider (PSP). Can be `SC` -
    * Secure Corporate Exemption, `DA` - Delegated Authentication, `TR` - Transaction Risk Analysis
-   * Exemption, `TB` - Trusted Beneficiary Exemption, `LV` - Low Value Exemption. Ej.: `SC`.
+   * Exemption, `TB` - Trusted Beneficiary Exemption, `LV` - Low Value Exemption. E.g. `SC`.
    */
   exemptionTypeCode?: string;
   /**
    * Identifies the SCA update date and time in [ISO
-   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. Ej.:
+   * 8601](https://www.iso.org/iso-8601-date-and-time-format.html) format. E.g.
    * `2024-07-07T16:00:00Z`.
    */
   updatedDateTime?: string;
@@ -2662,30 +2661,30 @@ export interface BookingStrongCustomerAuthentication {
    * deposit or balance payment, `FR` - Agreement for recurring payment (fixed date and fixed
    * amount), `VR` - Agreement for recurring payment (fixed date and variable amount), `UR` -
    * Agreement for recurring payment (non fixed date and variable amount). It is possible to enter
-   * more than one value using a comma as a separator e.g. NA, NS. Ej.: `NA`.
+   * more than one value using a comma as a separator e.g. NA, NS. E.g. `NA`.
    */
   mandateTypeCode?: string;
-  /** The name of the merchant containing up to 40 alphanumeric characters. Ej.: `TEST CREDIT CARD`. */
+  /** The name of the merchant containing up to 40 alphanumeric characters. E.g. `TEST CREDIT CARD`. */
   merchantName?: string;
   /**
    * The identifier of the authorization (Authorization Trace ID/Authorization Trans ID) request
    * when performed by the booking agent. This value can be up to 16 alphanumeric and special
-   * characters, and is returned from the initial authorization response. Ej.: `1234547839012345`.
+   * characters, and is returned from the initial authorization response. E.g. `1234547839012345`.
    */
   originalPaymentReference?: string;
-  /** Indicates purchase amount. Ej.: `1234.56`. */
+  /** Indicates purchase amount. E.g. `1234.56`. */
   amount?: string;
-  /** The three-letter ISO 4217 currency code. Ej.: `USD`. */
+  /** The three-letter ISO 4217 currency code. E.g. `USD`. */
   currencyCode?: string;
   /**
    * The authentication value for tokens (e.g. TAVV). A 20-byte value that has been Base64 encoded,
-   * giving a 28-byte result. Ej.: `ABC3434334343556677487312567`.
+   * giving a 28-byte result. E.g. `ABC3434334343556677487312567`.
    */
   tokenAuthenticationValue?: string;
-  /** Indicates whether the cardholder is enrolled in 3DS. Ej.: `PASS`. */
+  /** Indicates whether the cardholder is enrolled in 3DS. E.g. `PASS`. */
   verificationResultCode?: string;
   /**
-   * The 3DS Program Protocol version. A 3 alphanumeric character value, without dots between. Ej.:
+   * The 3DS Program Protocol version. A 3 alphanumeric character value, without dots between. E.g.
    * `120`.
    */
   version?: string;
@@ -2693,26 +2692,26 @@ export interface BookingStrongCustomerAuthentication {
 
 /** Contains virtual card information. */
 export interface BookingVirtualCard {
-  /** The customer account code of a virtual card. Use with `VIRTUAL_CARD`. Ej.: `John`. */
+  /** The customer account code of a virtual card. Use with `VIRTUAL_CARD`. E.g. `John`. */
   customerAccountCode?: string;
-  /** The agency email address. Ej.: `john@smith.family.priv`. */
+  /** The agency email address. E.g. `john@smith.family.priv`. */
   agencyEmail?: string;
-  /** The hotel's fax number. Ej.: `+1-555-123-4567`. */
+  /** The hotel's fax number. E.g. `+1-555-123-4567`. */
   hotelFax?: string;
   /**
    * The full name of the hotel. Pass the value obtained from
-   * HotelPriceCheckRS/PriceCheckInfo/HotelInfo/@HotelName. Ej.: `Ilia Hotel and Luxury Suites`.
+   * HotelPriceCheckRS/PriceCheckInfo/HotelInfo/@HotelName. E.g. `Ilia Hotel and Luxury Suites`.
    */
   hotelName?: string;
   /**
    * The type of the room provided by the hotel supplier. Pass the value obtained from
-   * HotelPriceCheckRS/PriceCheckInfo/HotelRateInfo/Rooms/Room/RoomDescription/@Name. Ej.: `2
+   * HotelPriceCheckRS/PriceCheckInfo/HotelRateInfo/Rooms/Room/RoomDescription/@Name. E.g. `2
    * double beds`.
    */
   roomType?: string;
   /**
    * The detailed description of the room provided by the hotel supplier. Pass the value obtained
-   * from HotelPriceCheckRS/PriceCheckInfo/HotelRateInfo/Rooms/Room/RoomDescription/Text. Ej.:
+   * from HotelPriceCheckRS/PriceCheckInfo/HotelRateInfo/Rooms/Room/RoomDescription/Text. E.g.
    * `Deluxe Room, 2 Double Beds`.
    */
   roomDescription?: string;
@@ -2731,9 +2730,9 @@ export interface BookingVirtualCard {
 
 /** Contains voucher information. */
 export interface BookingVoucher {
-  /** The billing number associated with the voucher. Ej.: `1234567`. */
+  /** The billing number associated with the voucher. E.g. `1234567`. */
   billingNumber?: string;
-  /** Abbreviated code that indicates the type of voucher. Ej.: `FC`. */
+  /** Abbreviated code that indicates the type of voucher. E.g. `FC`. */
   type?: string;
 }
 

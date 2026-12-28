@@ -78,6 +78,13 @@ The package is still `0.x`: a minor version may include breaking changes, and th
   you have to verify before retrying.
 - The `signal` that a custom `fetch` receives is no longer the one you passed: it is one of the
   SDK's, which aborts with yours (same `reason`) or with the timeout.
+- **The SDK's error messages are now in English**; before, they were in Spanish. Do not compare
+  messages, which can change in any version: use the class, `code`, `reason` or `status`. A
+  `SabreGatewayError` from a network failure or a timeout has no `status`, but that alone does not
+  identify it: an unrecognized response in `reporting.dailySalesSummary` or
+  `reservation.searchByUpdateDate` has no `status` either.
+- **`leaks()` returns its values in English** (`'secret'`, `'locator'`, `'name'`, `'pnrLine'`);
+  `'token'` stays the same. The [CHANGELOG](CHANGELOG.md) has the table.
 
 ### Upgrading from 0.9
 
@@ -392,7 +399,7 @@ There are four outcomes:
 
 | Outcome | What you get | What to do |
 | - | - | - |
-| Issued | `status: 'issued'`, every ticket with `isCommitted: true` | Store `tickets` |
+| Issued | `status: 'issued'`: there are tickets, none of them with `isCommitted: false`, and nothing is reported as missing. `isCommitted` may not come outside ATPCO (e.g. NDC) | Store `tickets` |
 | Partial | `status: 'partial'`: some tickets, and `PARTIAL_FULFILLMENT` or an error | Store the issued ones and verify before completing |
 | Not issued | `SabreBusinessError` (`PRICE_MISMATCH`, `BOOKING_FULFILLED`…) or `SabreGatewayError` (400, 401, 403, 429) | Fix the cause; nothing was issued |
 | Uncertain | `SabreUncertainOutcomeError`, with `reason`, `confirmationId`, `tickets` and `cause` | Verify with `tickets.verify` before thinking of retrying |
@@ -1410,8 +1417,8 @@ import { isSafeHostLine } from 'sabre-client/anonymize';
   whitelist stay as they are (`isSafeHostLine`: empty lines, PIC notices like `011  SEE REMARKS`,
   section titles, the end of the queue). In the others, letters become `X` and digits `9`. The
   signature line keeps its shape, and its locator only if it is already an alias.
-- `leaks(text)` lists the real data still in `text` (`'secreto'`, `'localizador'`, `'nombre'`,
-  `'línea del PNR'`, `'token'`): use it before writing a file.
+- `leaks(text)` lists the real data still in `text` (`'secret'`, `'locator'`, `'name'`,
+  `'pnrLine'`, `'token'`): use it before writing a file.
 - Use one anonymizer per recording. It is a rule, not a guarantee: check what you store.
 
 ## Error handling

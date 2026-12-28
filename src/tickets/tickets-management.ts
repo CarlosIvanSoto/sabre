@@ -13,28 +13,30 @@ export class TicketsManagement {
   }
 
   /**
-   * Fulfill Flight Tickets: emite los boletos (y EMD) de una reserva con su PQ guardado. **Mueve
-   * dinero y nunca se reintenta**, ni ante un fallo de transporte ni ante un error que Sabre marque
-   * como temporal (ADR-031). Pasar `retry.maxRetries` distinto de 0 lanza `TypeError` sin red.
+   * Fulfill Flight Tickets: issues the tickets (and EMDs) of a booking with its stored PQ. **It
+   * moves money and is never retried**, neither on a transport failure nor on an error that Sabre
+   * marks as temporary (ADR-031). Passing `retry.maxRetries` other than 0 throws `TypeError`
+   * without reaching the network.
    *
-   * El SDK manda `acceptPriceChanges: false` y `priceQuoteExpirationMethod: 'Quit'` salvo que se
-   * pasen otros valores: una emisión automática no paga un precio que nadie vio.
+   * The SDK sends `acceptPriceChanges: false` and `priceQuoteExpirationMethod: 'Quit'` unless other
+   * values are passed: an automatic issuance does not pay a price that nobody saw.
    *
-   * Desenlaces:
-   * - **Emitido** (`status: 'issued'`): todos los boletos con `isCommitted: true`.
-   * - **Parcial** (`status: 'partial'`): hay boletos emitidos y algo faltó (`PARTIAL_FULFILLMENT`
-   *   o un error junto con boletos). **No es una emisión completa**: hay pasajeros sin boleto.
-   *   Guarda los emitidos y verifica antes de completar.
-   * - **No emitido**: lanza `SabreBusinessError` (p. ej. `PRICE_MISMATCH`, `BOOKING_FULFILLED`) o
-   *   `SabreGatewayError` (400, 401, 403, 429), con `retryable: false`.
-   * - **Incierto**: lanza `SabreUncertainOutcomeError`. Verifica con `verify`, pasando sus
-   *   `tickets` como `expectedTickets`, antes de pensar en reintentar. Incluye cualquier otro 4xx
-   *   del gateway (p. ej. 404, 408, 409 o 499), con `reason: 'UNPARSEABLE'` y el
-   *   `SabreGatewayError` en `cause`.
+   * Outcomes:
+   * - **Issued** (`status: 'issued'`): there are tickets, none of them with `isCommitted: false`, and
+   *   nothing is reported as missing. `isCommitted` may not come outside ATPCO (e.g. NDC).
+   * - **Partial** (`status: 'partial'`): there are issued tickets and something is missing
+   *   (`PARTIAL_FULFILLMENT` or an error along with tickets). **It is not a complete issuance**:
+   *   some passengers have no ticket. Store the issued ones and verify before completing it.
+   * - **Not issued**: throws `SabreBusinessError` (e.g. `PRICE_MISMATCH`, `BOOKING_FULFILLED`) or
+   *   `SabreGatewayError` (400, 401, 403, 429), with `retryable: false`.
+   * - **Uncertain**: throws `SabreUncertainOutcomeError`. Check with `verify`, passing its
+   *   `tickets` as `expectedTickets`, before considering a retry. It includes any other gateway 4xx
+   *   (e.g. 404, 408, 409 or 499), with `reason: 'UNPARSEABLE'` and the `SabreGatewayError` in
+   *   `cause`.
    *
-   * `BOOKING_FULFILLED` quiere decir que la reserva ya tiene boletos, **no** que sean de esta
-   * emisión: verifica con `verify`. Los errores de configuración del PCC (comisión, impresora,
-   * Secure Flight) llegan como `DOWNLINE_SERVICE_ERROR` y hoy se tratan como incierto (CERT,
+   * `BOOKING_FULFILLED` means that the booking already has tickets, **not** that they come from
+   * this issuance: check with `verify`. Configuration errors of the PCC (commission, printer,
+   * Secure Flight) come as `DOWNLINE_SERVICE_ERROR` and are currently treated as uncertain (CERT,
    * 2026-11-12).
    */
   fulfill(request: FulfillTicketsRequest, options?: FulfillTicketsOptions): Promise<FulfillTicketsResponse> {
@@ -42,61 +44,64 @@ export class TicketsManagement {
   }
 
   /**
-   * ¿Se emitió? Lee la reserva con Get Booking y devuelve `issued`, `notCommitted` o `notFound`,
-   * por el `ticketStatusCode` de cada boleto. Nunca emite. Un `notFound` no prueba que no se haya
-   * emitido: ver `VerifyTicketsResponse`.
+   * Was it issued? Reads the booking with Get Booking and returns `issued`, `notCommitted` or
+   * `notFound`, by the `ticketStatusCode` of each ticket. It never issues. A `notFound` does not
+   * prove that nothing was issued: see `VerifyTicketsResponse`.
    */
   verify(request: VerifyTicketsRequest, options?: VerifyTicketsOptions): Promise<VerifyTicketsResponse> {
     return verifyTickets(this.#transport, request, options);
   }
 
   /**
-   * Void Flight Tickets: anula boletos **sin cancelar la reserva**, para reemitir sobre el mismo
-   * PNR. Recibe `tickets` (de 1 a 12 sin repetir, de la misma reserva) o `confirmationId` (todos
-   * los de la reserva), nunca los dos. Para anular y cancelar en una llamada,
-   * `sabre.booking.cancel` con `flightTicketOperation: 'VOID'`.
+   * Void Flight Tickets: voids tickets **without cancelling the booking**, to reissue on the same
+   * PNR. It takes `tickets` (1 to 12 without repeats, from the same booking) or `confirmationId`
+   * (all of those in the booking), never both. To void and cancel in one call, use
+   * `sabre.booking.cancel` with `flightTicketOperation: 'VOID'`.
    *
-   * **Es irreversible y nunca se reintenta** (ADR-031). Si falla un boleto de la lista, los
-   * anteriores ya pudieron quedar anulados aunque la respuesta traiga un error: verifica también
-   * después de un `SabreBusinessError`. Pasar `retry.maxRetries` distinto de 0 lanza `TypeError`
-   * sin red.
+   * **It is irreversible and never retried** (ADR-031). If one ticket of the list fails, the
+   * previous ones may already be voided even if the response has an error: check also after a
+   * `SabreBusinessError`. Passing `retry.maxRetries` other than 0 throws `TypeError` without
+   * reaching the network.
    *
-   * Desenlaces:
-   * - **Anulado**: devuelve `voidedTickets` y `status`. `voided` es todo lo pedido; `partial`, solo
-   *   con `ALLOW_PARTIAL_CANCEL`, es que faltó alguno. Sabre puede avisarlo en `warnings` como
-   *   `UNABLE_TO_VOID_TICKET`, o no: compara tu lista con `voidedTickets`. Por `confirmationId`,
-   *   `voided` con otros avisos no confirma que no faltara alguno.
-   * - **Rechazado**, no se anuló nada: `SabreGatewayError` (400, 401, 403, 429, con
-   *   `retryable: false`), o `SabreBusinessError` con un 200 sin `voidedTickets`, solo si Sabre dice que no hizo nada
-   *   (`NO_TICKETS_VOIDED`, que manda como aviso; la causa va en `errors`), si todo lo que trae,
-   *   avisos incluidos (menos `CLOSE_SESSION_WARNING`), es de categoría `BAD_REQUEST` o
-   *   `RESOURCE_NOT_FOUND`, o si es `UNABLE_TO_VOID_TICKET` y pediste **un solo boleto** por número.
-   *   Nunca si trae algo ilegible. Si falla el token y el void nunca se mandó, sale el error
-   *   original.
-   * - **Incierto**: lanza `SabreUncertainOutcomeError` con `operation: 'tickets.void'`. Pasa con
-   *   un fallo de red, cualquier HTTP `>= 500`, cualquier otro 4xx (p. ej. 404, 408, 409 o 499,
-   *   con `reason: 'UNPARSEABLE'`), un cuerpo ilegible o cortado, un abort o un timeout con el
-   *   request ya mandado, y con estas respuestas 200:
-   *   - `END_TRANSACTION_PROBLEM` o `INTERNAL_SERVER_TIMEOUT`, con esa `reason`, aunque
-   *     lleguen como aviso;
-   *   - `PARTIALLY_APPLIED`: un error junto con `voidedTickets`, o, sin `ALLOW_PARTIAL_CANCEL`,
-   *     menos boletos que los pedidos o un aviso `UNABLE_TO_VOID_TICKET`. Sus
-   *     `tickets` son los que Sabre reportó como anulados;
-   *   - `DOWNLINE_SERVICE_ERROR` sin `voidedTickets`, con esa `reason`;
-   *   - `UNPARSEABLE`: cualquier otro 200 sin `voidedTickets` que no sea un rechazo. Incluye un
-   *     `UNABLE_TO_VOID_TICKET` cuando podía haber más de un boleto.
+   * Outcomes:
+   * - **Voided**: returns `voidedTickets` and `status`. `voided` is everything that was requested;
+   *   `partial`, only with `ALLOW_PARTIAL_CANCEL`, means that at least one is missing. Sabre may
+   *   report it in `warnings` as `UNABLE_TO_VOID_TICKET`, or not: compare your list with
+   *   `voidedTickets`. By `confirmationId`, `voided` with other warnings does not confirm that none
+   *   is missing.
+   * - **Rejected**, nothing was voided: `SabreGatewayError` (400, 401, 403, 429, with
+   *   `retryable: false`), or `SabreBusinessError` with a 200 without `voidedTickets`, only if
+   *   Sabre says that it did nothing (`NO_TICKETS_VOIDED`, which it sends as a warning; the cause
+   *   goes in `errors`), if everything it returns, warnings included (except
+   *   `CLOSE_SESSION_WARNING`), is in category `BAD_REQUEST` or `RESOURCE_NOT_FOUND`, or if it is
+   *   `UNABLE_TO_VOID_TICKET` and you requested **a single ticket** by number. Never if it has
+   *   anything unreadable. If the token fails and the void was never sent, the original error is
+   *   thrown.
+   * - **Uncertain**: throws `SabreUncertainOutcomeError` with `operation: 'tickets.void'`. It
+   *   happens with a network failure, any HTTP `>= 500`, any other 4xx (e.g. 404, 408, 409 or 499,
+   *   with `reason: 'UNPARSEABLE'`), an unreadable or truncated body, an abort or a timeout after
+   *   the request was sent, and with these 200 responses:
+   *   - `END_TRANSACTION_PROBLEM` or `INTERNAL_SERVER_TIMEOUT`, with that `reason`, even if they
+   *     come as a warning;
+   *   - `PARTIALLY_APPLIED`: an error along with `voidedTickets`, or, without
+   *     `ALLOW_PARTIAL_CANCEL`, fewer tickets than requested or an `UNABLE_TO_VOID_TICKET` warning.
+   *     Its `tickets` are the ones that Sabre reported as voided;
+   *   - `DOWNLINE_SERVICE_ERROR` without `voidedTickets`, with that `reason`;
+   *   - `UNPARSEABLE`: any other 200 without `voidedTickets` that is not a rejection. It includes
+   *     an `UNABLE_TO_VOID_TICKET` when there could be more than one ticket.
    *
-   *   `SYSTEM_SLOW_DOWN` es incierto siempre, aunque llegue como aviso o con `NO_TICKETS_VOIDED`:
-   *   `PARTIALLY_APPLIED` con `voidedTickets`, y `UNPARSEABLE` sin ellos.
+   *   `SYSTEM_SLOW_DOWN` is always uncertain, even if it comes as a warning or with
+   *   `NO_TICKETS_VOIDED`: `PARTIALLY_APPLIED` with `voidedTickets`, and `UNPARSEABLE` without
+   *   them.
    *
-   *   El `SabreBusinessError` va en `cause`, si lo hay. Por `tickets`, su `confirmationId` es `''` y
-   *   los boletos pedidos van en `requestedTickets`.
+   *   The `SabreBusinessError` goes in `cause`, if there is one. By `tickets`, its `confirmationId`
+   *   is `''` and the requested tickets go in `requestedTickets`.
    *
-   * Para verificar, lee la reserva con `sabre.booking.get` y mira el `ticketStatusCode` de cada
-   * boleto: `TV` es anulado. `verify` no sirve aquí: responde si se emitió. `isTicketed` sigue
-   * en `true` después del void (CERT).
+   * To check, read the booking with `sabre.booking.get` and look at the `ticketStatusCode` of each
+   * ticket: `TV` means voided. `verify` does not work here: it answers whether the ticket was
+   * issued. `isTicketed` is still `true` after the void (CERT).
    *
-   * No anula boletos NDC. El PCC necesita AUTO-END y AUTO-ER inactivos.
+   * It does not void NDC tickets. The PCC needs AUTO-END and AUTO-ER inactive.
    */
   void(request: VoidTicketsRequest, options?: VoidTicketsOptions): Promise<VoidTicketsResponse> {
     return voidTickets(this.#transport, request, options);

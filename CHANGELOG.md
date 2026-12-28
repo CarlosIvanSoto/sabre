@@ -58,6 +58,26 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   to 40 KB, because it no longer brings the SOAP code and the XML parser. The package now has one file
   per module instead of a single `dist/index.js`. The imports and the public API stay the same. In
   Node.js, the first `import` of the package takes a few milliseconds more. (#324)
+- **BREAKING**: the values that `leaks()` returns (`AnonymizerLeak`, in `sabre-client/anonymize` and
+  `sabre-client/testing`) are now in English. Code that compares them has to change; code that only
+  checks that the list is empty does not. (#335)
+
+  | Before | Now |
+  | --- | --- |
+  | `'secreto'` | `'secret'` |
+  | `'localizador'` | `'locator'` |
+  | `'nombre'` | `'name'` |
+  | `'línea del PNR'` | `'pnrLine'` |
+  | `'token'` | `'token'` (same) |
+
+- **Behavior change**: the messages of the errors and warnings that the SDK creates, its log texts and
+  the JSDoc are now in English; before, they were in Spanish. For example, `fallo de red` in a
+  `SabreGatewayError` is now `network failure`. Messages are not part of the API contract and can
+  change in any version: do not compare them. A `SabreGatewayError` from a network failure or a
+  timeout has no `status`, but that alone does not identify it: an unrecognized response in
+  `reporting.dailySalesSummary` or `reservation.searchByUpdateDate` has no `status` either. The
+  classes, `code`, `reason` and the names of the logger events stay the same, and the texts that come
+  from Sabre are still returned as they are. (#335)
 
 ### Removed
 

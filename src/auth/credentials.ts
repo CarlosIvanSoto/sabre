@@ -7,17 +7,17 @@ import { isPseudoCityCode } from '../session/credentials.js';
 
 /** What the v2 and v3 options of `buildCredentials` share. */
 export interface BuildCredentialsOptionsBase {
-  /** Usuario EPR, sin PCC ni domain. */
+  /** EPR user, without PCC or domain. */
   user: string;
-  /** PCC del EPR (el *group*): 3 o 4 caracteres alfanuméricos. */
+  /** PCC of the EPR (the *group*): 3 or 4 alphanumeric characters. */
   pcc: string;
-  /** Domain del EPR. Default `'AA'`. */
+  /** Domain of the EPR. Default: `'AA'`. */
   domain?: string;
-  /** Contraseña EPR. */
+  /** EPR password. */
   password: string;
 }
 
-/** Partes para OAuth Token Create v3 (default): `clientId` y `clientSecret` son obligatorios. */
+/** Parts for OAuth Token Create v3 (default): `clientId` and `clientSecret` are required. */
 export interface BuildCredentialsOptionsV3 extends BuildCredentialsOptionsBase {
   authVersion?: 'v3';
   clientId: string;
@@ -25,8 +25,8 @@ export interface BuildCredentialsOptionsV3 extends BuildCredentialsOptionsBase {
 }
 
 /**
- * Partes para OAuth Token Create v2: `clientId`/`clientSecret` son opcionales. REST los ignora,
- * pero si vienen los dos, `SabreLegacy` abre la sesión con `SessionCreateRQ` 2.0.0.
+ * Parts for OAuth Token Create v2: `clientId`/`clientSecret` are optional. REST ignores them, but
+ * if both are present, `SabreLegacy` opens the session with `SessionCreateRQ` 2.0.0.
  */
 export interface BuildCredentialsOptionsV2 extends BuildCredentialsOptionsBase {
   authVersion: 'v2';
@@ -36,12 +36,12 @@ export interface BuildCredentialsOptionsV2 extends BuildCredentialsOptionsBase {
 
 export type BuildCredentialsOptions = BuildCredentialsOptionsV3 | BuildCredentialsOptionsV2;
 
-/** Lo que devuelve `buildCredentials` para v3: lleva `authVersion: 'v3'`. */
+/** What `buildCredentials` returns for v3: it carries `authVersion: 'v3'`. */
 export type BuiltCredentialsV3 = SabreCredentials & { authVersion: 'v3' };
 
 /**
- * Lo que devuelve `buildCredentials` para v2: lleva `authVersion: 'v2'`, así que la config no
- * necesita repetirlo (#148).
+ * What `buildCredentials` returns for v2: it carries `authVersion: 'v2'`, so the config does not
+ * need to repeat it (#148).
  */
 export type BuiltCredentialsV2 = SabreCredentialsV2 & { authVersion: 'v2' };
 
@@ -52,42 +52,42 @@ function fail(message: string): never {
 }
 
 function requireString(value: unknown, field: string): asserts value is string {
-  if (typeof value !== 'string' || value.trim() === '') fail(`${field} es requerido y debe ser un string no vacío`);
+  if (typeof value !== 'string' || value.trim() === '') fail(`${field} is required and must be a non-empty string`);
 }
 
 /**
- * Arma el `credentials` para `Sabre` y `SabreLegacy` a partir del usuario, el PCC, el domain y
- * la contraseña del EPR, más `clientId`/`clientSecret` cuando los hay. El username queda como
- * `<user>-<PCC>-<domain>` (v3) o `V1:<user>:<PCC>:<domain>` (v2). No lee variables de entorno
- * ni toca la red; un dato inválido lanza `TypeError` sin repetir secretos. El resultado lleva
- * `authVersion`, que la config usa si no trae el suyo.
+ * Builds the `credentials` for `Sabre` and `SabreLegacy` from the EPR user, PCC, domain and
+ * password, plus `clientId`/`clientSecret` when there are any. The username becomes
+ * `<user>-<PCC>-<domain>` (v3) or `V1:<user>:<PCC>:<domain>` (v2). It does not read environment
+ * variables or touch the network; an invalid value throws `TypeError` without repeating secrets.
+ * The result carries `authVersion`, which the config uses if it has none of its own.
  */
 export function buildCredentials(options: BuildCredentialsOptionsV3): BuiltCredentialsV3;
 export function buildCredentials(options: BuildCredentialsOptionsV2): BuiltCredentialsV2;
 export function buildCredentials(options: BuildCredentialsOptions): BuiltCredentialsV3 | BuiltCredentialsV2;
 export function buildCredentials(options: BuildCredentialsOptions): BuiltCredentialsV3 | BuiltCredentialsV2 {
-  if (typeof options !== 'object' || options === null) fail('buildCredentials recibe un objeto');
+  if (typeof options !== 'object' || options === null) fail('buildCredentials takes an object');
 
   const authVersion: SabreAuthVersion = options.authVersion ?? 'v3';
   if (authVersion !== 'v3' && authVersion !== 'v2') {
-    fail(`authVersion debe ser 'v3' o 'v2' (recibido: ${JSON.stringify(authVersion)})`);
+    fail(`authVersion must be 'v3' or 'v2' (received: ${JSON.stringify(authVersion)})`);
   }
 
   const { user, pcc, password, clientId, clientSecret } = options;
   const domain = options.domain ?? DEFAULT_DOMAIN;
   requireString(user, 'user');
   requireString(password, 'password');
-  if (!isPseudoCityCode(pcc)) fail('pcc debe tener 3 o 4 caracteres alfanuméricos');
+  if (!isPseudoCityCode(pcc)) fail('pcc must have 3 or 4 alphanumeric characters');
   requireString(domain, 'domain');
   // El username se lee de derecha a izquierda: un separador en el domain lo partiría mal.
-  if (/[-:]/.test(domain)) fail("domain no puede contener '-' ni ':'");
+  if (/[-:]/.test(domain)) fail("domain cannot contain '-' or ':'");
 
   if ((clientId === undefined) !== (clientSecret === undefined)) {
-    fail('clientId y clientSecret van juntos: pasa los dos o ninguno');
+    fail('clientId and clientSecret go together: pass both or neither');
   }
   if (authVersion === 'v3' || clientId !== undefined) {
-    requireString(clientId, authVersion === 'v3' ? 'clientId (requerido con authVersion v3)' : 'clientId');
-    requireString(clientSecret, authVersion === 'v3' ? 'clientSecret (requerido con authVersion v3)' : 'clientSecret');
+    requireString(clientId, authVersion === 'v3' ? 'clientId (required with authVersion v3)' : 'clientId');
+    requireString(clientSecret, authVersion === 'v3' ? 'clientSecret (required with authVersion v3)' : 'clientSecret');
   }
 
   const username = authVersion === 'v3' ? `${user}-${pcc}-${domain}` : `V1:${user}:${pcc}:${domain}`;

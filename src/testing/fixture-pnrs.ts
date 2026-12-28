@@ -10,32 +10,32 @@ import type { QueueFakePnr } from './queue-fake.js';
 const QUEUE_OPERATION = /^queue\.(list|access|ignore|remove|place)$/;
 
 /**
- * Los PNR de una corrida grabada, listos para `createQueueFake`: primero los de `queue.list`, en
- * su orden, y después los que aparecen en las demás respuestas de cola (`access`, `ignore`,
- * `remove`, `place`), en el orden en que aparecen. Cada localizador sale una sola vez.
+ * The PNRs of a recorded run, ready for `createQueueFake`: first those of `queue.list`, in its
+ * order, and then those that appear in the other queue responses (`access`, `ignore`, `remove`,
+ * `place`), in the order in which they appear. Each locator is returned only once.
  *
- * - `placedAt`, `placedBy` y `primaryPassenger` salen del `Line` de `list`. Si el PNR no está en la
- *   lista, salen del `Line` del primer `access`, `ignore` o `remove` que lo trae (ahí `placedAt` es
- *   la creación del PNR, no su colocación en la cola: Q-109).
- * - `primaryPassenger` solo sale si el `Line` trae `PassengerName`, y Sabre solo lo manda en un
- *   `list` con `primaryPassenger: true` (`/LN`). Las fixtures de `queueFixtures` se grabaron sin
- *   `/LN`, así que sus PNR van sin pasajero. Si el consumidor necesita uno, lo agrega con un
- *   `map`; el helper no inventa datos que la grabación no tiene (#193).
- * - `paragraph` es el del primer `access`, `ignore`, `remove` o `place` que muestra el PNR, tal
- *   cual. El localizador del párrafo sale del `Line`, o de la línea de firma si no hay `Line`
- *   (`place` dentro de una cola).
- * - Un PNR que solo aparece como colocado (`place` fuera de una cola) va sin párrafo, y el fake le
- *   agrega una línea de firma.
+ * - `placedAt`, `placedBy` and `primaryPassenger` come from the `Line` of `list`. If the PNR is not
+ *   in the list, they come from the `Line` of the first `access`, `ignore` or `remove` that has it
+ *   (there `placedAt` is the creation of the PNR, not its placement on the queue).
+ * - `primaryPassenger` is only returned if the `Line` has `PassengerName`, and Sabre only sends it
+ *   in a `list` with `primaryPassenger: true` (`/LN`). The fixtures of `queueFixtures` were
+ *   recorded without `/LN`, so their PNRs have no passenger. If the consumer needs one, add it with
+ *   a `map`; the helper does not make up data that the recording does not have (#193).
+ * - `paragraph` is that of the first `access`, `ignore`, `remove` or `place` that shows the PNR, as
+ *   is. The locator of the paragraph comes from the `Line`, or from the signature line if there is
+ *   no `Line` (`place` inside a queue).
+ * - A PNR that only appears as placed (`place` outside a queue) has no paragraph, and the fake adds
+ *   a signature line to it.
  *
- * La cola en la que van los decide quien lo usa:
+ * Whoever uses it decides which queue they go on:
  *
  * ```ts
  * createQueueFake({ queues: { '9': queueFakePnrs(queueFixtures.walk) } })
  * ```
  *
- * Las fixtures de `queueFixtures` usan alias distintos (`walk`: `AAAAAA`–`AAAAAD`, `place`:
- * `AAAAAE`–`AAAAAF`, `placeWithoutInstructionCodeInside`: `AAAAAG`–`AAAAAH`), así que los PNR de
- * varias se pueden juntar en un mismo fake.
+ * The fixtures of `queueFixtures` use different aliases (`walk`: `AAAAAA`–`AAAAAD`, `place`:
+ * `AAAAAE`–`AAAAAF`, `placeWithoutInstructionCodeInside`: `AAAAAG`–`AAAAAH`), so the PNRs of
+ * several of them can be put together in the same fake.
  */
 export function queueFakePnrs(fixture: RecordedFixture): QueueFakePnr[] {
   const pnrs = new Map<string, QueueFakePnr>();

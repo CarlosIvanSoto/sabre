@@ -30,35 +30,35 @@ import type {
   ReservationHistoryTransaction,
 } from '../reservation/reservation-history.js';
 
-/** Un PNR del fake, con los campos que Sabre manda en `Line`. */
+/** A PNR of the fake, with the fields that Sabre sends in `Line`. */
 export interface QueueFakePnr {
-  /** Localizador de 6 caracteres alfanuméricos. */
+  /** Locator of 6 alphanumeric characters. */
   locator: string;
   /**
-   * Las líneas del PNR en formato de host, como el `Paragraph` de Access Queue. Si no termina en
-   * una línea de firma (`… HHMM/DDMMMYY <localizador> H`), el fake agrega una: `place` dentro de
-   * una cola saca el localizador de ahí, igual que con Sabre. `selection` `AL` y `AC` filtran por
-   * los segmentos del párrafo, y `PI` por su aviso de PIC (`011  SEE REMARKS`), como los lee
-   * `parseQueueParagraph`.
+   * The lines of the PNR in host format, like the `Paragraph` of Access Queue. If it does not end
+   * in a signature line (`… HHMM/DDMMMYY <locator> H`), the fake adds one: `place` inside a queue
+   * takes the locator from there, as with Sabre. `selection` `AL` and `AC` filter by the segments
+   * of the paragraph, and `PI` by its PIC message (`011  SEE REMARKS`), as `parseQueueParagraph`
+   * reads them.
    */
   paragraph?: readonly string[];
-  /** `Line/DateTime`, tal cual. Es la fecha por la que filtra `selection` `QD`. */
+  /** `Line/DateTime`, as is. It is the date that `selection` `QD` filters by. */
   placedAt?: string;
-  /** `Line/POS/Source`. `selection` `AK` filtra por el PCC más la firma (`'ABCDAAT'`). */
+  /** `Line/POS/Source`. `selection` `AK` filters by the PCC plus the sine (`'ABCDAAT'`). */
   placedBy?: { agentSine?: string; pseudoCityCode?: string };
-  /** `Line/PassengerName`. Solo llega en `list` con `primaryPassenger: true`. */
+  /** `Line/PassengerName`. It only comes in `list` with `primaryPassenger: true`. */
   primaryPassenger?: string;
 }
 
 /**
- * Los contadores de `queue.activity` que se siembran para una cola. `numMessages` no va: sale
- * siempre de lo que hay en la cola del fake.
+ * The `queue.activity` counters seeded for a queue. `numMessages` is not included: it always comes
+ * from what is on the fake's queue.
  */
 export type QueueFakeActivity = Partial<Omit<QueueActivityCounters, 'numMessages'>>;
 
 /**
- * Una transacción del historial de un PNR, como la devuelve `reservation.history`. Las listas que
- * falten van vacías.
+ * A transaction of the history of a PNR, as `reservation.history` returns it. Any lists left out
+ * are empty.
  */
 export type QueueFakeHistoryTransaction = Omit<ReservationHistoryTransaction, 'flightSegments' | 'seats' | 'generalInfo' | 'remarks' | 'accounting'> & {
   flightSegments?: readonly ReservationHistoryFlightSegment[];
@@ -69,108 +69,112 @@ export type QueueFakeHistoryTransaction = Omit<ReservationHistoryTransaction, 'f
 };
 
 /**
- * Un día de ventas para `reporting.dailySalesSummary`: las transacciones, y lo que se quiera forzar.
- * Sin `status`, el reporte sale `complete`.
+ * A day of sales for `reporting.dailySalesSummary`: the transactions, and whatever you want to
+ * force. Without `status`, the report is `complete`.
  */
 export interface QueueFakeDailySalesDay {
   transactions: readonly DailySalesTransaction[];
-  /** `incomplete` agrega `Error status="Incomplete"` con `failedDocuments`; `deferred`, `reportId` y `isQueryStillRunning`. */
+  /**
+   * `incomplete` adds `Error status="Incomplete"` with `failedDocuments`; `deferred`, `reportId`
+   * and `isQueryStillRunning`.
+   */
   status?: 'complete' | 'incomplete' | 'deferred';
-  /** Los documentos que fallaron, con `status: 'incomplete'`. */
+  /** The documents that failed, with `status: 'incomplete'`. */
   failedDocuments?: readonly string[];
-  /** Con `status: 'deferred'`. Por defecto, `reportId: 'FAKE-REPORT'` y `queryStillRunning: true`. */
+  /** With `status: 'deferred'`. Default: `reportId: 'FAKE-REPORT'` and `queryStillRunning: true`. */
   deferred?: { reportId?: string; chunkNumber?: number; maxChunks?: number; queryStillRunning?: boolean };
-  /** Un error forzado, p. ej. `'45100'` (Branch Access) o `'21212'` (versión): el SDK lanza `SabreBusinessError`. */
+  /** A forced error, e.g. `'45100'` (Branch Access) or `'21212'` (version): the SDK throws `SabreBusinessError`. */
   errorCode?: string;
   agencyName?: string;
 }
 
-/** Un PNR: sus campos, o solo el párrafo. Con solo el párrafo, el localizador sale de la línea de firma. */
+/** A PNR: its fields, or only the paragraph. With only the paragraph, the locator comes from the signature line. */
 export type QueueFakeItem = QueueFakePnr | readonly string[];
 
 export interface QueueFakeOptions {
   /**
-   * El contenido de cada cola, en orden. La clave es el número de cola (`'12'`, de 0 a 511), una
-   * cola alfabética (`'S'`, una o dos letras mayúsculas) o una cola con nombre (`'name:HOTELS'`, o
-   * `'HOTELS'` sin el prefijo). La alfabética y la con nombre viajan por atributos distintos
-   * (`Number` y `Name`, ADR-028). El fake no distingue PCC: las colas son las mismas para cualquier
-   * `pcc`.
+   * The content of each queue, in order. The key is the queue number (`'12'`, 0 to 511), an
+   * alphabetic queue (`'S'`, one or two uppercase letters) or a named queue (`'name:HOTELS'`, or
+   * `'HOTELS'` without the prefix). The alphabetic and the named one travel in different attributes
+   * (`Number` and `Name`, ADR-028). The fake does not tell PCCs apart: the queues are the same for
+   * any `pcc`.
    *
-   * La `'S'` es la cola de mensajes: cada elemento es el texto de un mensaje (`string[]`), no un
-   * PNR. `access` lo muestra sin `Line`, como Sabre en CERT, e `ignore` lo deja en la cola. Que
-   * `remove` lo saque es un supuesto del fake: no se probó con Sabre.
+   * `'S'` is the message queue: each item is the text of a message (`string[]`), not a PNR.
+   * `access` shows it without `Line`, like Sabre in CERT, and `ignore` leaves it on the queue. That
+   * `remove` takes it off is an assumption of the fake: it was not tested with Sabre.
    */
   queues?: Readonly<Record<string, readonly QueueFakeItem[]>>;
-  /** PNR que no están en ninguna cola, para colocarlos con `place({ locators })`. */
+  /** PNRs that are not on any queue, to place them with `place({ locators })`. */
   pnrs?: readonly QueueFakeItem[];
   /**
-   * Los contadores de `queue.activity` por cola, con las mismas claves que `queues`. `numMessages`
-   * sale del estado del fake, como en `count`: sin el PNR en pantalla (CERT, #167). Los demás valen
-   * lo que se siembre aquí, o 0. Las acciones del fake (`ignore`, `remove`, `place`, `exit`) **no**
-   * los cambian: no se probó qué contador sube Sabre con cada una (Q-097).
+   * The `queue.activity` counters per queue, with the same keys as `queues`. `numMessages` comes
+   * from the state of the fake, as in `count`: without the PNR on screen (CERT, #167). The rest
+   * have the value seeded here, or 0. The actions of the fake (`ignore`, `remove`, `place`, `exit`)
+   * do **not** change them: which counter Sabre increases with each one was not tested.
    */
   activity?: Readonly<Record<string, QueueFakeActivity>>;
   /**
-   * El historial de cada PNR para `reservation.history`, por localizador. Un PNR que el fake
-   * conoce y no está aquí devuelve una transacción sintética (la creación). Un localizador que
-   * el fake no conoce da un error de host marcado como no simulado.
+   * The history of each PNR for `reservation.history`, by locator. A PNR that the fake knows and is
+   * not here returns a synthetic transaction (the creation). A locator that the fake does not know
+   * gives a host error marked as not simulated.
    */
   histories?: Readonly<Record<string, readonly QueueFakeHistoryTransaction[]>>;
   /**
-   * Las ventas de `reporting.dailySalesSummary`, por PCC y fecha (`'YYYY-MM-DD'`): las
-   * transacciones del día, o un `QueueFakeDailySalesDay` para forzar `incomplete`, `deferred` o un
-   * error. Sin `pcc` en el request vale el PCC de la sesión, y sin `date`, el día de `now()` en
-   * `dailySalesTimeZone`. Un PCC o un día sin
-   * sembrar da un reporte `complete` vacío, como un PCC que no emite (producción).
-   * Las transacciones se devuelven en el orden sembrado; el filtro `documentType` se simula
-   * (con `RFND` también entran las `RFD`, el código real del reembolso), los demás no. Los
-   * `totals` salen vacíos.
+   * The sales of `reporting.dailySalesSummary`, by PCC and date (`'YYYY-MM-DD'`): the transactions
+   * of the day, or a `QueueFakeDailySalesDay` to force `incomplete`, `deferred` or an error.
+   * Without `pcc` in the request, the session's PCC is used, and without `date`, the day of `now()`
+   * in `dailySalesTimeZone`. A PCC or a day that was not seeded gives an empty `complete` report,
+   * like a PCC that does not issue tickets (production). The transactions are returned in the order
+   * they were seeded; the `documentType` filter is simulated (with `RFND`, the `RFD` ones are
+   * included too, the real refund code), the others are not. The `totals` are empty.
    */
   dailySales?: Readonly<Record<string, Readonly<Record<string, readonly DailySalesTransaction[] | QueueFakeDailySalesDay>>>>;
   /**
-   * La zona IANA del «día en curso» de `dailySalesSummary` sin `date`, p. ej. `'America/Mexico_City'`.
-   * Sabre usa el día local del PCC (producción, y Q-106 con `QD`): con México, entre
-   * las 18:00 y las 24:00 locales el día UTC ya es el siguiente. Por defecto, `'UTC'`.
+   * The IANA time zone of the "current day" of `dailySalesSummary` without `date`, e.g.
+   * `'America/Mexico_City'`. Sabre uses the PCC's local day (production, also with `QD`): with Mexico, between
+   * 18:00 and 24:00 local time the UTC day is already the next one. Default: `'UTC'`.
    */
   dailySalesTimeZone?: string;
   /**
-   * Los PNR de `reservation.searchByUpdateDate` (ADR-033), cada uno con su PCC creador, los PCC
-   * que lo pueden ver y sus instantes de modificación; el tope de la vista y errores forzados.
-   * Necesita `tripSearchTimeZone`. No se simula el retraso entre un cambio y su aparición.
+   * The PNRs of `reservation.searchByUpdateDate` (ADR-033), each with the PCC that created it, the
+   * PCCs that can see it and its update instants; the view limit and forced errors. It needs
+   * `tripSearchTimeZone`. The delay between a change and its appearance is not simulated.
    */
   tripSearch?: QueueFakeTripSearch;
   /**
-   * La zona IANA en que Sabre lee `UpdateDate@After`/`@Before` y escribe el `TimeStamp` de la
-   * raíz de `Trip_SearchRS`, p. ej. `'America/Mexico_City'`. **Sin default**, como el
-   * `timeZone` del request: un consumidor que pase otra zona ve la ventana corrida y
-   * `TIMEZONE_MISMATCH`, como con Sabre. Sin ella, `Trip_SearchRQ` no se simula.
+   * The IANA time zone in which Sabre reads `UpdateDate@After`/`@Before` and writes the root
+   * `TimeStamp` of `Trip_SearchRS`, e.g. `'America/Mexico_City'`. **No default**, like the
+   * `timeZone` of the request: a consumer that passes another zone sees the window shifted and
+   * `TIMEZONE_MISMATCH`, as with Sabre. Without it, `Trip_SearchRQ` is not simulated.
    */
   tripSearchTimeZone?: string;
   /**
-   * Los PNR de `reservation.confirmAirSegments` y `removeAirSegments` (ADR-034), con sus
-   * segmentos aéreos, y los desenlaces forzados de cada `UpdateReservationRQ`: un error de Sabre,
-   * un incierto (con el cambio guardado o no) o `notApplied`. Simula `GetReservationRQ`,
-   * `UpdateReservationRQ` con `CONFIRM-ALL` o `ProductUpdate op="D"` e `IgnoreTransactionLLSRQ`;
-   * cada escritura queda en `calls` con su `receivedFrom`, y `airSegments()` muestra el estado.
+   * The PNRs of `reservation.confirmAirSegments` and `removeAirSegments` (ADR-034), with their air
+   * segments, and the forced outcomes of each `UpdateReservationRQ`: an error from Sabre, an
+   * uncertain outcome (with the change saved or not) or `notApplied`. It simulates
+   * `GetReservationRQ`, `UpdateReservationRQ` with `CONFIRM-ALL` or `ProductUpdate op="D"` and
+   * `IgnoreTransactionLLSRQ`; each write is recorded in `calls` with its `receivedFrom`, and
+   * `airSegments()` shows the state.
    */
   reservationUpdate?: QueueFakeReservationUpdate;
   /**
-   * Reservas para el cliente REST (`Sabre`), por localizador, sin pasar por `booking.create`. Las
-   * que crea `booking.create` se suman solas, con localizadores `FAKEAA`, `FAKEAB`…
+   * Bookings for the REST client (`Sabre`), by locator, without going through `booking.create`.
+   * Those that `booking.create` creates are added on their own, with the locators `FAKEAA`,
+   * `FAKEAB`…
    */
   bookings?: Readonly<Record<string, QueueFakeBooking>>;
   /**
-   * Desenlaces forzados de `tickets.fulfill` y del void (`tickets.void` y `booking.cancel` con
-   * `VOID` comparten la lista), en orden. Sin forzar, Fulfill emite un boleto `TE` (y
-   * `BOOKING_FULFILLED` si ya hay uno vigente), y el void lo deja en `TV`; solo `booking.cancel`
-   * con `cancelAll` cancela además la reserva.
+   * Forced outcomes of `tickets.fulfill` and of the void (`tickets.void` and `booking.cancel` with
+   * `VOID` share the list), in order. If not forced, Fulfill issues a `TE` ticket (and
+   * `BOOKING_FULFILLED` if there is already a live one), and the void leaves it in `TV`; only
+   * `booking.cancel` with `cancelAll` also cancels the booking.
    */
   ticketing?: QueueFakeTicketing;
-  /** Reloj de las fechas de `count` y de `place`. Por defecto, `new Date()`. Las fechas van en UTC. */
+  /** Clock for the dates of `count` and `place`. Default: `new Date()`. Dates are in UTC. */
   now?: () => Date;
 }
 
-/** Qué le pidió el SDK al fake. */
+/** What the SDK requested from the fake. */
 export type QueueFakeCommand =
   | 'open'
   | 'close'
@@ -201,30 +205,30 @@ export type QueueFakeCommand =
 
 export interface QueueFakeCall {
   command: QueueFakeCommand;
-  /** La cola de `access` y `list`. */
+  /** The queue of `access` and `list`. */
   queue?: QueueRef;
   /**
-   * El localizador de `history`, de las llamadas REST de reserva y emisión, de `getSeats` por
-   * `pnrLocator`, de `getReservation` y de `updateReservation` (el PNR que leyó la sesión).
+   * The locator of `history`, of the REST booking and ticketing calls, of `getSeats` by
+   * `pnrLocator`, of `getReservation` and of `updateReservation` (the PNR that the session read).
    */
   locator?: string;
-  /** El `ReceivedFrom` de `updateReservation`, tal cual llegó. */
+  /** The `ReceivedFrom` of `updateReservation`, exactly as it arrived. */
   receivedFrom?: string;
-  /** El PCC de `tripSearch`, y el PCC y la fecha que pidió `dailySalesSummary`, si los mandó. */
+  /** The PCC of `tripSearch`, and the PCC and the date that `dailySalesSummary` requested, if it sent them. */
   pcc?: string;
   date?: string;
 }
 
 export interface QueueFake {
-  /** Se pasa como `config.fetch` de `SabreLegacy` y de `Sabre`: el mismo atiende SOAP y REST. */
+  /** Pass it as `config.fetch` of `SabreLegacy` and of `Sabre`: the same one serves SOAP and REST. */
   readonly fetch: typeof fetch;
-  /** Los localizadores de una cola, en orden, con lo que el recorrido haya sacado o colocado. */
+  /** The locators of a queue, in order, with whatever the run has removed or placed. */
   locators(queue: QueueRef): string[];
-  /** El texto de los mensajes que siguen en la cola `S`, en orden. */
+  /** The text of the messages that are still on queue `S`, in order. */
   messages(): string[][];
   /**
-   * Los segmentos aéreos actuales de un PNR de `reservationUpdate`, con lo que hayan cambiado las
-   * escrituras, o `undefined` si no está sembrado.
+   * The current air segments of a PNR of `reservationUpdate`, with whatever the writes have
+   * changed, or `undefined` if it was not seeded.
    */
   airSegments(locator: string): QueueFakeAirSegment[] | undefined;
   /**
@@ -232,14 +236,14 @@ export interface QueueFake {
    * `fake.ticketing.next({ fulfill: { downline: 'COMMISSION_REQUIRED' } })`.
    */
   readonly ticketing: QueueFakeTicketingControl;
-  /** Las llamadas recibidas, en orden. */
+  /** The calls received, in order. */
   readonly calls: readonly QueueFakeCall[];
-  /** Cuántas sesiones siguen abiertas: sirve para comprobar que el consumidor las cierra. */
+  /** How many sessions are still open: use it to check that the consumer closes them. */
   readonly openSessions: number;
   /**
-   * Vence todas las sesiones abiertas. La siguiente llamada de cada una recibe el fault de una
-   * sesión vencida (`USG_INVALID_SECURITY_TOKEN`), y el SDK la convierte en `SabreSessionError`
-   * con `kind: 'expired'`.
+   * Expires every open session. The next call of each one gets the fault of an expired session
+   * (`USG_INVALID_SECURITY_TOKEN`), and the SDK turns it into `SabreSessionError` with
+   * `kind: 'expired'`.
    */
   expireSessions(): void;
 }
@@ -280,9 +284,9 @@ interface Session {
 }
 
 /**
- * Las funciones de `selection` que simula el fake (#202). En `list`, Sabre acepta solo `QD` y `AK`
- * (producción, #155); en `access` y `count`, cualquiera (#213), pero el fake simula solo estas.
- * Las demás dan un error de host marcado como no simulado.
+ * The `selection` functions that the fake simulates (#202). In `list`, Sabre accepts only `QD` and
+ * `AK` (production, #155); in `access` and `count`, any of them (#213), but the fake simulates only
+ * these. The others give a host error marked as not simulated.
  */
 export const QUEUE_FAKE_SELECTION_FUNCTIONS = ['QD', 'AK', 'AL', 'PI', 'AC'] as const;
 const LIST_SELECTION_FUNCTIONS = ['QD', 'AK'];
@@ -382,11 +386,11 @@ function keyAttribute(key: string, pad = false): string {
 function validateKey(key: string): void {
   if (/^\d+$/.test(key)) {
     const number = Number(key);
-    if (number < MIN_QUEUE_NUMBER || number > MAX_QUEUE_NUMBER) fail(`la cola ${key} está fuera de 0–511`);
+    if (number < MIN_QUEUE_NUMBER || number > MAX_QUEUE_NUMBER) fail(`queue ${key} is outside 0–511`);
     return;
   }
   if (key.startsWith(NAME_PREFIX) ? key.slice(NAME_PREFIX.length).trim() === '' : key.trim() === '') {
-    fail('el nombre de una cola no puede estar vacío');
+    fail('the name of a queue cannot be empty');
   }
 }
 
@@ -404,10 +408,10 @@ function longDate(date: Date): string {
 function toMessage(item: unknown, index: number): string[] {
   const label = `queues['${MESSAGE_QUEUE}'][${index}]`;
   if (!Array.isArray(item) || item.some((line) => typeof line !== 'string')) {
-    fail(`${label}: la S es la cola de mensajes; cada elemento es el texto de un mensaje (string[])`);
+    fail(`${label}: S is the message queue; each item is the text of a message (string[])`);
   }
   const lines = item as string[];
-  if (!lines.some((line) => line.trim() !== '')) fail(`${label}: el mensaje no puede estar vacío`);
+  if (!lines.some((line) => line.trim() !== '')) fail(`${label}: the message cannot be empty`);
   return [...lines];
 }
 
@@ -415,16 +419,16 @@ function toPnr(item: QueueFakeItem, label: string): Pnr & Omit<Entry, 'locator'>
   if (Array.isArray(item)) {
     const lines = item as readonly string[];
     const locator = signatureLocator(lines);
-    if (locator === undefined) fail(`${label}: el párrafo no tiene línea de firma; pasa { locator, paragraph }`);
+    if (locator === undefined) fail(`${label}: the paragraph has no signature line; pass { locator, paragraph }`);
     return { locator, paragraph: [...lines], primaryPassenger: undefined, placedAt: undefined, placedBy: undefined };
   }
   const pnr = item as QueueFakePnr;
   if (typeof pnr !== 'object' || pnr === null || typeof pnr.locator !== 'string' || !LOCATOR.test(pnr.locator)) {
-    fail(`${label}: locator debe ser de 6 caracteres alfanuméricos en mayúscula`);
+    fail(`${label}: locator must be 6 uppercase alphanumeric characters`);
   }
   const lines = [...(pnr.paragraph ?? [])];
   const signed = signatureLocator(lines);
-  if (signed !== undefined && signed !== pnr.locator) fail(`${label}: la línea de firma es de ${signed}, no de ${pnr.locator}`);
+  if (signed !== undefined && signed !== pnr.locator) fail(`${label}: the signature line is for ${signed}, not for ${pnr.locator}`);
   if (signed === undefined) lines.push(`XXXX.XXXX*AAA ${SIGNATURE_DATE} ${pnr.locator} H`);
   return {
     locator: pnr.locator,
@@ -490,23 +494,23 @@ const ACTIVITY_COUNTERS: ReadonlyArray<[keyof QueueFakeActivity, string]> = [
 ];
 
 function toActivity(value: unknown, label: string): QueueFakeActivity {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(`${label} debe ser un objeto de contadores`);
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(`${label} must be an object of counters`);
   const known = new Set<string>(ACTIVITY_COUNTERS.map(([key]) => key));
   const result: QueueFakeActivity = {};
   for (const [key, count] of Object.entries(value)) {
-    if (key === 'numMessages') fail(`${label}.numMessages sale de la cola del fake: no se siembra`);
-    if (!known.has(key)) fail(`${label}.${key} no es un contador de queue.activity`);
-    if (!Number.isInteger(count) || (count as number) < 0) fail(`${label}.${key} debe ser un entero de 0 en adelante`);
+    if (key === 'numMessages') fail(`${label}.numMessages comes from the fake's queue: it is not seeded`);
+    if (!known.has(key)) fail(`${label}.${key} is not a counter of queue.activity`);
+    if (!Number.isInteger(count) || (count as number) < 0) fail(`${label}.${key} must be an integer of 0 or more`);
     result[key as keyof QueueFakeActivity] = count as number;
   }
   return result;
 }
 
 function toHistory(value: unknown, label: string): QueueFakeHistoryTransaction[] {
-  if (!Array.isArray(value)) fail(`${label} debe ser una lista de transacciones`);
+  if (!Array.isArray(value)) fail(`${label} must be a list of transactions`);
   return value.map((transaction: unknown, index) => {
     const at = `${label}[${index}]`;
-    if (typeof transaction !== 'object' || transaction === null) fail(`${at} debe ser un objeto`);
+    if (typeof transaction !== 'object' || transaction === null) fail(`${at} must be an object`);
     const t = transaction as QueueFakeHistoryTransaction;
     // `action` es un string, y puede ser `''` (Sabre no siempre la manda). Si no es un string, se frena acá, con el lugar exacto.
     for (const [list, name] of [
@@ -516,12 +520,12 @@ function toHistory(value: unknown, label: string): QueueFakeHistoryTransaction[]
       [t.remarks, 'remarks'],
     ] as const) {
       if (list === undefined) continue;
-      if (!Array.isArray(list)) fail(`${at}.${name} debe ser una lista`);
+      if (!Array.isArray(list)) fail(`${at}.${name} must be a list`);
       list.forEach((entry: { action?: unknown }, position: number) => {
-        if (typeof entry?.action !== 'string') fail(`${at}.${name}[${position}].action debe ser un string (puede ser '')`);
+        if (typeof entry?.action !== 'string') fail(`${at}.${name}[${position}].action must be a string (it can be '')`);
       });
     }
-    if (t.accounting !== undefined && !Array.isArray(t.accounting)) fail(`${at}.accounting debe ser una lista`);
+    if (t.accounting !== undefined && !Array.isArray(t.accounting)) fail(`${at}.accounting must be a list`);
     return t;
   });
 }
@@ -626,16 +630,16 @@ const DAILY_SALES_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function toDailySalesDay(value: unknown, label: string): QueueFakeDailySalesDay {
   const day = (Array.isArray(value) ? { transactions: value } : value) as QueueFakeDailySalesDay;
-  if (typeof day !== 'object' || day === null || !Array.isArray(day.transactions)) fail(`${label} debe ser una lista de transacciones o { transactions }`);
+  if (typeof day !== 'object' || day === null || !Array.isArray(day.transactions)) fail(`${label} must be a list of transactions or { transactions }`);
   if (day.status !== undefined && !['complete', 'incomplete', 'deferred'].includes(day.status))
-    fail(`${label}.status debe ser complete, incomplete o deferred`);
+    fail(`${label}.status must be complete, incomplete or deferred`);
   for (const [index, t] of day.transactions.entries()) {
     const at = `${label}.transactions[${index}]`;
-    if (typeof t !== 'object' || t === null) fail(`${at} debe ser un objeto`);
+    if (typeof t !== 'object' || t === null) fail(`${at} must be an object`);
     for (const field of ['documentType', 'transactionCode', 'settlementType', 'documentNumber', 'agentSine', 'transactionDateTime'] as const) {
-      if (typeof t[field] !== 'string') fail(`${at}.${field} debe ser un string`);
+      if (typeof t[field] !== 'string') fail(`${at}.${field} must be a string`);
     }
-    if (typeof t.airline?.code !== 'string') fail(`${at}.airline.code debe ser un string`);
+    if (typeof t.airline?.code !== 'string') fail(`${at}.airline.code must be a string`);
   }
   return day;
 }
@@ -689,9 +693,9 @@ function transactionXml(t: DailySalesTransaction): string {
 const NOT_ALLOWED_INSIDE_QUEUE = 'NAK6 -NOT ALLOWED- FINISH OR IGNORE OTHER ACTIVITY';
 
 export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
-  if (typeof options !== 'object' || options === null) fail('options debe ser un objeto');
+  if (typeof options !== 'object' || options === null) fail('options must be an object');
   const now = options.now ?? (() => new Date());
-  if (typeof now !== 'function') fail('now debe ser una función');
+  if (typeof now !== 'function') fail('now must be a function');
 
   const pnrs = new Map<string, Pnr>();
   const queues = new Map<string, Entry[]>();
@@ -703,7 +707,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
     const pnr = toPnr(item, label);
     const known = pnrs.get(pnr.locator);
     if (known !== undefined && JSON.stringify(known.paragraph) !== JSON.stringify(pnr.paragraph)) {
-      fail(`${label}: el PNR ${pnr.locator} aparece con dos párrafos distintos`);
+      fail(`${label}: PNR ${pnr.locator} appears with two different paragraphs`);
     }
     if (known === undefined) {
       pnrs.set(pnr.locator, { locator: pnr.locator, paragraph: pnr.paragraph, primaryPassenger: pnr.primaryPassenger });
@@ -714,7 +718,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
   for (const [optionName, items] of Object.entries(options.queues ?? {})) {
     const key = optionKey(optionName);
     validateKey(key);
-    if (!Array.isArray(items)) fail(`queues['${key}'] debe ser una lista`);
+    if (!Array.isArray(items)) fail(`queues['${key}'] must be a list`);
     if (key === MESSAGE_QUEUE) {
       queues.set(
         key,
@@ -744,14 +748,14 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
     // `en-CA` da la fecha como `YYYY-MM-DD`.
     dailySalesDay = new Intl.DateTimeFormat('en-CA', { timeZone: dailySalesTimeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
   } catch {
-    fail(`dailySalesTimeZone: '${dailySalesTimeZone}' no es una zona IANA válida`);
+    fail(`dailySalesTimeZone: '${dailySalesTimeZone}' is not a valid IANA time zone`);
   }
   const dailySales = new Map<string, QueueFakeDailySalesDay>();
   for (const [pccKey, days] of Object.entries(options.dailySales ?? {})) {
-    if (!/^[A-Z0-9]{3,4}$/.test(pccKey)) fail(`dailySales['${pccKey}']: la clave debe ser un PCC de 3 o 4 letras mayúsculas o dígitos`);
-    if (typeof days !== 'object' || days === null) fail(`dailySales['${pccKey}'] debe ser un objeto con las fechas`);
+    if (!/^[A-Z0-9]{3,4}$/.test(pccKey)) fail(`dailySales['${pccKey}']: the key must be a PCC of 3 or 4 uppercase letters or digits`);
+    if (typeof days !== 'object' || days === null) fail(`dailySales['${pccKey}'] must be an object with the dates`);
     for (const [date, day] of Object.entries(days)) {
-      if (!DAILY_SALES_DATE.test(date)) fail(`dailySales['${pccKey}']['${date}']: la fecha debe tener la forma 'YYYY-MM-DD'`);
+      if (!DAILY_SALES_DATE.test(date)) fail(`dailySales['${pccKey}']['${date}']: the date must have the form 'YYYY-MM-DD'`);
       dailySales.set(`${pccKey} ${date}`, toDailySalesDay(day, `dailySales['${pccKey}']['${date}']`));
     }
   }
@@ -759,7 +763,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
   const reservationUpdate = createReservationUpdateHandler(options.reservationUpdate, (call) => calls.push(call));
   const histories = new Map<string, QueueFakeHistoryTransaction[]>();
   for (const [locator, transactions] of Object.entries(options.histories ?? {})) {
-    if (!LOCATOR.test(locator)) fail(`histories['${locator}']: la clave debe ser un localizador de 6 caracteres alfanuméricos en mayúscula`);
+    if (!LOCATOR.test(locator)) fail(`histories['${locator}']: the key must be a locator of 6 uppercase alphanumeric characters`);
     histories.set(locator, toHistory(transactions, `histories['${locator}']`));
   }
 
@@ -851,7 +855,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
     }));
     if (filters.length === 0) return {};
     const unsupported = filters.find((filter) => !allowed.includes(filter.fn));
-    if (unsupported !== undefined) return { error: `sabre-client/testing: selection ${unsupported.fn} no está simulado (simula ${allowed.join(', ')})` };
+    if (unsupported !== undefined) return { error: `sabre-client/testing: selection ${unsupported.fn} is not simulated (it simulates ${allowed.join(', ')})` };
     return { matches: (entry) => filters.every((filter) => matchesFilter(entry, filter.fn, filter.criteria) === true) };
   };
 
@@ -951,7 +955,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
 
     const identifier = node(rq.QueueIdentifier);
     const key = requestedKey(identifier);
-    if (key === undefined) return accessError('sabre-client/testing: QueueIdentifier sin Number ni Name');
+    if (key === undefined) return accessError('sabre-client/testing: QueueIdentifier without Number or Name');
     const isList = node(identifier?.List) !== undefined;
     calls.push({ command: isList ? 'list' : 'access', queue: refOfKey(key) });
 
@@ -980,7 +984,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
 
   const navigate = (session: Session, rq: XmlNode, action: string): string => {
     const command = NAVIGATION[action];
-    if (command === undefined) return accessError(`sabre-client/testing: Navigation ${action} no está simulado`);
+    if (command === undefined) return accessError(`sabre-client/testing: Navigation ${action} is not simulated`);
     calls.push({ command });
     const inside = session.inside;
     if (action === 'QXI') {
@@ -1026,7 +1030,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
       return placeError(moving ? 'NEED INSTRUCTION NUMBER' : 'INSTRUCTION NUMBER NOT IN RANGE');
     }
     for (const target of targets) validateKey(target.key);
-    if (targets.some((target) => target.key === MESSAGE_QUEUE)) return placeError('sabre-client/testing: place a la cola S no está simulado');
+    if (targets.some((target) => target.key === MESSAGE_QUEUE)) return placeError('sabre-client/testing: place to queue S is not simulated');
 
     const at = now();
     const add = (locator: string, target: (typeof targets)[number]): void => {
@@ -1043,7 +1047,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
 
     if (moving) {
       const current = queue(inside.key)[inside.index];
-      if (current === undefined) return placeError('sabre-client/testing: no hay PNR en pantalla');
+      if (current === undefined) return placeError('sabre-client/testing: there is no PNR on screen');
       // El PNR se mueve: sale de la cola en curso y queda en las de destino (#97).
       queue(inside.key).splice(inside.index, 1);
       for (const target of targets) add(current.locator, target);
@@ -1057,7 +1061,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
     }
 
     // El fake no lleva el AAA fuera de una cola: sin localizadores no hay qué colocar.
-    if (locators.length === 0) return placeError('sabre-client/testing: place fuera de una cola necesita locators');
+    if (locators.length === 0) return placeError('sabre-client/testing: place outside a queue needs locators');
     if (locators.some((locator) => !pnrs.has(locator))) return placeError('BAD PNR LOCATOR');
     const placements: string[] = [];
     for (const locator of locators) {
@@ -1135,7 +1139,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
 
     const seeded = histories.get(locator);
     if (seeded !== undefined) return historyRS(`${results('Complete', success)}${seeded.map(historicalInfo).join('')}`);
-    if (!pnrs.has(locator)) return historyError(`sabre-client/testing: el PNR ${locator} no está en el fake (qué responde Sabre no está simulado)`);
+    if (!pnrs.has(locator)) return historyError(`sabre-client/testing: PNR ${locator} is not in the fake (what Sabre answers is not simulated)`);
     const created: QueueFakeHistoryTransaction = { rph: 1, createdAt: longDate(now()), agent: 'AAA', pcc: 'XXXX', receivedFrom: 'SABRE-CLIENT/TESTING' };
     return historyRS(`${results('Complete', success)}${historicalInfo(created)}`);
   };
@@ -1163,7 +1167,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
     const errorXml = (status: string, code: string, message: string) =>
       `<stl:Error type="BusinessLogic" status="${escape(status)}"><stl:System>SABRE-CLIENT-TESTING</stl:System><stl:ErrorCode>${escape(code)}</stl:ErrorCode><stl:Message>${escape(message)}</stl:Message></stl:Error>`;
     if (day.errorCode !== undefined) {
-      return `<asr:DailySalesSummaryRS ${namespaces} version="1.2.2">${resultsXml(errorXml('NotProcessed', day.errorCode, `sabre-client/testing: error ${day.errorCode} forzado`))}</asr:DailySalesSummaryRS>`;
+      return `<asr:DailySalesSummaryRS ${namespaces} version="1.2.2">${resultsXml(errorXml('NotProcessed', day.errorCode, `sabre-client/testing: forced error ${day.errorCode}`))}</asr:DailySalesSummaryRS>`;
     }
     const wanted = text(criteria.DocumentType);
     const transactions = day.transactions.filter((t) => wanted === undefined || t.documentType === wanted || (wanted === 'RFND' && t.documentType === 'RFD'));
@@ -1291,7 +1295,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
             'ErrorRS',
             conversationId,
             token,
-            '<soap-env:Fault><faultcode>soap-env:Client.InvalidAction</faultcode><faultstring>sabre-client/testing: Trip_SearchRQ no está simulado sin tripSearchTimeZone</faultstring></soap-env:Fault>',
+            '<soap-env:Fault><faultcode>soap-env:Client.InvalidAction</faultcode><faultstring>sabre-client/testing: Trip_SearchRQ is not simulated without tripSearchTimeZone</faultstring></soap-env:Fault>',
           ),
         };
       }
@@ -1308,7 +1312,7 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
             'ErrorRS',
             conversationId,
             token,
-            `<soap-env:Fault><faultcode>soap-env:Client.InvalidAction</faultcode><faultstring>sabre-client/testing: ${escape(action)} no está simulado</faultstring></soap-env:Fault>`,
+            `<soap-env:Fault><faultcode>soap-env:Client.InvalidAction</faultcode><faultstring>sabre-client/testing: ${escape(action)} is not simulated</faultstring></soap-env:Fault>`,
           ),
         };
     }
@@ -1326,12 +1330,12 @@ export function createQueueFake(options: QueueFakeOptions = {}): QueueFake {
     const raw = typeof init?.body === 'string' ? init.body : input instanceof Request ? await input.text() : String(init?.body ?? '');
     const url = input instanceof Request ? input.url : String(input);
     const restReply = rest.handle(url, raw);
-    if (restReply === 'transport') throw new TypeError('fetch failed (sabre-client/testing: fallo de red forzado)');
-    if (restReply === 'abort') throw new DOMException('The operation was aborted. (sabre-client/testing: abort forzado)', 'AbortError');
+    if (restReply === 'transport') throw new TypeError('fetch failed (sabre-client/testing: forced network failure)');
+    if (restReply === 'abort') throw new DOMException('The operation was aborted. (sabre-client/testing: forced abort)', 'AbortError');
     if (restReply !== undefined) return restReply;
     const soapReply = handle(raw);
-    if (soapReply === 'transport') throw new TypeError('fetch failed (sabre-client/testing: fallo de red forzado)');
-    if (soapReply === 'abort') throw new DOMException('The operation was aborted. (sabre-client/testing: abort forzado)', 'AbortError');
+    if (soapReply === 'transport') throw new TypeError('fetch failed (sabre-client/testing: forced network failure)');
+    if (soapReply === 'abort') throw new DOMException('The operation was aborted. (sabre-client/testing: forced abort)', 'AbortError');
     const { status, body } = soapReply;
     return new Response(body, { status, headers: { 'Content-Type': 'text/xml;charset=UTF-8' } });
   };

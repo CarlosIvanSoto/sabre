@@ -77,6 +77,13 @@ El paquete sigue en `0.x`: una versión minor puede traer cambios incompatibles,
   hay que verificar antes de reintentar.
 - El `signal` que recibe un `fetch` propio ya no es el que pasaste: es uno del SDK, que se aborta con
   el tuyo (con el mismo `reason`) o con el timeout.
+- **Los mensajes de error del SDK ahora están en inglés**; antes, en español. No compares mensajes,
+  que pueden cambiar en cualquier versión: usa la clase, `code`, `reason` o `status`. Un
+  `SabreGatewayError` por un fallo de red o un timeout no trae `status`, pero eso solo no basta para
+  identificarlo: una respuesta no reconocida en `reporting.dailySalesSummary` o en
+  `reservation.searchByUpdateDate` tampoco lo trae.
+- **`leaks()` devuelve sus valores en inglés** (`'secret'`, `'locator'`, `'name'`, `'pnrLine'`);
+  `'token'` no cambia. La tabla está en el [CHANGELOG](CHANGELOG.md).
 
 ### Actualizar desde la 0.9
 
@@ -394,7 +401,7 @@ Hay cuatro desenlaces:
 
 | Desenlace | Qué recibes | Qué hacer |
 | - | - | - |
-| Emitido | `status: 'issued'`, todos los boletos con `isCommitted: true` | Guardar `tickets` |
+| Emitido | `status: 'issued'`: hay boletos, ninguno con `isCommitted: false`, y no se reporta que falte nada. `isCommitted` puede no venir fuera de ATPCO (p. ej. NDC) | Guardar `tickets` |
 | Parcial | `status: 'partial'`: algunos boletos, y `PARTIAL_FULFILLMENT` o un error | Guardar los emitidos y verificar antes de completar |
 | No emitido | `SabreBusinessError` (`PRICE_MISMATCH`, `BOOKING_FULFILLED`…) o `SabreGatewayError` (400, 401, 403, 429) | Corregir la causa; no se emitió nada |
 | Incierto | `SabreUncertainOutcomeError`, con `reason`, `confirmationId`, `tickets` y `cause` | Verificar con `tickets.verify` antes de pensar en reintentar |
@@ -1410,8 +1417,8 @@ import { isSafeHostLine } from 'sabre-client/anonymize';
   las de una lista blanca (`isSafeHostLine`: líneas vacías, avisos PIC como `011  SEE REMARKS`,
   títulos de sección, el fin de cola). En las demás, las letras pasan a `X` y los dígitos a `9`. La
   línea de firma conserva su forma, y su localizador solo si ya es un alias.
-- `leaks(text)` lista los datos reales que siguen en `text` (`'secreto'`, `'localizador'`,
-  `'nombre'`, `'línea del PNR'`, `'token'`): úsalo antes de escribir un archivo.
+- `leaks(text)` lista los datos reales que siguen en `text` (`'secret'`, `'locator'`,
+  `'name'`, `'pnrLine'`, `'token'`): úsalo antes de escribir un archivo.
 - Usa un anonimizador por grabación. Es una regla, no una garantía: revisa lo que guardas.
 
 ## Manejo de errores

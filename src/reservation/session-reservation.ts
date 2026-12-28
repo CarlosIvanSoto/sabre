@@ -37,68 +37,69 @@ export class SessionReservation {
   }
 
   /**
-   * Get Itinerary History (`TravelItineraryHistoryLLSRQ` 2.4.0, el `*H` del host): el historial
-   * del PNR, una entrada por transacción. Cada una trae quién la firmó, cuándo y desde qué PCC, y
-   * los elementos que cambió con su `action`: los segmentos de vuelo con su estado en ese momento,
-   * y SSR, ticketing, teléfonos, nombres y emails como texto en `generalInfo`. Lo que no se tipa
-   * queda en la respuesta cruda (`onRawResponse`). **Trae datos del pasajero.**
+   * Get Itinerary History (`TravelItineraryHistoryLLSRQ` 2.4.0, the host's `*H`): the history of
+   * the PNR, one entry per transaction. Each one has who signed it, when and from which PCC, and
+   * the items it changed with their `action`: the flight segments with their status at that moment,
+   * and SSR, ticketing, phones, names and emails as text in `generalInfo`. What is not typed is in
+   * the raw response (`onRawResponse`). **It carries passenger data.**
    *
-   * El historial no registra las colocaciones en cola, ni las del sistema ni un `place` manual
-   * (CERT, 2026-11-06, Q-097): para eso están `queue.list`/`access` o los remarks `QUEUE_PLACE` de
-   * Get Booking.
+   * The history does not record queue placements, neither the system's nor a manual `place` (CERT,
+   * 2026-11-06): for those, use `queue.list`/`access` or the `QUEUE_PLACE` remarks of Get Booking.
    *
-   * **Dentro de una cola, Sabre lo rechaza** para otro PNR (CERT, 2026-11-06, Q-102): lanza
-   * `SabreBusinessError` con `NAK6 -NOT ALLOWED- FINISH OR IGNORE OTHER ACTIVITY`. El PNR del AAA
-   * no cambia, `queue.state` sigue en `'inside'` y el recorrido sigue con `ignore`. Conviene
-   * llamarlo fuera de una cola.
+   * **Inside a queue, Sabre rejects it** for another PNR (CERT, 2026-11-06): it throws
+   * `SabreBusinessError` with `NAK6 -NOT ALLOWED- FINISH OR IGNORE OTHER ACTIVITY`. The PNR in the
+   * AAA does not change, `queue.state` stays `'inside'` and the run continues with `ignore`. Prefer
+   * calling it outside a queue.
    *
-   * Es una lectura: se reintenta ante fallos transitorios. Un `locator` que no es de 6 caracteres
-   * alfanuméricos en mayúscula lanza `TypeError` sin red. Un PNR que no existe sale como
-   * `SabreBusinessError` (`service: 'itineraryHistory'`).
+   * It is a read: it is retried on transient failures. A `locator` that is not 6 uppercase
+   * alphanumeric characters throws `TypeError` without reaching the network. A PNR that does not
+   * exist comes as `SabreBusinessError` (`service: 'itineraryHistory'`).
    */
   async history(locator: string, options: ReservationHistoryOptions = {}): Promise<ReservationHistoryResponse> {
     if (!isRecordLocator(locator)) {
-      throw new TypeError('sabre-client: reservation.history necesita un localizador de 6 caracteres alfanuméricos en mayúscula');
+      throw new TypeError('sabre-client: reservation.history needs a locator of 6 uppercase alphanumeric characters');
     }
     const response = await this.#context.send(reservationHistoryRequest(locator, options));
     return parseReservationHistoryResponse(response);
   }
   /**
-   * Search For Itineraries por fecha de modificación (`Trip_SearchRQ` 4.5.0, vista
-   * `TripSearchTN`): los localizadores de los PNR del `pcc` que cambiaron en la ventana
-   * `[from, to]`. La creación, un remark, la emisión y la cancelación cuentan como cambio.
-   * Solo trae localizadores: para saber qué cambió, se relee cada uno
-   * (`getBooking`).
+   * Search For Itineraries by update date (`Trip_SearchRQ` 4.5.0, `TripSearchTN` view): the
+   * locators of the PNRs of the `pcc` that changed in the window `[from, to]`. Creation, a remark,
+   * ticket issuance and cancellation count as a change. It only returns locators: to know what
+   * changed, read each one again (`getBooking`).
    *
-   * - **Hora local.** Sabre lee `UpdateDate@After`/`@Before` en hora local, sin zona. El SDK
-   *   convierte `from` y `to` (instantes) a la hora local de `timeZone` con `Intl`, que
-   *   también resuelve la hora repetida o inexistente de un cambio de horario (México no tiene
-   *   horario de verano desde 2022). Falta probar si la hora es la del PCC o la del host de Sabre
-   *   (US Central): de marzo a noviembre difieren en 1 h. Si `sabreLocalOffsetMinutes` no
-   *   coincide con el offset de `timeZone`, `warnings` trae `TIMEZONE_MISMATCH`.
-   * - **Ventanas solapadas.** Conviene que cada pasada se solape con la anterior, al menos 1 h
-   *   mientras no se confirme la zona, y deduplicar por localizador: tampoco se sabe si `After`
-   *   y `Before` incluyen el borde, ni cuánto tarda un cambio en aparecer en producción (en CERT,
-   *   menos de 2 min). El corte de la pasada siguiente es `respondedAt` menos el solape, no
-   *   `respondedAt` a secas. `from` y `to` se mandan al segundo.
-   * - **Demasiados resultados.** Una búsqueda síncrona trae a lo sumo `maxItems` PNR (hasta 800;
-   *   500 según el change log), sin páginas. Si hay más, Sabre no corta: responde `200206` sin
-   *   lista y el SDK lanza `SabreTripSearchError` con `reason: 'TOO_MANY_RESULTS'` (CERT,
-   *   2026-11-16). Hay que partir la ventana y volver a pedir. `status: 'truncated'` cubre la
-   *   advertencia `200006` y los contadores que describe la guía, que no se vieron en Sabre.
-   * - **`anyBranch`** es `true` por defecto: con `false` solo salen los PNR que creó el `pcc`.
-   * - Un PNR cancelado sigue saliendo con `searchType: 'ACTIVE'` (CERT, 2026-11-16).
-   * - `reservations[].updatedAt` no llega con `TripSearchTN`.
-   * - Sabre corta la búsqueda a los 20 s. El timeout del SDK (80 s por intento) no la corta antes:
-   *   si se pasa un `signal` o `timeoutInMs`, que sea de más de 20 s.
+   * - **Local time.** Sabre reads `UpdateDate@After`/`@Before` in local time, without a zone. The
+   *   SDK converts `from` and `to` (instants) to the local time of `timeZone` with `Intl`, which
+   *   also resolves the repeated or nonexistent hour of a daylight saving change (Mexico has had no
+   *   daylight saving time since 2022). It is still untested whether the time is the PCC's or the
+   *   Sabre host's (US Central): from March to November they differ by 1 h. If
+   *   `sabreLocalOffsetMinutes` does not match the offset of `timeZone`, `warnings` has
+   *   `TIMEZONE_MISMATCH`.
+   * - **Overlapping windows.** Each run should overlap the previous one, by at least 1 h until the
+   *   zone is confirmed, and deduplicate by locator: it is also unknown whether `After` and
+   *   `Before` include the boundary, and how long a change takes to appear in production (in CERT,
+   *   less than 2 min). The cutoff of the next run is `respondedAt` minus the overlap, not
+   *   `respondedAt` alone. `from` and `to` are sent to the second.
+   * - **Too many results.** A synchronous search returns at most `maxItems` PNRs (up to 800; 500
+   *   according to the change log), without pages. If there are more, Sabre does not truncate: it
+   *   answers `200206` without a list and the SDK throws `SabreTripSearchError` with
+   *   `reason: 'TOO_MANY_RESULTS'` (CERT, 2026-11-16). Split the window and request again.
+   *   `status: 'truncated'` covers the `200006` warning and the counters that the guide describes,
+   *   which have not been seen in Sabre.
+   * - **`anyBranch`** is `true` by default: with `false` only the PNRs created by the `pcc` are
+   *   returned.
+   * - A cancelled PNR is still returned with `searchType: 'ACTIVE'` (CERT, 2026-11-16).
+   * - `reservations[].updatedAt` does not come with `TripSearchTN`.
+   * - Sabre cuts the search off at 20 s. The SDK's timeout (80 s per attempt) does not cut it off
+   *   earlier: if you pass a `signal` or `timeoutInMs`, make it longer than 20 s.
    *
-   * Es una lectura: nunca manda `ResultAction` (podría colocar los PNR en una cola) y se
-   * reintenta ante fallos de transporte, no ante errores de negocio. Un `Errors/Error` de Sabre
-   * lanza `SabreTripSearchError` (un `SabreBusinessError` con `service: 'tripSearch'` y
-   * `reason`: `NO_PRIMARY_CRITERIA`, `CRITERIA_TOO_WEAK`, `TOO_MANY_RESULTS`,
-   * `SEARCH_TIMEOUT`, `PCC_NOT_ACCESSIBLE` o `UNKNOWN`). Un request con forma equivocada,
-   * sin `timeZone` o con un string sin zona lanza `TypeError` sin red. La respuesta cruda llega
-   * por `onRawResponse`.
+   * It is a read: it never sends `ResultAction` (it could place the PNRs on a queue) and it is
+   * retried on transport failures, not on business errors. An `Errors/Error` from Sabre throws
+   * `SabreTripSearchError` (a `SabreBusinessError` with `service: 'tripSearch'` and `reason`:
+   * `NO_PRIMARY_CRITERIA`, `CRITERIA_TOO_WEAK`, `TOO_MANY_RESULTS`, `SEARCH_TIMEOUT`,
+   * `PCC_NOT_ACCESSIBLE` or `UNKNOWN`). A request with the wrong shape, without `timeZone` or with
+   * a string without a zone throws `TypeError` without reaching the network. The raw response comes
+   * through `onRawResponse`.
    */
   async searchByUpdateDate(request: SearchByUpdateDateRequest, options: SearchByUpdateDateOptions = {}): Promise<SearchByUpdateDateResult> {
     const resolved = resolveSearchByUpdateDateRequest(request);
@@ -107,95 +108,98 @@ export class SessionReservation {
   }
 
   /**
-   * Confirma un cambio de horario (ADR-034): pasa a `HK` los segmentos `TK` del PNR con
-   * `UpdateReservationRQ` `CONFIRM-ALL`, con el End Transaction en la misma llamada.
+   * Confirms a schedule change (ADR-034): moves the `TK` segments of the PNR to `HK` with
+   * `UpdateReservationRQ` `CONFIRM-ALL`, with the End Transaction in the same call.
    *
-   * 1. Relee el PNR con `GetReservationRQ` `Stateful`.
-   * 2. Sin ningún `TK`, devuelve `status: 'noop'` sin escribir. Si los `TK` no son exactamente
-   *    `expectedSegmentIds`, lanza `SabreReservationUpdateError` con `reason: 'SEGMENTS_CHANGED'`
-   *    sin escribir.
-   * 3. Manda `CONFIRM-ALL` y compara el PNR de la respuesta con el de la lectura: `changed` trae
-   *    los segmentos que cambiaron de estado y `warnings` trae `NOT_APPLIED` si uno esperado no
-   *    quedó en `HK`, y `UNEXPECTED_CHANGE` si `changed` trae uno no esperado (un `KK`, p. ej.).
+   * 1. Reads the PNR again with `GetReservationRQ` `Stateful`.
+   * 2. Without any `TK`, returns `status: 'noop'` without writing. If the `TK` segments are not
+   *    exactly `expectedSegmentIds`, throws `SabreReservationUpdateError` with
+   *    `reason: 'SEGMENTS_CHANGED'` without writing.
+   * 3. Sends `CONFIRM-ALL` and compares the PNR in the response with the one that was read:
+   *    `changed` has the segments that changed status and `warnings` has `NOT_APPLIED` if an
+   *    expected one did not end up in `HK`, and `UNEXPECTED_CHANGE` if `changed` has one that was
+   *    not expected (a `KK`, e.g.).
    *
-   * - **`CONFIRM-ALL` confirma todos los `TK` del PNR**, no solo los esperados: por eso el
-   *   chequeo del paso 2. Sabre no confirma uno solo por id.
-   * - **Abierto (Q-139, Q-140):** si `CONFIRM-ALL` toca también los `KK`, y cómo se relaciona el
-   *   id de segmento de STL (`segments[].id`) con el `itemId` de `booking.get`. Los ids de
-   *   `expectedSegmentIds` son los de STL: salen de `segments` o de una lectura previa.
-   * - **El Update nunca se reintenta**: sale un solo `UpdateReservationRQ`, tampoco ante
+   * - **`CONFIRM-ALL` confirms every `TK` in the PNR**, not only the expected ones: hence the check
+   *   in step 2. Sabre does not confirm a single one by id.
+   * - **Open:** whether `CONFIRM-ALL` also touches the `KK` segments, and how the STL segment id
+   *   (`segments[].id`) relates to the `itemId` of `booking.get`. The ids in `expectedSegmentIds`
+   *   are the STL ones: they come from `segments` or from a previous read.
+   * - **The Update is never retried**: a single `UpdateReservationRQ` is sent, even on
    *   `PREVIOUS ENTRY ACTIVE`.
-   * - Un error de Sabre (`Errors/Error` o `stl:ApplicationResults/Error`) lanza
-   *   `SabreReservationUpdateError` (`reason: 'SABRE_ERROR'`, con el `code` y el texto de Sabre):
-   *   no se escribió. En el Update va después de un `IgnoreTransaction`.
-   * - Lo que pudo haber llegado a Sabre sin una respuesta clara lanza
-   *   `SabreUncertainOutcomeError` (`operation: 'reservation.confirmAirSegments'`,
-   *   `confirmationId`: el localizador; `reason`: `TRANSPORT` (también un corte al leer
-   *   la respuesta), `GATEWAY_5XX` (cualquier SOAP
-   *   fault o un 5xx), `UNPARSEABLE`, `ABORTED`, `END_TRANSACTION_PROBLEM`,
-   *   `PREVIOUS_ENTRY_ACTIVE` o `PARTIALLY_APPLIED`: `Errors` con algún `UpdateResult`
-   *   `SUCCESS`), sin `IgnoreTransaction`. **Cierra la sesión y relee el PNR en una
-   *   nueva antes de reintentar**: el cambio puede seguir pendiente en el AAA de esta sesión, y un
-   *   End Transaction posterior en ella podría commitearlo.
-   * - `USG_*_BUSY` y un error de sesión salen tal cual: Sabre no procesó el Update.
-   * - Un request con forma equivocada o `retry.maxRetries` distinto de 0 lanza `TypeError` sin red.
+   * - An error from Sabre (`Errors/Error` or `stl:ApplicationResults/Error`) throws
+   *   `SabreReservationUpdateError` (`reason: 'SABRE_ERROR'`, with Sabre's `code` and text): it was
+   *   not written. In the Update it comes after an `IgnoreTransaction`.
+   * - What may have reached Sabre without a clear response throws `SabreUncertainOutcomeError`
+   *   (`operation: 'reservation.confirmAirSegments'`, `confirmationId`: the locator; `reason`:
+   *   `TRANSPORT` (also a cutoff while reading the response), `GATEWAY_5XX` (any SOAP fault or a
+   *   5xx), `UNPARSEABLE`, `ABORTED`, `END_TRANSACTION_PROBLEM`, `PREVIOUS_ENTRY_ACTIVE` or
+   *   `PARTIALLY_APPLIED`: `Errors` with some `UpdateResult` `SUCCESS`), without
+   *   `IgnoreTransaction`. **Close the session and read the PNR again in a new one before
+   *   retrying**: the change may still be pending in the AAA of this session, and a later End
+   *   Transaction in it could commit it.
+   * - `USG_*_BUSY` and a session error come as is: Sabre did not process the Update.
+   * - A request with the wrong shape or a `retry.maxRetries` other than 0 throws `TypeError`
+   *   without reaching the network.
    *
-   * `onRawResponse` y `onRawRequest` se llaman una vez por cada llamada a Sabre: la lectura, el
-   * Update y, si hace falta, el `IgnoreTransaction` (los dos primeros traen PII).
+   * `onRawResponse` and `onRawRequest` are called once for each call to Sabre: the read, the Update
+   * and, if needed, the `IgnoreTransaction` (the first two carry PII).
    */
   confirmAirSegments(request: ConfirmAirSegmentsRequest, options: ConfirmAirSegmentsOptions = {}): Promise<ConfirmAirSegmentsResult> {
     return confirmAirSegments(this.#context, request, options);
   }
 
   /**
-   * Borra segmentos aéreos del PNR (ADR-034): los vuelos viejos de un cambio de horario (`UN`,
-   * `HX`) que elige el consumidor, con un `ProductUpdate op="D"` por segmento en un solo
-   * `UpdateReservationRQ`, con el End Transaction en la misma llamada.
+   * Deletes air segments from the PNR (ADR-034): the old flights of a schedule change (`UN`, `HX`)
+   * that the consumer chooses, with one `ProductUpdate op="D"` per segment in a single
+   * `UpdateReservationRQ`, with the End Transaction in the same call.
    *
-   * 1. Relee el PNR con `GetReservationRQ` `Stateful`.
-   * 2. Revisa cada `segmentIds` y lanza `SabreReservationUpdateError`, sin escribir nada (tampoco
-   *    los demás), con el primer `reason` que aplique: `SEGMENT_NOT_FOUND` (no está en el PNR),
-   *    `SEGMENT_ID_MISMATCH` (su `Product@id`, lo que borra `op="D"`, falta o no es su `Air@id`)
-   *    o `SEGMENT_STATUS_NOT_ALLOWED` (su estado no está en `allowedStatuses`).
-   * 3. Manda la baja y compara el PNR de la respuesta con el de la lectura: `segments` trae los
-   *    que quedan, `changed` los que ya no están (o cambiaron de estado). `warnings` trae
-   *    `NOT_APPLIED` si uno pedido sigue en el PNR o su `UpdateResult` no es `SUCCESS` (puede
-   *    estar también en `changed` si el `UpdateResult` contradice al PNR), y `UNEXPECTED_CHANGE`
-   *    si `changed` trae uno que no se pidió (un segmento casado, p. ej.).
+   * 1. Reads the PNR again with `GetReservationRQ` `Stateful`.
+   * 2. Checks each of the `segmentIds` and throws `SabreReservationUpdateError`, without writing
+   *    anything (not the others either), with the first `reason` that applies: `SEGMENT_NOT_FOUND`
+   *    (it is not in the PNR), `SEGMENT_ID_MISMATCH` (its `Product@id`, which is what `op="D"`
+   *    deletes, is missing or is not its `Air@id`) or `SEGMENT_STATUS_NOT_ALLOWED` (its status is
+   *    not in `allowedStatuses`).
+   * 3. Sends the removal and compares the PNR in the response with the one that was read:
+   *    `segments` has the ones that are left, `changed` the ones that are no longer there (or
+   *    changed status). `warnings` has `NOT_APPLIED` if a requested one is still in the PNR or its
+   *    `UpdateResult` is not `SUCCESS` (it can also be in `changed` if the `UpdateResult`
+   *    contradicts the PNR), and `UNEXPECTED_CHANGE` if `changed` has one that was not requested (a
+   *    married segment, e.g.).
    *
-   * - **`allowedStatuses` por defecto es `['UN', 'HX']`**: un `HK` nunca se borra con el
-   *   default. Pasar la lista la reemplaza: para borrar un `HK` hay que incluirlo.
-   * - **Al borrar segmentos `UN` también se fueron SSR `TKNE` y `TicketingRequest`:** es lo
-   *   observado en producción. Junto con los segmentos, el PNR perdió los SSR `TKNE` ligados a
-   *   ellos y sus `TicketingRequest`. `changed` y `warnings` no lo dicen: solo comparan segmentos
-   *   aéreos.
-   * - **Probado en producción con `UN`; con `HX`, sin probar (Q-140):** el ejemplo oficial de
-   *   `op="D"` borra un `HK`, y que borre un `HX` igual es un supuesto. Los ids de `segmentIds`
-   *   son los de STL (`segments[].id`), no el `itemId` de `booking.get`. El chequeo de `Product@id`
-   *   del paso 2 evita borrar otro segmento si los dos ids no coinciden.
-   * - **Baja parcial:** si Sabre responde `Errors` con evidencia de que alguna baja se aplicó (un
-   *   `UpdateResult` `SUCCESS`, o un segmento pedido que ya no está en un `Reservation` con
-   *   segmentos aéreos), lanza
-   *   `SabreUncertainOutcomeError` con `reason: 'PARTIALLY_APPLIED'`, sin `IgnoreTransaction`.
-   * - **El Update nunca se reintenta**: sale un solo `UpdateReservationRQ`, tampoco ante
+   * - **`allowedStatuses` is `['UN', 'HX']` by default**: an `HK` is never deleted with the
+   *   default. Passing the list replaces it: to delete an `HK`, include it.
+   * - **Deleting `UN` segments also removed `TKNE` SSRs and `TicketingRequest` items:** this is
+   *   what was observed in production. Along with the segments, the PNR lost the `TKNE` SSRs linked
+   *   to them and their `TicketingRequest` items. `changed` and `warnings` do not say so: they only
+   *   compare air segments.
+   * - **Tested in production with `UN`; untested with `HX`:** the official example of `op="D"`
+   *   deletes an `HK`, and that it deletes an `HX` the same way is an assumption. The ids in
+   *   `segmentIds` are the STL ones (`segments[].id`), not the `itemId` of `booking.get`. The
+   *   `Product@id` check in step 2 prevents deleting another segment if the two ids do not match.
+   * - **Partial removal:** if Sabre answers `Errors` with evidence that some removal was applied
+   *   (an `UpdateResult` `SUCCESS`, or a requested segment that is no longer in a `Reservation`
+   *   with air segments), it throws `SabreUncertainOutcomeError` with
+   *   `reason: 'PARTIALLY_APPLIED'`, without `IgnoreTransaction`.
+   * - **The Update is never retried**: a single `UpdateReservationRQ` is sent, even on
    *   `PREVIOUS ENTRY ACTIVE`.
-   * - Un error de Sabre (`Errors/Error` o `stl:ApplicationResults/Error`, p. ej. `700432`, la
-   *   aerolínea no deja cancelar) lanza `SabreReservationUpdateError` (`reason: 'SABRE_ERROR'`,
-   *   con el `code` y el texto de Sabre): no se escribió. En el Update va después de un
-   *   `IgnoreTransaction`.
-   * - Lo que pudo haber llegado a Sabre sin una respuesta clara lanza
-   *   `SabreUncertainOutcomeError` (`operation: 'reservation.removeAirSegments'`,
-   *   `confirmationId`: el localizador; `reason`: `TRANSPORT` (también un corte al leer
-   *   la respuesta), `GATEWAY_5XX` (cualquier SOAP
-   *   fault o un 5xx), `UNPARSEABLE`, `ABORTED`, `END_TRANSACTION_PROBLEM`,
-   *   `PREVIOUS_ENTRY_ACTIVE` o `PARTIALLY_APPLIED`), sin `IgnoreTransaction`. **Cierra la sesión y relee el PNR en una
-   *   nueva antes de reintentar**: el cambio puede seguir pendiente en el AAA de esta sesión, y un
-   *   End Transaction posterior en ella podría commitearlo.
-   * - `USG_*_BUSY` y un error de sesión salen tal cual: Sabre no procesó el Update.
-   * - Un request con forma equivocada o `retry.maxRetries` distinto de 0 lanza `TypeError` sin red.
+   * - An error from Sabre (`Errors/Error` or `stl:ApplicationResults/Error`, e.g. `700432`, the
+   *   airline does not allow cancelling) throws `SabreReservationUpdateError`
+   *   (`reason: 'SABRE_ERROR'`, with Sabre's `code` and text): it was not written. In the Update it
+   *   comes after an `IgnoreTransaction`.
+   * - What may have reached Sabre without a clear response throws `SabreUncertainOutcomeError`
+   *   (`operation: 'reservation.removeAirSegments'`, `confirmationId`: the locator; `reason`:
+   *   `TRANSPORT` (also a cutoff while reading the response), `GATEWAY_5XX` (any SOAP fault or a
+   *   5xx), `UNPARSEABLE`, `ABORTED`, `END_TRANSACTION_PROBLEM`, `PREVIOUS_ENTRY_ACTIVE` or
+   *   `PARTIALLY_APPLIED`), without `IgnoreTransaction`. **Close the session and read the PNR again
+   *   in a new one before retrying**: the change may still be pending in the AAA of this session,
+   *   and a later End Transaction in it could commit it.
+   * - `USG_*_BUSY` and a session error come as is: Sabre did not process the Update.
+   * - A request with the wrong shape or a `retry.maxRetries` other than 0 throws `TypeError`
+   *   without reaching the network.
    *
-   * `onRawResponse` y `onRawRequest` se llaman una vez por cada llamada a Sabre: la lectura, el
-   * Update y, si hace falta, el `IgnoreTransaction` (los dos primeros traen PII).
+   * `onRawResponse` and `onRawRequest` are called once for each call to Sabre: the read, the Update
+   * and, if needed, the `IgnoreTransaction` (the first two carry PII).
    */
   removeAirSegments(request: RemoveAirSegmentsRequest, options: RemoveAirSegmentsOptions = {}): Promise<RemoveAirSegmentsResult> {
     return removeAirSegments(this.#context, request, options);

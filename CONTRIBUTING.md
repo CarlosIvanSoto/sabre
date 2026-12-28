@@ -87,7 +87,8 @@ not expect it, fix the code instead.
 
 ## Language
 
-- Exported JSDoc and error messages are written in English.
+- Exported JSDoc and error messages are written in English. `test/language.test.ts` fails if Spanish
+  comes back.
 - Internal comments are written in Spanish. When you touch one, translate it to English.
 
 ## Documentation

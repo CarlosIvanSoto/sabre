@@ -66,7 +66,7 @@ export function codeOf(item: BookingResponseError): string {
 
 /** Sin `fieldValue`, que puede traer datos del pasajero; queda en `raw`. */
 function messageOf(service: string, item: BookingResponseError, text = item.description): string {
-  const where = typeof item.fieldPath === 'string' && item.fieldPath !== '' ? ` en ${item.fieldPath}` : '';
+  const where = typeof item.fieldPath === 'string' && item.fieldPath !== '' ? ` at ${item.fieldPath}` : '';
   const description = typeof text === 'string' && text !== '' ? `: ${text}` : '';
   return `${service}: ${String(item.category)} ${codeOf(item)}${where}${description}`;
 }

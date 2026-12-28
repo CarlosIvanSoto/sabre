@@ -22,14 +22,14 @@ import {
 export const CONFIRM_AIR_SEGMENTS_OPERATION = 'reservation.confirmAirSegments';
 
 export interface ConfirmAirSegmentsRequest {
-  /** El localizador del PNR: 6 caracteres alfanuméricos en mayúscula. */
+  /** The PNR locator: 6 uppercase alphanumeric characters. */
   locator: string;
-  /** El `ReceivedFrom` de la transacción (`6` del host): quién hizo el cambio. Obligatorio. */
+  /** The `ReceivedFrom` of the transaction (the host's `6`): who made the change. Required. */
   receivedFrom: string;
   /**
-   * Los ids (`ReservationAirSegment.id`) de los segmentos `TK` que el consumidor espera
-   * confirmar, en cualquier orden. Si los `TK` del PNR no son exactamente estos, no se escribe
-   * nada y lanza `SabreReservationUpdateError` con `reason: 'SEGMENTS_CHANGED'`.
+   * The ids (`ReservationAirSegment.id`) of the `TK` segments that the consumer expects to confirm,
+   * in any order. If the `TK` segments of the PNR are not exactly these, nothing is written and it
+   * throws `SabreReservationUpdateError` with `reason: 'SEGMENTS_CHANGED'`.
    */
   expectedSegmentIds: readonly string[];
 }
@@ -37,25 +37,26 @@ export interface ConfirmAirSegmentsRequest {
 export interface ConfirmAirSegmentsOptions extends AirSegmentUpdateOptions {}
 
 export interface ConfirmAirSegmentsResult {
-  /** `'confirmed'`: se mandó `CONFIRM-ALL`. `'noop'`: el PNR no tenía ningún `TK` y no se escribió nada. */
+  /** `'confirmed'`: `CONFIRM-ALL` was sent. `'noop'`: the PNR had no `TK` and nothing was written. */
   status: 'confirmed' | 'noop';
   locator: string;
   /**
-   * Los segmentos aéreos del PNR después del cambio (`RetrievePNR`), con su `previousStatus` de
-   * la lectura previa. Con `'noop'`, los de la lectura previa.
+   * The air segments of the PNR after the change (`RetrievePNR`), with their `previousStatus` from
+   * the previous read. With `'noop'`, those of the previous read.
    */
   segments: ReservationAirSegment[];
   /**
-   * Los ids de los segmentos cuyo `status` cambió. Vacío con `'noop'`. Si trae otros que los
-   * `expectedSegmentIds` (un `KK` que pasó a `HK`, por ejemplo), sale `UNEXPECTED_CHANGE`.
+   * The ids of the segments whose `status` changed. Empty with `'noop'`. If it has any other than
+   * the `expectedSegmentIds` (a `KK` that became `HK`, for example), there is an
+   * `UNEXPECTED_CHANGE`.
    */
   changed: string[];
   /**
-   * `NOT_APPLIED` si un segmento esperado no quedó en `HK`, `UNEXPECTED_CHANGE` si `changed` trae
-   * segmentos no esperados, y los `Warnings` de Sabre.
+   * `NOT_APPLIED` if an expected segment did not end up in `HK`, `UNEXPECTED_CHANGE` if `changed`
+   * has segments that were not expected, and Sabre's `Warnings`.
    */
   warnings: ReservationUpdateWarning[];
-  /** `eb:Timestamp` de la última respuesta de Sabre, en ISO 8601 UTC. Falta si Sabre no lo manda. */
+  /** `eb:Timestamp` of Sabre's last response, in ISO 8601 UTC. Missing if Sabre does not send it. */
   respondedAt?: string;
 }
 
@@ -93,7 +94,7 @@ export async function confirmAirSegments(
   }
   if (!sameIds(tk, expected)) {
     throw new SabreReservationUpdateError(
-      `${UPDATE_RESERVATION_SERVICE}: los segmentos TK del PNR (${tk.join(', ')}) no son los esperados (${expected.join(', ')}); no se escribió nada`,
+      `${UPDATE_RESERVATION_SERVICE}: the TK segments of the PNR (${tk.join(', ')}) are not the expected ones (${expected.join(', ')}); nothing was written`,
       { reason: 'SEGMENTS_CHANGED', code: 'SEGMENTS_CHANGED', raw: before.response.raw, expectedSegments: expected, actualSegments: tk },
     );
   }
@@ -110,7 +111,7 @@ export async function confirmAirSegments(
   if (notApplied.length > 0) {
     warnings.push({
       code: 'NOT_APPLIED',
-      message: `Sabre respondió Success, pero ${notApplied.map((id) => `${id} (${now.get(id) ?? 'ya no está'})`).join(', ')} no quedó en HK`,
+      message: `Sabre answered Success, but ${notApplied.map((id) => `${id} (${now.get(id) ?? 'no longer there'})`).join(', ')} did not end up in HK`,
       segmentIds: notApplied,
     });
   }

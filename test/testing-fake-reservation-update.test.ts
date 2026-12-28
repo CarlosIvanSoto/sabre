@@ -305,7 +305,7 @@ describe('fake: reservation.removeAirSegments, resultado', () => {
 describe('fake: reservation.removeAirSegments, no escribe', () => {
   it.each([
     ['distinto', '18', 'Product@id 18'],
-    ['ausente (null)', null, 'Product@id ausente'],
+    ['ausente (null)', null, 'Product@id missing'],
   ] as const)('SEGMENT_ID_MISMATCH: Product@id %s en un segmento pedido, sin mandar Update', async (_label, productId, text) => {
     const seeded = { locator: 'AAAAAA', segments: [segment('8', 'UN', { productId }), segment('10', 'TK'), segment('9', 'HK')] };
     const { fake, error } = await removeRejection({ reservationUpdate: { reservations: [seeded] } });
@@ -445,7 +445,7 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
       reservationUpdate: { reservations: [both()], outcomes: [{ error: { code: '700432' }, removed: ['9'] }] },
     });
     expect(error).toBeInstanceOf(SabreUncertainOutcomeError);
-    expect(responses.join('')).toContain('removed con un id que no es una baja de ese Update');
+    expect(responses.join('')).toContain('removed with an id that is not a removal of that Update');
     expect(ids(fake.airSegments('AAAAAA'))).toEqual(['8/1:UN', '10/2:HX', '9/3:HK']);
   });
 
@@ -466,7 +466,7 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
     const { fake, result } = await remove({ reservationUpdate: { reservations: [scheduleChange()], outcomes: [{ sideEffects: { '9': null } }] } });
     expect(result).toMatchObject({ status: 'removed', changed: ['8', '9'] });
     expect(result.warnings).toEqual([expect.objectContaining({ code: 'UNEXPECTED_CHANGE', segmentIds: ['9'] })]);
-    expect(result.warnings[0]?.message).toContain('9 (ya no está)');
+    expect(result.warnings[0]?.message).toContain('9 (no longer there)');
     expect(ids(fake.airSegments('AAAAAA'))).toEqual(['10/1:TK']);
   });
 
@@ -475,7 +475,7 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
       reservationUpdate: { reservations: [scheduleChange()], outcomes: [{ sideEffects: { '77': null } }] },
     });
     expect(error).toBeInstanceOf(SabreUncertainOutcomeError);
-    expect(responses.join('')).toContain("sideEffects de un segmento que no está en el PNR ('77')");
+    expect(responses.join('')).toContain("sideEffects of a segment that is not in the PNR ('77')");
   });
 
   it('{ notApplied: { status } } en una confirmación: CONFIRM-ALL no trae UpdateResult, así que es igual que notApplied', async () => {
@@ -503,7 +503,7 @@ describe('fake: desenlaces de baja parcial, efectos laterales y UpdateResult@Sta
     });
     expect(result.warnings).toEqual([expect.objectContaining({ code: 'NOT_APPLIED', segmentIds: ['8'] })]);
     const message = result.warnings[0]?.message ?? '';
-    expect(message).toContain('sigue en el PNR en UN');
+    expect(message).toContain('still in the PNR in UN');
     if (status === undefined) expect(message).not.toContain('UpdateResult');
     else expect(message).toContain(`UpdateResult ${status}`);
     expect(ids(fake.airSegments('AAAAAA'))).toEqual(['8/1:UN', '10/2:TK', '9/3:HK']);
@@ -534,12 +534,12 @@ describe('fake: confirmar y después borrar, como un cambio de horario completo'
 describe('fake: reservation.confirmAirSegments, siembra', () => {
   it.each([
     [{ reservations: [{ locator: 'abc', segments: [] }] }, /locator/],
-    [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'TK'), segment('1', 'HK')] }] }, /repetido/],
+    [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'TK'), segment('1', 'HK')] }] }, /repeated/],
     [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'tk')] }] }, /status/],
     [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'TK', { sequence: 0 })] }] }, /sequence/],
-    [{ reservations: [pnr(), pnr()] }, /dos veces/],
+    [{ reservations: [pnr(), pnr()] }, /twice/],
     [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'TK', { productId: '' })] }] }, /productId/],
-    [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'TK', { productId: '2' }), segment('2', 'HK')] }] }, /productId '2' está repetido/],
+    [{ reservations: [{ locator: 'AAAAAA', segments: [segment('1', 'TK', { productId: '2' }), segment('2', 'HK')] }] }, /productId '2' is repeated/],
     [{ outcomes: [{ uncertain: 'NOT_COMMITTED' }] }, /uncertain/],
     [{ outcomes: [{ error: {} }] }, /code/],
     [{ outcomes: ['otro'] }, /applied/],

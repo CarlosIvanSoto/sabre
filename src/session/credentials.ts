@@ -9,7 +9,7 @@ export type SessionCreateVersion = '2.0.0' | '1.0.0';
 /** Lo que pide el `wsse:UsernameToken` de `SessionCreateRQ`, ya separado. */
 export interface SessionCredentials {
   version: SessionCreateVersion;
-  /** Usuario EPR, sin PCC ni domain. */
+  /** EPR user, without PCC or domain. */
   username: string;
   password: string;
   /** PCC: `Organization` del `UsernameToken` y `eb:CPAId`. Default de las operaciones de cola. */
@@ -32,7 +32,7 @@ export function isPseudoCityCode(value: unknown): value is string {
 /** Prefijo del EPR de OAuth v2: `V1:<user>:<PCC>:<domain>`. */
 const V2_PREFIX = 'V1:';
 
-const FORMATS = "'V1:<user>:<PCC>:<domain>' (OAuth v2) o '<user>-<PCC>-<domain>' (OAuth v3)";
+const FORMATS = "'V1:<user>:<PCC>:<domain>' (OAuth v2) or '<user>-<PCC>-<domain>' (OAuth v3)";
 
 function fail(message: string): never {
   throw new TypeError(`sabre-client: ${message}`);
@@ -46,16 +46,16 @@ function fail(message: string): never {
 export function parseEprUsername(username: string): { username: string; organization: string; domain: string } {
   const v2 = username.startsWith(V2_PREFIX);
   const fields = (v2 ? username.slice(V2_PREFIX.length) : username).split(v2 ? ':' : '-');
-  if (fields.length < 3) fail(`credentials.username debe tener el formato ${FORMATS} para abrir una sesión SOAP`);
+  if (fields.length < 3) fail(`credentials.username must have the format ${FORMATS} to open a SOAP session`);
 
   const domain = fields.pop()!;
   const organization = fields.pop()!;
   const user = fields.join(v2 ? ':' : '-');
   if (user.trim() === '' || domain.trim() === '') {
-    fail(`credentials.username debe tener el formato ${FORMATS} para abrir una sesión SOAP`);
+    fail(`credentials.username must have the format ${FORMATS} to open a SOAP session`);
   }
   if (!PCC.test(organization)) {
-    fail('el PCC de credentials.username debe tener 3 o 4 caracteres alfanuméricos');
+    fail('the PCC in credentials.username must have 3 or 4 alphanumeric characters');
   }
   return { username: user, organization, domain };
 }
@@ -68,14 +68,14 @@ export function parseEprUsername(username: string): { username: string; organiza
 export function resolveSessionCredentials(credentials: Readonly<SabreCredentials | SabreCredentialsV2>): SessionCredentials {
   const { clientId, clientSecret, password } = credentials;
   if ((clientId === undefined) !== (clientSecret === undefined)) {
-    fail('credentials.clientId y credentials.clientSecret van juntos: pasa los dos (SessionCreateRQ 2.0.0) o ninguno (1.0.0)');
+    fail('credentials.clientId and credentials.clientSecret go together: pass both (SessionCreateRQ 2.0.0) or neither (1.0.0)');
   }
   const epr = parseEprUsername(credentials.username);
   if (clientId === undefined || clientSecret === undefined) return { version: '1.0.0', ...epr, password };
 
-  if (typeof clientId !== 'string' || clientId.trim() === '') fail('credentials.clientId debe ser un string no vacío');
+  if (typeof clientId !== 'string' || clientId.trim() === '') fail('credentials.clientId must be a non-empty string');
   if (typeof clientSecret !== 'string' || clientSecret.trim() === '') {
-    fail('credentials.clientSecret debe ser un string no vacío');
+    fail('credentials.clientSecret must be a non-empty string');
   }
   return { version: '2.0.0', ...epr, password, clientId, clientSecret };
 }

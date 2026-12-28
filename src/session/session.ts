@@ -78,12 +78,12 @@ export function toSessionError(error: unknown, allowed?: ReadonlySet<SabreSessio
   });
 }
 
-/** Opciones de `openSession`. */
+/** Options of `openSession`. */
 export interface OpenSessionOptions extends RequestOptions {
   /**
-   * Manda `OTA_PingRQ` cuando la sesión lleva 13 minutos inactiva, antes del vencimiento de los
-   * 15. Apagado por defecto: en runtimes serverless o edge un timer no sobrevive entre
-   * invocaciones. Ahí conviene `withSession` por recorrido, o un `ping()` antes de reutilizar.
+   * Sends `OTA_PingRQ` when the session has been idle for 13 minutes, before it expires at 15. Off
+   * by default: in serverless or edge runtimes a timer does not survive between invocations. There,
+   * prefer one `withSession` per run, or a `ping()` before reusing the session.
    *
    * A call made while that ping is in flight waits for it. If the ping hangs, the wait lasts up to
    * the client's `timeoutInMs`; the call's own `timeoutInMs` and `signal` do not shorten it. A ping
@@ -105,17 +105,17 @@ export interface OpenSessionOptions extends RequestOptions {
 export const KEEP_ALIVE_IDLE_MS = 13 * 60_000;
 
 /**
- * Una sesión SOAP abierta con `SessionCreateRQ`. Es exclusiva: Sabre no admite llamadas
- * concurrentes en la misma sesión (`USG_INVALID_SESSION`), así que una segunda llamada mientras
- * otra está en vuelo lanza `TypeError` sin llamar a la red. Se cierra con `close()`, o sola si
- * se abrió con `withSession`.
+ * A SOAP session opened with `SessionCreateRQ`. It is exclusive: Sabre does not allow concurrent
+ * calls in the same session (`USG_INVALID_SESSION`), so a second call while another one is in
+ * flight throws `TypeError` without calling the network. Close it with `close()`; if it was opened
+ * with `withSession`, it closes on its own.
  */
 export class SabreSession {
-  /** Queue Management: contar, recorrer y colocar en colas, dentro de esta sesión. */
+  /** Queue Management: count, work through and place on queues, inside this session. */
   readonly queue: QueueManagement;
-  /** La reserva: el historial de un PNR, dentro de esta sesión. */
+  /** The reservation: the history of a PNR, inside this session. */
   readonly reservation: SessionReservation;
-  /** Reportes del PCC: las ventas del día (`dailySalesSummary`), dentro de esta sesión. */
+  /** Reports of the PCC: the day's sales (`dailySalesSummary`), inside this session. */
   readonly reporting: SessionReporting;
   readonly #transport: SoapTransport;
   readonly #pcc: string;
@@ -163,27 +163,28 @@ export class SabreSession {
   }
 
   /**
-   * Milisegundos desde la última respuesta de Sabre en esta sesión; `0` mientras hay una llamada
-   * en vuelo. Sabre cierra la sesión a los 15 minutos de inactividad.
+   * Milliseconds since Sabre's last response in this session; `0` while a call is in flight. Sabre
+   * closes the session after 15 minutes of inactivity.
    */
   get idleMs(): number {
     return this.#busy ? 0 : Math.max(0, Date.now() - this.#lastActivity);
   }
 
   /**
-   * Manda `OTA_PingRQ`, que reinicia el contador de inactividad sin tocar el AAA. Durante un
-   * recorrido de cola no hace falta: cada operación ya lo reinicia.
+   * Sends `OTA_PingRQ`, which resets the inactivity counter without touching the AAA. It is not
+   * needed while working through a queue: each operation already resets it.
    */
   async ping(options: RequestOptions = {}): Promise<void> {
     checkPingResponse(await this[sessionSend]({ ...pingRequest(), ...options }));
   }
 
   /**
-   * Manda un comando de host (`SabreCommandLLSRQ` 2.0.0) y devuelve la pantalla como texto, sin
-   * interpretarla. Es una vía de escape: sin tipos ni garantías, y un comando puede cambiar la
-   * configuración del PCC o emitir. El comando va tal cual; el separador de Sabre Red (`‡`) se
-   * escribe `¥`. Sin reintento salvo `{ idempotent: true }`, para comandos de solo lectura. La
-   * pantalla llega sin recortar, y más de 1023 caracteres (contados como Sabre) lanza sin red.
+   * Sends a host command (`SabreCommandLLSRQ` 2.0.0) and returns the screen as text, without
+   * interpreting it. It is an escape hatch: no types and no guarantees, and a command can change
+   * the PCC's configuration or issue tickets. The command is sent as is; the Sabre Red separator
+   * (`‡`) is written `¥`. No retries unless `{ idempotent: true }`, for read-only commands. The
+   * screen comes untrimmed, and more than 1023 characters (counted the way Sabre does) throws
+   * without reaching the network.
    */
   async command(command: string, options: SabreCommandOptions = {}): Promise<SabreCommandResponse> {
     const request = sabreCommandRequest(command, options);
@@ -192,11 +193,11 @@ export class SabreSession {
   }
 
   /**
-   * Cierra la sesión con `SessionCloseRQ`: Sabre descarta el AAA e invalida el token. Es
-   * idempotente: las llamadas siguientes devuelven la misma promesa, sin volver a la red. Si el
-   * cierre falla, la sesión queda cerrada igual del lado del SDK; la de Sabre vence sola a los
-   * 15 minutos. Una sesión inutilizable (ver `SabreSessionError`) se cierra sin red: Sabre ya no
-   * la reconoce.
+   * Closes the session with `SessionCloseRQ`: Sabre discards the AAA and invalidates the token. It
+   * is idempotent: later calls return the same promise, without going back to the network. If the
+   * close fails, the session is closed anyway on the SDK's side; Sabre's expires on its own after
+   * 15 minutes. An unusable session (see `SabreSessionError`) is closed without reaching the
+   * network: Sabre no longer recognizes it.
    */
   close(options: RequestOptions = {}): Promise<void> {
     if (this.#closing !== undefined) return this.#closing;
@@ -228,11 +229,11 @@ export class SabreSession {
   [sessionSecurity](change: SessionSecurityChange): void {
     const { token, cpaId } = change;
     if (token !== undefined) {
-      if (typeof token !== 'string' || token.trim() === '') fail('token debe ser un string no vacío');
+      if (typeof token !== 'string' || token.trim() === '') fail('token must be a non-empty string');
       this.#security = { binarySecurityToken: token };
     }
     if (cpaId !== undefined) {
-      if (typeof cpaId !== 'string' || cpaId.trim() === '') fail('cpaId debe ser un string no vacío');
+      if (typeof cpaId !== 'string' || cpaId.trim() === '') fail('cpaId must be a non-empty string');
       this.#cpaId = cpaId;
     }
   }
@@ -370,7 +371,7 @@ function checkPingResponse(response: SoapResponse): void {
   if (error !== undefined) {
     const type = (error as Record<string, unknown>)['@Type'];
     const text = textOf(error)?.trim();
-    throw new SabreGatewayError(`ping: OTA_PingRS con error${text ? `: ${text}` : ''}`, {
+    throw new SabreGatewayError(`ping: OTA_PingRS with an error${text ? `: ${text}` : ''}`, {
       protocol: 'soap',
       status: response.status,
       ...(typeof type === 'string' && type !== '' && { code: type }),
@@ -379,7 +380,7 @@ function checkPingResponse(response: SoapResponse): void {
     });
   }
   if (response.payloadName !== 'OTA_PingRS' || !('Success' in response.payload)) {
-    throw new SabreGatewayError('ping: respuesta no reconocida (sin OTA_PingRS/Success)', {
+    throw new SabreGatewayError('ping: unrecognized response (without OTA_PingRS/Success)', {
       protocol: 'soap',
       status: response.status,
       retryable: false,
@@ -437,7 +438,7 @@ function usernameToken(credentials: SessionCredentials): SoapSecurity {
  */
 export async function openSession(transport: SoapTransport, credentials: SessionCredentials, options: OpenSessionOptions = {}): Promise<SabreSession> {
   const { keepAlive = false, ...requestOptions } = options;
-  if (typeof keepAlive !== 'boolean') fail('keepAlive debe ser un boolean');
+  if (typeof keepAlive !== 'boolean') fail('keepAlive must be a boolean');
   const conversationId = globalThis.crypto.randomUUID();
   const request: SoapRequest = {
     service: 'sessionCreate',
@@ -457,14 +458,14 @@ export async function openSession(transport: SoapTransport, credentials: Session
 
   const status = response.payload['@status'];
   if (typeof status === 'string' && status !== 'Approved') {
-    throw new SabreGatewayError(`sessionCreate: SessionCreateRS con status ${status}`, {
+    throw new SabreGatewayError(`sessionCreate: SessionCreateRS with status ${status}`, {
       protocol: 'soap',
       status: response.status,
       retryable: false,
     });
   }
   if (response.securityToken === undefined) {
-    throw new SabreGatewayError('sessionCreate: la respuesta no trae BinarySecurityToken', {
+    throw new SabreGatewayError('sessionCreate: the response has no BinarySecurityToken', {
       protocol: 'soap',
       status: response.status,
       retryable: false,

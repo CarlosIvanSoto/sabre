@@ -9,22 +9,22 @@ const LIVE_STATUS = new Set(['TE', 'ME', 'TO']);
 
 export interface VerifyTicketsRequest {
   confirmationId: string;
-  /** PCC de emisión, si se emitió con `targetPcc`. */
+  /** Issuing PCC, if the tickets were issued with `targetPcc`. */
   targetPcc?: string;
-  /** Números que la reserva ya tenía antes de emitir: no cuentan como nuevos. */
+  /** Numbers that the booking already had before issuing: they do not count as new. */
   knownTickets?: readonly string[];
   /**
-   * Números que se esperan, p. ej. los `tickets` de un `SabreUncertainOutcomeError`. Si no están
-   * en el PNR, el resultado es `notCommitted`, no `notFound`: **esos boletos existen** y no se
-   * vuelve a emitir.
+   * Numbers that are expected, e.g. the `tickets` of a `SabreUncertainOutcomeError`. If they are
+   * not in the PNR, the result is `notCommitted`, not `notFound`: **those tickets exist** and must
+   * not be issued again.
    */
   expectedTickets?: readonly string[];
 }
 
-/** Los callbacks crudos reciben `operation: 'booking.get'`: es el Get Booking que corre. */
+/** The raw callbacks receive `operation: 'booking.get'`: it is the Get Booking that runs. */
 export type VerifyTicketsOptions = GetBookingOptions;
 
-/** Un boleto vigente de la reserva, como lo trae Get Booking. */
+/** A live ticket of the booking (issued and not voided), as Get Booking returns it. */
 export interface VerifiedTicket {
   number: string;
   ticketStatusCode?: string;
@@ -33,6 +33,20 @@ export interface VerifiedTicket {
   ticketingPcc?: string;
 }
 
+/**
+ * What `tickets.verify` found in the booking. It looks at the `ticketStatusCode` of each ticket: `TE`,
+ * `ME` and `TO` are live; a voided one (`TV`) does not count.
+ *
+ * - `issued`: every one of the `expectedTickets` is live in the PNR or, if none were passed, there are
+ *   new live tickets. `tickets` has only the new ones (outside `knownTickets`).
+ * - `notCommitted`: at least one of the `expectedTickets` is not live in the PNR (a ghost ticket);
+ *   `missing` has their numbers, and `tickets`, the new live ones that are there. **The missing tickets
+ *   are issued: do not issue them again.** An expected ticket that was voided is also in `missing`.
+ * - `notFound`: no new live ticket, and no `expectedTickets` were passed. **It does not prove that
+ *   nothing was issued**: saving to the PNR can take a while. Wait and verify again, and in production
+ *   also check `session.reporting.dailySalesSummary`, by `pnrLocator`, before retrying. In CERT that
+ *   report does not always have data.
+ */
 export type VerifyTicketsResponse =
   | { status: 'issued'; tickets: VerifiedTicket[]; checkedAt: string }
   | { status: 'notCommitted'; tickets: VerifiedTicket[]; missing: string[]; checkedAt: string }
@@ -59,12 +73,12 @@ export async function verifyTickets(
   now: () => Date = () => new Date(),
 ): Promise<VerifyTicketsResponse> {
   if (!isObject(request) || !nonEmpty(request.confirmationId)) {
-    throw new TypeError('sabre-client: tickets.verify espera { confirmationId: string, ... }');
+    throw new TypeError('sabre-client: tickets.verify expects { confirmationId: string, ... }');
   }
   for (const key of ['knownTickets', 'expectedTickets'] as const) {
     const list = request[key];
     if (list !== undefined && (!Array.isArray(list) || !list.every(nonEmpty))) {
-      throw new TypeError(`sabre-client: tickets.verify espera ${key} como lista de números de boleto`);
+      throw new TypeError(`sabre-client: tickets.verify expects ${key} to be a list of ticket numbers`);
     }
   }
   const booking = await getBooking(

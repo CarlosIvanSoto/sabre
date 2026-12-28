@@ -25,19 +25,19 @@ import {
 export const REMOVE_AIR_SEGMENTS_OPERATION = 'reservation.removeAirSegments';
 
 export interface RemoveAirSegmentsRequest {
-  /** El localizador del PNR: 6 caracteres alfanuméricos en mayúscula. */
+  /** The PNR locator: 6 uppercase alphanumeric characters. */
   locator: string;
-  /** El `ReceivedFrom` de la transacción (`6` del host): quién hizo el cambio. Obligatorio. */
+  /** The `ReceivedFrom` of the transaction (the host's `6`): who made the change. Required. */
   receivedFrom: string;
   /**
-   * Los ids (`ReservationAirSegment.id`) de los segmentos a borrar: uno o más, en cualquier orden.
-   * Si alguno no está en el PNR o no está en `allowedStatuses`, no se borra ninguno.
+   * The ids (`ReservationAirSegment.id`) of the segments to delete: one or more, in any order. If
+   * any of them is not in the PNR or its status is not in `allowedStatuses`, none is deleted.
    */
   segmentIds: readonly string[];
   /**
-   * Los `ActionCode` que se pueden borrar. Por defecto `['UN', 'HX']`
-   * (`DEFAULT_REMOVABLE_STATUSES`): `HK` nunca entra en el default. Reemplaza el default, no lo
-   * amplía: para borrar también un `HK`, `['UN', 'HX', 'HK']`.
+   * The `ActionCode` values that can be deleted. Default: `['UN', 'HX']`
+   * (`DEFAULT_REMOVABLE_STATUSES`): `HK` is never in the default. It replaces the default, it does
+   * not extend it: to delete an `HK` too, `['UN', 'HX', 'HK']`.
    */
   allowedStatuses?: readonly string[];
 }
@@ -45,27 +45,28 @@ export interface RemoveAirSegmentsRequest {
 export interface RemoveAirSegmentsOptions extends AirSegmentUpdateOptions {}
 
 export interface RemoveAirSegmentsResult {
-  /** `'removed'`: se mandó el Update y Sabre respondió `Success`. */
+  /** `'removed'`: the Update was sent and Sabre answered `Success`. */
   status: 'removed';
   locator: string;
   /**
-   * Los segmentos aéreos que quedan en el PNR después del cambio (`RetrievePNR`), con su
-   * `previousStatus` de la lectura previa. Los borrados ya no están.
+   * The air segments left in the PNR after the change (`RetrievePNR`), with their `previousStatus`
+   * from the previous read. The deleted ones are no longer there.
    */
   segments: ReservationAirSegment[];
   /**
-   * Los ids de los segmentos de la lectura previa que ya no están en el PNR o cambiaron de estado,
-   * en el orden del PNR. Si Sabre hizo bien la baja, son los `segmentIds`; si trae otros, sale
-   * `UNEXPECTED_CHANGE`.
+   * The ids of the segments of the previous read that are no longer in the PNR or changed status,
+   * in PNR order. If Sabre did the removal right, they are the `segmentIds`; if it has any others,
+   * there is an `UNEXPECTED_CHANGE`.
    */
   changed: string[];
   /**
-   * `NOT_APPLIED` si un segmento pedido sigue en el PNR o su `UpdateResult` no es `SUCCESS`;
-   * `UNEXPECTED_CHANGE` si `changed` trae segmentos que no se pidieron (un segmento casado que la
-   * aerolínea canceló con el pedido, por ejemplo); y los `Warnings` de Sabre.
+   * `NOT_APPLIED` if a requested segment is still in the PNR or its `UpdateResult` is not
+   * `SUCCESS`; `UNEXPECTED_CHANGE` if `changed` has segments that were not requested (a married
+   * segment that the airline cancelled along with the requested one, for example); and Sabre's
+   * `Warnings`.
    */
   warnings: ReservationUpdateWarning[];
-  /** `eb:Timestamp` de la última respuesta de Sabre, en ISO 8601 UTC. Falta si Sabre no lo manda. */
+  /** `eb:Timestamp` of Sabre's last response, in ISO 8601 UTC. Missing if Sabre does not send it. */
   respondedAt?: string;
 }
 
@@ -81,9 +82,9 @@ export function validateRemoveAirSegmentsRequest(
   const segmentIds = validateIds(REMOVE_AIR_SEGMENTS_OPERATION, 'segmentIds', request.segmentIds);
   const statuses = request.allowedStatuses as unknown;
   if (statuses === undefined) return { segmentIds, allowedStatuses: [...DEFAULT_REMOVABLE_STATUSES] };
-  if (!Array.isArray(statuses) || statuses.length === 0) invalid(REMOVE_AIR_SEGMENTS_OPERATION, 'necesita allowedStatuses con al menos un estado, o nada');
+  if (!Array.isArray(statuses) || statuses.length === 0) invalid(REMOVE_AIR_SEGMENTS_OPERATION, 'needs allowedStatuses with at least one status, or nothing');
   for (const status of statuses as unknown[]) {
-    if (typeof status !== 'string' || status.trim() === '') invalid(REMOVE_AIR_SEGMENTS_OPERATION, 'necesita estados no vacíos en allowedStatuses');
+    if (typeof status !== 'string' || status.trim() === '') invalid(REMOVE_AIR_SEGMENTS_OPERATION, 'needs non-empty statuses in allowedStatuses');
   }
   return { segmentIds, allowedStatuses: [...new Set((statuses as string[]).map((status) => status.trim().toUpperCase()))] };
 }
@@ -105,7 +106,7 @@ export function checkRemovableSegments(
   const byId = new Map(segments.map((segment) => [segment.id, segment]));
   const missing = segmentIds.filter((id) => !byId.has(id));
   if (missing.length > 0) {
-    throw new SabreReservationUpdateError(`${UPDATE_RESERVATION_SERVICE}: el PNR no tiene los segmentos aéreos ${missing.join(', ')}; no se escribió nada`, {
+    throw new SabreReservationUpdateError(`${UPDATE_RESERVATION_SERVICE}: the PNR does not have the air segments ${missing.join(', ')}; nothing was written`, {
       reason: 'SEGMENT_NOT_FOUND',
       code: 'SEGMENT_NOT_FOUND',
       raw,
@@ -116,7 +117,7 @@ export function checkRemovableSegments(
   const mismatched = segmentIds.filter((id) => byId.get(id)?.productId !== id);
   if (mismatched.length > 0) {
     throw new SabreReservationUpdateError(
-      `${UPDATE_RESERVATION_SERVICE}: ${mismatched.map((id) => `${id} (Product@id ${byId.get(id)?.productId ?? 'ausente'})`).join(', ')} no tiene un Product@id igual a su Air@id; no se escribió nada`,
+      `${UPDATE_RESERVATION_SERVICE}: ${mismatched.map((id) => `${id} (Product@id ${byId.get(id)?.productId ?? 'missing'})`).join(', ')} does not have a Product@id equal to its Air@id; nothing was written`,
       { reason: 'SEGMENT_ID_MISMATCH', code: 'SEGMENT_ID_MISMATCH', raw, expectedSegments: segmentIds, actualSegments: mismatched },
     );
   }
@@ -124,7 +125,7 @@ export function checkRemovableSegments(
   const blocked = segmentIds.filter((id) => !allowed.has(byId.get(id)?.status ?? ''));
   if (blocked.length > 0) {
     throw new SabreReservationUpdateError(
-      `${UPDATE_RESERVATION_SERVICE}: ${blocked.map((id) => `${id} (${byId.get(id)?.status})`).join(', ')} no está en allowedStatuses (${allowedStatuses.join(', ')}); no se escribió nada`,
+      `${UPDATE_RESERVATION_SERVICE}: ${blocked.map((id) => `${id} (${byId.get(id)?.status})`).join(', ')} not in allowedStatuses (${allowedStatuses.join(', ')}); nothing was written`,
       { reason: 'SEGMENT_STATUS_NOT_ALLOWED', code: 'SEGMENT_STATUS_NOT_ALLOWED', raw, expectedSegments: segmentIds, actualSegments: blocked },
     );
   }
@@ -157,18 +158,18 @@ export async function removeAirSegments(
   const failedResult = new Map<string, string>();
   for (const result of after.updateResults) {
     const id = segmentIds[Number(result.updateId) - 1];
-    if (id !== undefined && result.status !== 'SUCCESS') failedResult.set(id, result.status ?? 'sin Status');
+    if (id !== undefined && result.status !== 'SUCCESS') failedResult.set(id, result.status ?? 'no Status');
   }
   const notApplied = segmentIds.filter((id) => now.has(id) || failedResult.has(id));
   const warnings: ReservationUpdateWarning[] = [...before.warnings, ...after.warnings];
   if (notApplied.length > 0) {
     const detail = (id: string) =>
-      [now.has(id) ? `sigue en el PNR en ${now.get(id)}` : undefined, failedResult.has(id) ? `UpdateResult ${failedResult.get(id)}` : undefined]
+      [now.has(id) ? `still in the PNR in ${now.get(id)}` : undefined, failedResult.has(id) ? `UpdateResult ${failedResult.get(id)}` : undefined]
         .filter(Boolean)
         .join(', ');
     warnings.push({
       code: 'NOT_APPLIED',
-      message: `Sabre respondió Success, pero la baja no se aplicó en ${notApplied.map((id) => `${id} (${detail(id)})`).join(', ')}`,
+      message: `Sabre answered Success, but the removal was not applied to ${notApplied.map((id) => `${id} (${detail(id)})`).join(', ')}`,
       segmentIds: notApplied,
     });
   }

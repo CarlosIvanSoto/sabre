@@ -17,18 +17,18 @@ export interface LowFareSearchRequestorId {
 }
 
 export interface LowFareSearchSource {
-  /** PCC desde el que se busca. El SDK no lo inyecta. */
+  /** PCC to search from. The SDK does not inject it. */
   PseudoCityCode: string;
   RequestorID: LowFareSearchRequestorId;
   [key: string]: unknown;
 }
 
-/** Vuelo exacto a revalidar (`OriginDestinationInformation[].TPA_Extensions.Flight[]`). */
+/** Exact flight to revalidate (`OriginDestinationInformation[].TPA_Extensions.Flight[]`). */
 export interface LowFareSearchFlight {
-  /** `"A"` en el ejemplo de Sabre; significado sin confirmar. */
+  /** `"A"` in Sabre's example; meaning not confirmed. */
   Type: string;
   Number: number;
-  /** Fecha y hora local sin offset. */
+  /** Local date and time without offset. */
   DepartureDateTime: string;
   ArrivalDateTime: string;
   ClassOfService: string;
@@ -39,14 +39,14 @@ export interface LowFareSearchFlight {
 }
 
 export interface LowFareSearchOriginDestination {
-  /** Fecha y hora local sin offset, p. ej. `2026-09-11T20:00:00`. */
+  /** Local date and time without offset, e.g. `2026-09-11T20:00:00`. */
   DepartureDateTime: string;
   OriginLocation: LowFareSearchLocation;
   DestinationLocation: LowFareSearchLocation;
-  /** Solo Revalidate Itinerary. `false` en el ejemplo de Sabre; efecto de `true` sin confirmar. */
+  /** Revalidate Itinerary only. `false` in Sabre's example; effect of `true` not confirmed. */
   Fixed?: boolean;
   TPA_Extensions?: {
-    /** Solo Revalidate Itinerary: fija los vuelos exactos del tramo. */
+    /** Revalidate Itinerary only: fixes the exact flights of the leg. */
     Flight?: LowFareSearchFlight[];
     [key: string]: unknown;
   };
@@ -54,12 +54,12 @@ export interface LowFareSearchOriginDestination {
 }
 
 export interface LowFareSearchTravelPreferences {
-  /** `0` = solo directos. */
+  /** `0` = nonstop only. */
   MaxStopsQuantity?: number;
-  /** Filtro por aerolínea. */
+  /** Filter by airline. */
   VendorPref?: Array<{ Code: string; [key: string]: unknown }>;
   TPA_Extensions?: {
-    /** Solo Revalidate Itinerary. `"L"` en el ejemplo de Sabre; significado sin confirmar. */
+    /** Revalidate Itinerary only. `"L"` in Sabre's example; meaning not confirmed. */
     VerificationItinCallLogic?: { Value: string; [key: string]: unknown };
     [key: string]: unknown;
   };
@@ -67,7 +67,7 @@ export interface LowFareSearchTravelPreferences {
 }
 
 export interface LowFareSearchPassengerTypeQuantity {
-  /** Tipo de pasajero, p. ej. `ADT`. */
+  /** Passenger type, e.g. `ADT`. */
   Code: string;
   Quantity: number;
   [key: string]: unknown;
@@ -80,16 +80,16 @@ export interface LowFareSearchTravelerInfoSummary {
 
 export interface LowFareSearchTpaExtensions {
   IntelliSellTransaction?: {
-    /** Propietario de Sabre, p. ej. `50ITINS`; significado exacto sin confirmar. */
+    /** Specific to Sabre, e.g. `50ITINS`; exact meaning not confirmed. */
     RequestType: { Name: string; [key: string]: unknown };
     [key: string]: unknown;
   };
   [key: string]: unknown;
 }
 
-/** Contenido de `OTA_AirLowFareSearchRQ`. */
+/** Content of `OTA_AirLowFareSearchRQ`. */
 export interface OtaAirLowFareSearchRq {
-  /** `"5"`. El SDK no lo completa. */
+  /** `"5"`. The SDK does not fill it in. */
   Version: string;
   POS: { Source: LowFareSearchSource[]; [key: string]: unknown };
   OriginDestinationInformation: LowFareSearchOriginDestination[];

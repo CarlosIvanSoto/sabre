@@ -13,13 +13,13 @@ import { SabreError } from '../errors/index.js';
 export interface ScheduleEndpoint {
   airport: string;
   city?: string;
-  /** Visto en sandbox para aeropuertos de EE. UU. */
+  /** Seen in sandbox for US airports. */
   state?: string;
   country?: string;
-  /** Hora local con offset, p. ej. `17:10:00+02:00`. */
+  /** Local time with offset, e.g. `17:10:00+02:00`. */
   time: string;
   terminal?: string;
-  /** Días que se suman a la fecha de salida del vuelo. Visto en sandbox (`arrival`). */
+  /** Days added to the departure date of the flight. Seen in sandbox (`arrival`). */
   dateAdjustment?: number;
 }
 
@@ -37,48 +37,48 @@ export interface ScheduleCarrier {
   alliances?: string;
   equipment?: ScheduleEquipment;
   /**
-   * Nombre del operador en un código compartido, tal cual (p. ej. `"/AVIANCA"`). No está en el
-   * spec. Se observó en BFM y Revalidate en CERT, también cuando `operating` y
-   * `operatingFlightNumber` coinciden con el comercializador (AM101 TRC→MEX, operado por
-   * `"AEROLITORAL DBA AEROMEXICO CONNECT"`, 2026-11-05).
+   * Name of the operator in a codeshare, as is (e.g. `"/AVIANCA"`). It is not in the spec. Observed
+   * in BFM and Revalidate in CERT, also when `operating` and `operatingFlightNumber` match the
+   * marketing carrier (AM101 TRC→MEX, operated by `"AEROLITORAL DBA AEROMEXICO CONNECT"`,
+   * 2026-11-05).
    */
   codeShared?: string;
 }
 
-/** Vuelo/segmento operado (`scheduleDescs[]`). */
+/** Operated flight/segment (`scheduleDescs[]`). */
 export interface ScheduleDesc {
   id: number;
-  /** Visto en sandbox, p. ej. `"7"`; significado sin confirmar. */
+  /** Seen in sandbox, e.g. `"7"`; meaning not confirmed. */
   dotRating?: string;
   frequency?: string;
   stopCount?: number;
   eTicketable?: boolean;
   totalMilesFlown?: number;
-  /** Minutos. */
+  /** Minutes. */
   elapsedTime?: number;
   departure: ScheduleEndpoint;
   arrival: ScheduleEndpoint;
   carrier: ScheduleCarrier;
 }
 
-/** Tramo lógico (`legDescs[]`): agrupa schedules por `ref`. */
+/** Logical leg (`legDescs[]`): groups schedules by `ref`. */
 export interface LegDesc {
   id: number;
-  /** Minutos. */
+  /** Minutes. */
   elapsedTime?: number;
   schedules: LegScheduleRef[];
 }
 
 /**
- * Schedule dentro de un tramo. `departureDateAdjustment`: días que se suman a la fecha del
- * tramo para la salida de este vuelo (conexión al día siguiente). Visto en sandbox, sin
- * documentar en los ejemplos de Sabre.
+ * Schedule within a leg. `departureDateAdjustment`: days added to the date of the leg for the
+ * departure of this flight (connection on the next day). Seen in sandbox, not documented in Sabre's
+ * examples.
  */
 export interface LegScheduleRef extends DescriptorRef {
   departureDateAdjustment?: number;
 }
 
-/** Impuesto individual (`taxDescs[]`). */
+/** Individual tax (`taxDescs[]`). */
 export interface TaxDesc {
   id: number;
   code: string;
@@ -89,14 +89,14 @@ export interface TaxDesc {
   publishedCurrency?: string;
   station?: string;
   country?: string;
-  /** Visto en sandbox. */
+  /** Seen in sandbox. */
   taxReissue?: { refundable?: boolean };
 }
 
-/** Resumen de impuestos por código (`taxSummaryDescs[]`). Misma forma que `TaxDesc`. */
+/** Summary of taxes by code (`taxSummaryDescs[]`). Same shape as `TaxDesc`. */
 export type TaxSummaryDesc = TaxDesc;
 
-/** Cargo adicional (`obFeeDescs[]`). Significado exacto de "OB" sin confirmar. */
+/** Additional charge (`obFeeDescs[]`). Exact meaning of "OB" not confirmed. */
 export interface ObFeeDesc {
   id: number;
   amount: number;
@@ -109,7 +109,7 @@ export interface FareComponentDescSegment {
   };
 }
 
-/** Componente de tarifa (`fareComponentDescs[]`). */
+/** Fare component (`fareComponentDescs[]`). */
 export interface FareComponentDesc {
   id: number;
   governingCarrier?: string;
@@ -137,11 +137,11 @@ export interface FareComponentDesc {
   negotiatedFare?: boolean;
   privateFare?: boolean;
   notValidAfter?: string;
-  /** Distinto de `directionality`; significado sin confirmar. */
+  /** Different from `directionality`; meaning not confirmed. */
   direction?: string;
 }
 
-/** Aerolínea validadora (`validatingCarrierDescs[]`). */
+/** Validating carrier (`validatingCarrierDescs[]`). */
 export interface ValidatingCarrierDesc {
   id: number;
   settlementMethod?: string;
@@ -149,7 +149,7 @@ export interface ValidatingCarrierDesc {
   default?: { code: string };
 }
 
-/** Franquicia de equipaje (`baggageAllowanceDescs[]`). */
+/** Baggage allowance (`baggageAllowanceDescs[]`). */
 export interface BaggageAllowanceDesc {
   id: number;
   pieceCount?: number;
@@ -159,7 +159,7 @@ export interface BaggageAllowanceDesc {
 // Piezas que no llevan referencias
 // ---------------------------------------------------------------------------
 
-/** Referencia a un descriptor por su `id`. */
+/** Reference to a descriptor by its `id`. */
 export interface DescriptorRef {
   ref: number;
 }
@@ -216,7 +216,7 @@ export interface TotalFare {
   equivalentCurrency?: string;
 }
 
-/** Disponibilidad del segmento dentro de un componente de tarifa. */
+/** Availability of the segment within a fare component. */
 export interface FareComponentSegmentDetail {
   bookingCode?: string;
   cabinCode?: string;
@@ -229,7 +229,7 @@ export interface FareComponentSegmentDetail {
 export interface FareMessage {
   type: string;
   code: string;
-  /** Visto en sandbox de Revalidate. */
+  /** Seen in the Revalidate sandbox. */
   carrier?: string;
   info: string;
 }
@@ -295,20 +295,20 @@ export interface RawGroupedItineraryResponse {
 // Respuesta desnormalizada (superficie pública)
 // ---------------------------------------------------------------------------
 
-/** Tramo con sus schedules resueltos. */
+/** Leg with its schedules resolved. */
 export interface Leg extends Omit<LegDesc, 'schedules'> {
   schedules: LegSchedule[];
 }
 
-/** Schedule resuelto, con lo que la referencia del tramo agrega. */
+/** Resolved schedule, with what the leg's reference adds. */
 export type LegSchedule = ScheduleDesc & Omit<LegScheduleRef, 'ref'>;
 
-/** Segmento de un componente de tarifa: lo del descriptor más la disponibilidad del itinerario. */
+/** Segment of a fare component: what the descriptor has plus the availability of the itinerary. */
 export interface FareComponentSegment {
   segment: FareComponentDescSegment['segment'] & FareComponentSegmentDetail;
 }
 
-/** Componente de tarifa resuelto: descriptor + datos propios del itinerario. */
+/** Resolved fare component: descriptor + data specific to the itinerary. */
 export interface FareComponent extends Omit<FareComponentDesc, 'segments'> {
   beginAirport?: string;
   endAirport?: string;
@@ -318,7 +318,7 @@ export interface FareComponent extends Omit<FareComponentDesc, 'segments'> {
 export interface BaggageInformation {
   provisionType?: string;
   airlineCode?: string;
-  /** Índices de segmento, no referencias a descriptores. */
+  /** Segment indexes, not references to descriptors. */
   segments?: Array<{ id: number }>;
   allowance?: BaggageAllowanceDesc;
 }
@@ -354,7 +354,7 @@ export interface Fare {
 
 export interface PricingInformation {
   pricingSubsource?: string;
-  /** P. ej. `ATPCO`. Visto en Revalidate y en sandbox de BFM. */
+  /** E.g. `ATPCO`. Seen in Revalidate and in the BFM sandbox. */
   distributionModel?: string;
   fare: Fare;
 }
@@ -362,9 +362,9 @@ export interface PricingInformation {
 export interface Itinerary {
   id: number;
   pricingSource?: string;
-  /** Visto solo en Revalidate Itinerary. */
+  /** Seen only in Revalidate Itinerary. */
   currentItinerary?: boolean;
-  /** Visto en sandbox de BFM; significado sin confirmar. */
+  /** Seen in the BFM sandbox; meaning not confirmed. */
   diversitySwapper?: { weighedPrice?: number };
   legs: Leg[];
   pricingInformation: PricingInformation[];
@@ -376,9 +376,9 @@ export interface ItineraryGroup {
 }
 
 /**
- * `groupedItineraryResponse` con cada `ref` resuelto al objeto completo. Los arrays de
- * descriptores (`scheduleDescs`, `legDescs`, …) ya no se exponen: su contenido vive
- * dentro de cada itinerario.
+ * `groupedItineraryResponse` with each `ref` resolved to the full object. The descriptor arrays
+ * (`scheduleDescs`, `legDescs`, …) are no longer exposed: their content lives inside each
+ * itinerary.
  */
 export interface GroupedItineraryResponse {
   version: string;
@@ -491,7 +491,7 @@ class Resolver {
     const { ref: _ref, segments: siteSegments, ...site } = ref;
     const { segments: descSegments, ...descRest } = desc;
     if (descSegments !== undefined && siteSegments !== undefined && descSegments.length !== siteSegments.length) {
-      throw this.#malformed(`fareComponents con ${siteSegments.length} segmentos y fareComponentDescs ${ref.ref} con ${descSegments.length}`);
+      throw this.#malformed(`fareComponents with ${siteSegments.length} segments and fareComponentDescs ${ref.ref} with ${descSegments.length}`);
     }
     const segments = mergeSegments(descSegments, siteSegments);
     return { ...descRest, ...site, ...(segments === undefined ? {} : { segments }) };
@@ -505,12 +505,12 @@ class Resolver {
 
   #lookup<T>(index: Map<number, T>, kind: string, id: number): T {
     const desc = index.get(id);
-    if (desc === undefined) throw this.#malformed(`ref ${id} sin descriptor en ${kind}`);
+    if (desc === undefined) throw this.#malformed(`ref ${id} has no descriptor in ${kind}`);
     return desc;
   }
 
   #malformed(detail: string): SabreError {
-    return new SabreError(`${this.#service}: respuesta malformada, ${detail}`, { retryable: false });
+    return new SabreError(`${this.#service}: malformed response, ${detail}`, { retryable: false });
   }
 }
 

@@ -22,7 +22,7 @@ export interface ItineraryMessageCatalogEntry {
 export function classifyItineraryMessages(body: unknown, service: string, catalog: ReadonlyArray<ItineraryMessageCatalogEntry>): SabreError | undefined {
   const response = isObject(body) ? body.groupedItineraryResponse : undefined;
   if (!isObject(response)) {
-    return new SabreError(`${service}: respuesta malformada, falta groupedItineraryResponse`, {
+    return new SabreError(`${service}: malformed response, groupedItineraryResponse is missing`, {
       retryable: false,
       raw: body,
     });

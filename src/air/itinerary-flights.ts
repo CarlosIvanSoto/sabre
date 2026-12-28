@@ -26,12 +26,12 @@ export interface ItineraryFlight {
 export function itineraryFlights(group: ItineraryGroup, itinerary: Itinerary): ItineraryFlight[] {
   const { legDescriptions } = group.groupDescription;
   if (legDescriptions.length !== itinerary.legs.length) {
-    throw new TypeError(`sabre-client: el itinerario tiene ${itinerary.legs.length} tramos y el grupo ${legDescriptions.length}`);
+    throw new TypeError(`sabre-client: the itinerary has ${itinerary.legs.length} legs and the group has ${legDescriptions.length}`);
   }
   const classes = bookingCodes(itinerary);
   const flightCount = itinerary.legs.reduce((n, leg) => n + leg.schedules.length, 0);
   if (classes.length !== flightCount) {
-    throw new TypeError(`sabre-client: el itinerario tiene ${flightCount} vuelos y ${classes.length} clases de servicio en fareComponents`);
+    throw new TypeError(`sabre-client: the itinerary has ${flightCount} flights and ${classes.length} booking classes in fareComponents`);
   }
 
   let next = 0;
@@ -55,7 +55,7 @@ function bookingCodes(itinerary: Itinerary): string[] {
   return (passenger?.fareComponents ?? []).flatMap((component) =>
     (component.segments ?? []).map(({ segment }) => {
       if (segment.bookingCode === undefined) {
-        throw new TypeError('sabre-client: un segmento de fareComponents no trae bookingCode');
+        throw new TypeError('sabre-client: a segment of fareComponents has no bookingCode');
       }
       return segment.bookingCode;
     }),

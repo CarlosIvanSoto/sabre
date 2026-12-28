@@ -12,12 +12,12 @@ import { rawHooks, type SabreRawRequestCallback } from '../http/raw-request.js';
 export const BARGAIN_FINDER_MAX_SERVICE = 'bargainFinderMax';
 const PATH = '/v5/offers/shop';
 
-/** Body de Bargain Finder Max v5, tal cual lo documenta Sabre. */
+/** Body of Bargain Finder Max v5, exactly as Sabre documents it. */
 export interface BargainFinderMaxRequest {
   OTA_AirLowFareSearchRQ: OtaAirLowFareSearchRq;
 }
 
-/** `groupedItineraryResponse` con las referencias ya resueltas. */
+/** `groupedItineraryResponse` with its references already resolved. */
 export type BargainFinderMaxResponse = GroupedItineraryResponse;
 
 export interface RequestOptions {
@@ -30,11 +30,11 @@ export interface RequestOptions {
    * working on it, and the next call in that session may fail. Close the session and open another.
    */
   timeoutInMs?: number;
-  /** Respuesta cruda del último intento HTTP. El body trae PII: ver `SabreRawResponse`. */
+  /** Raw response of the last HTTP attempt. The body carries PII: see `SabreRawResponse`. */
   onRawResponse?: SabreRawResponseCallback;
-  /** Request crudo del último intento que se mandó, sin `Authorization`. Trae PII: ver `SabreRawRequest`. */
+  /** Raw request of the last attempt that was sent, without `Authorization`. It carries PII: see `SabreRawRequest`. */
   onRawRequest?: SabreRawRequestCallback;
-  /** Pisa los reintentos del cliente solo para esta request. */
+  /** Overrides the client's retries for this request only. */
   retry?: Partial<RetryOptions>;
 }
 
@@ -58,7 +58,7 @@ export async function bargainFinderMax(
   options: RequestOptions = {},
 ): Promise<BargainFinderMaxResponse> {
   if (typeof request !== 'object' || request === null || typeof request.OTA_AirLowFareSearchRQ !== 'object') {
-    throw new TypeError('sabre-client: bargainFinderMax espera { OTA_AirLowFareSearchRQ: { ... } }');
+    throw new TypeError('sabre-client: bargainFinderMax expects { OTA_AirLowFareSearchRQ: { ... } }');
   }
   const body = await transport.request<{ groupedItineraryResponse: RawGroupedItineraryResponse }>({
     method: 'POST',

@@ -3,7 +3,8 @@
 // (ADR-033), wiki/sources/trip-searchrq-v4-5-0.md y wiki/entities/search-for-itineraries.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreBusinessError, type SabreBusinessErrorOptions, SabreGatewayError } from '../errors/index.js';
-import { asArray, type SoapResponse, textOf, xmlEscape } from '../http/soap-transport.js';
+import { asArray, type SoapResponse, textOf } from '../http/soap-transport.js';
+import { xmlEscape } from '../http/xml-escape.js';
 import type { SessionRequest } from '../session/session.js';
 
 export const TRIP_SEARCH_SERVICE = 'tripSearch';

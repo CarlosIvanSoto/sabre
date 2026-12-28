@@ -1,7 +1,7 @@
 // Referencia a una cola de PNR, la misma en la entrada y en la salida. Ver
 // sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md (punto 2 y decisiones de la revisión) y
 // wiki/sources/ingresar-a-una-cola.md.
-import { xmlEscape } from '../http/soap-transport.js';
+import { xmlEscape } from '../http/xml-escape.js';
 
 /**
  * Una cola (ADR-028). Hay tres clases, y viajan por dos atributos distintos de `QueueIdentifier`:

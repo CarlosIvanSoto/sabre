@@ -4,7 +4,8 @@
 import { XMLParser } from 'fast-xml-parser';
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreBusinessError, SabreGatewayError, type SabreWarning } from '../errors/index.js';
-import { asArray, respondedAtField, type SoapResponse, textOf, xmlEscape } from '../http/soap-transport.js';
+import { asArray, respondedAtField, type SoapResponse, textOf } from '../http/soap-transport.js';
+import { xmlEscape } from '../http/xml-escape.js';
 import type { SessionRequest } from '../session/session.js';
 import { type QueueRef, queueRefAttribute } from './queue-ref.js';
 

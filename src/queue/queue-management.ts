@@ -44,8 +44,8 @@ import {
   type QueueActivityResponse,
   queueActivityRequest,
 } from './queue-activity.js';
+import { isInstructionCode } from './instruction-code.js';
 import {
-  isInstructionCode,
   type QueuePlaceTarget,
   MAX_PLACE_LOCATORS,
   MAX_PLACE_TO,

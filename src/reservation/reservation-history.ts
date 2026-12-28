@@ -3,12 +3,12 @@
 // wiki/sources/get-itinerary-history-v2-4-0-design.md y wiki/entities/get-itinerary-history.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreWarning } from '../errors/index.js';
-import { asArray, respondedAtField, type SoapResponse, textOf, xmlEscape } from '../http/soap-transport.js';
+import { asArray, respondedAtField, type SoapResponse, textOf } from '../http/soap-transport.js';
+import { xmlEscape } from '../http/xml-escape.js';
 import type { SessionRequest } from '../session/session.js';
+import { HISTORY_ENTRY_WITHOUT_ACTION } from './constants.js';
 
 export const RESERVATION_HISTORY_SERVICE = 'itineraryHistory';
-/** `code` del `SabreWarning` de un elemento del historial que Sabre mandó sin `@Action`. */
-export const HISTORY_ENTRY_WITHOUT_ACTION = 'HISTORY_ENTRY_WITHOUT_ACTION';
 const NAMESPACE = 'http://webservices.sabre.com/sabreXML/2011/10';
 
 export type ReservationHistoryOptions = RequestOptions;

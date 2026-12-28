@@ -58,7 +58,9 @@ marked **Behavior change** apply to you too.
   for the next call, because Sabre may still be running the previous entry. `tickets.fulfill`,
   `tickets.void`, `booking.cancel` with `VOID` and the update of `reservation.confirmAirSegments` and
   `removeAirSegments` throw `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`, and any other
-  write throws `SabreGatewayError` with `retryable: false`; none of them is retried. (#323)
+  write throws `SabreGatewayError` with `retryable: false`; none of them is retried. That includes
+  opening a session (`openSession`, `withSession`): Sabre may have opened it, and it cannot be closed,
+  so it counts towards the limit of 50 until it expires. Do not reopen in a loop. (#323)
 - **Behavior change**: the messages of the errors and warnings that the SDK creates, its log texts and
   the JSDoc are now in English; before, they were in Spanish. For example, `fallo de red` in a
   `SabreGatewayError` is now `network failure`. Messages are not part of the API contract and can

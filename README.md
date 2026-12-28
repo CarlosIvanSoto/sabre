@@ -40,7 +40,7 @@ const counts = await legacy.withSession((session) => session.queue.count());
 
 ## Status
 
-The `0.11.x` versions are published under the `next` dist-tag while they are tested; `latest` stays on `0.9.3`.
+From `0.11.0`, new versions go to the `next` dist-tag first, while they are tested; `latest` stays on `0.9.3`.
 It covers Tier 1 and Tier 2 of the Air Booking flow over REST, Tier 3 (SOAP sessions and queues)
 and Tier 4: queue activity, PNR history, the `S` message queue, `selection` in `list` and
 `onRawRequest`, plus the queue filters of `0.6.0`. `0.7.0` adds ticket issuance and void
@@ -62,7 +62,7 @@ flow from the search to the void. See [Upgrading from 0.10](#upgrading-from-010)
 [CHANGELOG](./CHANGELOG.md).
 
 ```sh
-npm install sabre-client@next   # 0.11.x
+npm install sabre-client@next   # the version under test
 npm install sabre-client        # 0.9.3
 ```
 
@@ -82,8 +82,9 @@ section that applies: each one covers only its own step.
 | [`leaks()` values in English](#leaks-values-in-english) | You compare what `leaks()` returns |
 | [Your own `fetch` and the fake](#your-own-fetch-and-the-fake) | You pass a `fetch`, or test with `sabre-client/testing` |
 
-TypeScript finds the removed exports and, in typed code, the `leaks()` values, but not the changes in
-behavior. In JavaScript, importing one of the four removed constants fails when the module loads.
+TypeScript finds the removed exports, the new `QueueFakeCommand` values and `QueueFake.ticketing` in
+the fake and, in typed code, the `leaks()` values, but not the changes in behavior. In JavaScript,
+importing one of the four removed constants fails when the module loads.
 
 #### 80 s timeout per attempt
 
@@ -108,8 +109,11 @@ A timeout is not always the same error, so check what your `catch` does:
   hangs takes up to 323.5 s to fail.
 - **A read in a SOAP session** throws `SabreGatewayError` at the first timeout, and the session may not
   work for the next call: close it and open another one.
+- **Opening a session** (`openSession`, `withSession`) that times out throws `SabreGatewayError` with
+  `retryable: false`. Sabre may have opened it, and it cannot be closed: it counts towards the limit
+  of 50 until it expires. Do not reopen in a loop.
 - **An issuance, a void or a PNR update** (`tickets.fulfill`, `tickets.void`, `booking.cancel` with
-  `VOID`, `reservation.confirmAirSegments` and `removeAirSegments`) throws
+  `VOID`, and the update step of `reservation.confirmAirSegments` and `removeAirSegments`) throws
   `SabreUncertainOutcomeError` with `reason: 'TRANSPORT'`. Verify before retrying.
 - **Any other write**, such as `booking.create` or `queue.place`, throws `SabreGatewayError` with
   `retryable: false`. Sabre may have done it: check before repeating it.

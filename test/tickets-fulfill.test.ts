@@ -77,7 +77,7 @@ describe('tickets.fulfill: request', () => {
     [{ ...request, confirmationId: '' }, {}, 'confirmationId'],
     [{ ...request, fulfillments: [] }, {}, 'fulfillments'],
     [{ ...request, fulfillments: [{ ticketingQualifiers: { commissionAmount: '1', commissionPercentage: '1' } }] }, {}, 'commissionAmount'],
-    [{ ...request, designatePrinters: [{ profileNumber: 1 }, { ticket: { countryCode: 'MX' } }] }, {}, 'perfil'],
+    [{ ...request, designatePrinters: [{ profileNumber: 1 }, { ticket: { countryCode: 'MX' } }] }, {}, 'printer profile'],
     [request, { retry: { maxRetries: 2 } }, 'retry'],
   ])('una forma que Sabre rechaza, o retry, lanza TypeError sin red (%#)', async (bad, options, message) => {
     const fetch = router([]);

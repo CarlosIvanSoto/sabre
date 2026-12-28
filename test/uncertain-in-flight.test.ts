@@ -336,7 +336,7 @@ describe.each([
   ['tickets.fulfill', fulfill],
   ['tickets.void', ticketsVoid],
   ['booking.cancel', cancelVoid],
-] as const)('%s: un 4xx del gateway fuera de la tabla es incierto (#304, Q-159)', (operation, call) => {
+] as const)('%s: un 4xx from the gateway fuera de la tabla es incierto (#304, Q-159)', (operation, call) => {
   it.each(OTHER_4XX)('un %i: UNPARSEABLE, con el SabreGatewayError en cause y sin reintento', async (status) => {
     for (const reply of [noBody, htmlBody, (code: number) => json(code, { errorCode: 'ERR' })]) {
       const { fetch, state } = network([() => reply(status)]);

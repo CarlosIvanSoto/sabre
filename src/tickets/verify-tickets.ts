@@ -9,22 +9,22 @@ const LIVE_STATUS = new Set(['TE', 'ME', 'TO']);
 
 export interface VerifyTicketsRequest {
   confirmationId: string;
-  /** PCC de emisión, si se emitió con `targetPcc`. */
+  /** Issuing PCC, if the tickets were issued with `targetPcc`. */
   targetPcc?: string;
-  /** Números que la reserva ya tenía antes de emitir: no cuentan como nuevos. */
+  /** Numbers that the booking already had before issuing: they do not count as new. */
   knownTickets?: readonly string[];
   /**
-   * Números que se esperan, p. ej. los `tickets` de un `SabreUncertainOutcomeError`. Si no están
-   * en el PNR, el resultado es `notCommitted`, no `notFound`: **esos boletos existen** y no se
-   * vuelve a emitir.
+   * Numbers that are expected, e.g. the `tickets` of a `SabreUncertainOutcomeError`. If they are
+   * not in the PNR, the result is `notCommitted`, not `notFound`: **those tickets exist** and must
+   * not be issued again.
    */
   expectedTickets?: readonly string[];
 }
 
-/** Los callbacks crudos reciben `operation: 'booking.get'`: es el Get Booking que corre. */
+/** The raw callbacks receive `operation: 'booking.get'`: it is the Get Booking that runs. */
 export type VerifyTicketsOptions = GetBookingOptions;
 
-/** Un boleto vigente de la reserva, como lo trae Get Booking. */
+/** A valid ticket of the booking, as Get Booking returns it. */
 export interface VerifiedTicket {
   number: string;
   ticketStatusCode?: string;
@@ -59,12 +59,12 @@ export async function verifyTickets(
   now: () => Date = () => new Date(),
 ): Promise<VerifyTicketsResponse> {
   if (!isObject(request) || !nonEmpty(request.confirmationId)) {
-    throw new TypeError('sabre-client: tickets.verify espera { confirmationId: string, ... }');
+    throw new TypeError('sabre-client: tickets.verify expects { confirmationId: string, ... }');
   }
   for (const key of ['knownTickets', 'expectedTickets'] as const) {
     const list = request[key];
     if (list !== undefined && (!Array.isArray(list) || !list.every(nonEmpty))) {
-      throw new TypeError(`sabre-client: tickets.verify espera ${key} como lista de números de boleto`);
+      throw new TypeError(`sabre-client: tickets.verify expects ${key} to be a list of ticket numbers`);
     }
   }
   const booking = await getBooking(

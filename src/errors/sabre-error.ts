@@ -186,22 +186,22 @@ export type SabreUncertainOutcomeReason =
   | 'UNPARSEABLE'
   | 'ABORTED'
   /**
-   * `PREVIOUS ENTRY ACTIVE` como `stl:Error` en una escritura con End Transaction
-   * (`reservation.confirmAirSegments`, `reservation.removeAirSegments`): Sabre ya agotó sus
-   * reintentos internos y una entrada del mismo request puede seguir en curso. Como SOAP fault es
+   * `PREVIOUS ENTRY ACTIVE` as `stl:Error` in a write with End Transaction
+   * (`reservation.confirmAirSegments`, `reservation.removeAirSegments`): Sabre already used up its
+   * internal retries, and an entry of the same request may still be running. As a SOAP fault it is
    * `GATEWAY_5XX`.
    */
   | 'PREVIOUS_ENTRY_ACTIVE'
   /**
-   * Un `UpdateReservationRQ` de ADR-034 que Sabre rechazó con `Errors`, pero con evidencia de que
-   * una parte se aplicó: un `Results/UpdateResult` `SUCCESS` (`reservation.removeAirSegments` o
-   * `reservation.confirmAirSegments`), o, en `removeAirSegments`, un segmento pedido que ya no
-   * está en un `Reservation` que trae segmentos aéreos. Sin `IgnoreTransaction`: lo commiteado no
-   * se deshace.
+   * An `UpdateReservationRQ` of ADR-034 that Sabre rejected with `Errors`, but with evidence that
+   * part of it was applied: a `Results/UpdateResult` `SUCCESS` (`reservation.removeAirSegments` or
+   * `reservation.confirmAirSegments`), or, in `removeAirSegments`, a requested segment that is no
+   * longer in a `Reservation` that contains air segments. Without `IgnoreTransaction`: what was
+   * committed is not undone.
    *
-   * También un void que anuló solo una parte, con los anulados en `tickets`: en `booking.cancel` con
-   * `VOID` y en `tickets.void`, un error junto con `voidedTickets` (va en `cause`); en
-   * `tickets.void`, además, menos boletos que los pedidos o un aviso `UNABLE_TO_VOID_TICKET`, sin
+   * Also a void that voided only some of the tickets, with those in `tickets`: in `booking.cancel`
+   * with `VOID` and in `tickets.void`, an error together with `voidedTickets` (it goes in `cause`); in
+   * `tickets.void`, also fewer tickets than requested or an `UNABLE_TO_VOID_TICKET` warning, without
    * `ALLOW_PARTIAL_CANCEL`.
    */
   | 'PARTIALLY_APPLIED';

@@ -35,39 +35,39 @@ export type QueueFakeDownlineCause = 'INVALID_TICKET_STOCK' | 'COMMISSION_REQUIR
  */
 export type QueueFakeFulfillOutcome =
   | 'issued'
-  /** Emite y avisa `PARTIAL_FULFILLMENT`. */
+  /** Issues the tickets and warns with `PARTIAL_FULFILLMENT`. */
   | 'partial'
   /**
-   * Fuerza un incierto. `issued` dice si la reserva queda emitida de verdad, para probar la
-   * verificación. Por defecto: sí con `UNABLE_TO_RETRIEVE_TICKETS`, `INTERNAL_SERVER_TIMEOUT`,
-   * `NOT_COMMITTED` (el boleto existe pero no aparece en el PNR), `TRANSPORT`, `GATEWAY_5XX`,
-   * `UNPARSEABLE` y `ABORTED`; no con `FULFILLMENT_NOT_CONFIRMED`, `DOWNLINE_SERVICE_ERROR` y
+   * Forces an uncertain outcome. `issued` tells whether the booking really ends up issued, to test the
+   * check. Default: yes with `UNABLE_TO_RETRIEVE_TICKETS`, `INTERNAL_SERVER_TIMEOUT`,
+   * `NOT_COMMITTED` (the ticket exists but does not appear in the PNR), `TRANSPORT`, `GATEWAY_5XX`,
+   * `UNPARSEABLE` and `ABORTED`; no with `FULFILLMENT_NOT_CONFIRMED`, `DOWNLINE_SERVICE_ERROR` and
    * `PAYMENT_CARD_ISSUE`.
    */
   | { uncertain: Exclude<SabreUncertainOutcomeReason, 'END_TRANSACTION_PROBLEM'>; issued?: boolean }
-  /** Un `DOWNLINE_SERVICE_ERROR` de CERT, con su texto real. No emite. */
+  /** A `DOWNLINE_SERVICE_ERROR` from CERT, with its real text. It does not issue. */
   | { downline: QueueFakeDownlineCause }
-  /** Un error del catálogo de Fulfill que no emite (p. ej. `PRICE_MISMATCH`). */
+  /** An error from the Fulfill catalog that does not issue (e.g. `PRICE_MISMATCH`). */
   | { error: string; description?: string };
 
 /** The outcome of the next `booking.cancel` with `VOID` or `tickets.void` that has tickets to void. */
 export type QueueFakeVoidOutcome =
   | 'voided'
   /**
-   * Fuerza un incierto. `voided` dice si el void se hizo de verdad; por defecto, sí. `UNPARSEABLE`
-   * responde HTML: un 200 `{}`, uno solo con avisos o un error como `SYSTEM_SLOW_DOWN` no se pueden
-   * forzar, pero dan la misma clase y la misma `reason`.
+   * Forces an uncertain outcome. `voided` tells whether the void was really carried out; default: yes.
+   * `UNPARSEABLE` answers HTML. A 200 with `{}` or with only warnings, or an error like
+   * `SYSTEM_SLOW_DOWN`, cannot be forced, but they give the same class and the same `reason`.
    */
   | {
       uncertain: 'END_TRANSACTION_PROBLEM' | 'INTERNAL_SERVER_TIMEOUT' | 'DOWNLINE_SERVICE_ERROR' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED';
       voided?: boolean;
     }
   /**
-   * Anula el primer boleto vigente (en `tickets.void` por `tickets`, el primero del request), no
-   * cancela la reserva y responde un error junto con `voidedTickets`. Necesita dos o más boletos
-   * que anular y no va con `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, con la que ese error sería
-   * un aviso: si no se cumple, el fake responde un 400 `NOT_SIMULATED` que lo explica
-   * (`SabreGatewayError`), no anula nada y deja el desenlace en la lista.
+   * Voids the first valid ticket (in `tickets.void` by `tickets`, the first one in the request), does
+   * not cancel the booking and answers an error together with `voidedTickets`. It needs two or more
+   * tickets to void and does not go with `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, with which that
+   * error would be a warning: if this is not met, the fake answers a 400 `NOT_SIMULATED` that explains
+   * it (`SabreGatewayError`), voids nothing and leaves the outcome in the list.
    */
   | { uncertain: 'PARTIALLY_APPLIED' };
 

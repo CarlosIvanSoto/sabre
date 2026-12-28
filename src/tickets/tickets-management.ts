@@ -22,7 +22,8 @@ export class TicketsManagement {
    * values are passed: an automatic issuance does not pay a price that nobody saw.
    *
    * Outcomes:
-   * - **Issued** (`status: 'issued'`): all the tickets with `isCommitted: true`.
+   * - **Issued** (`status: 'issued'`): there are tickets, none of them with `isCommitted: false`, and
+   *   nothing is reported as missing. `isCommitted` may not come outside ATPCO (e.g. NDC).
    * - **Partial** (`status: 'partial'`): there are issued tickets and something is missing
    *   (`PARTIAL_FULFILLMENT` or an error along with tickets). **It is not a complete issuance**:
    *   some passengers have no ticket. Store the issued ones and verify before completing it.

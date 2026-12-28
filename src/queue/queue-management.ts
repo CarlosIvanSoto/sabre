@@ -63,10 +63,10 @@ import {
 import { isMessageQueue, type QueueRange, type QueueRef, validateQueueRange, validateQueueRef } from './queue-ref.js';
 
 /**
- * Where the session is with respect to the queues: `'outside'`, `'inside'` (a PNR from a queue is
- * in the AAA) or `'unknown'` (an operation failed inside a queue, or an `access` failed without a
- * response from Sabre, and it is unknown whether Sabre left the session inside). Leave `'unknown'`
- * with `exit()`.
+ * Where the session is with respect to the queues: `'outside'`, `'inside'` (on an item of a queue: a
+ * PNR, which is in the AAA, or a message in queue `S`) or `'unknown'` (an operation failed inside a
+ * queue, or an `access` failed without a response from Sabre, and it is unknown whether Sabre left the
+ * session inside). Leave `'unknown'` with `exit()`.
  */
 export type QueueState = 'outside' | 'inside' | 'unknown';
 
@@ -119,8 +119,9 @@ export class QueueManagement {
   }
 
   /**
-   * Whether the session is inside a queue. The SDK keeps track of it: `access` with a PNR sets it
-   * to `'inside'`, and the end of the queue or `exit()`, to `'outside'`.
+   * Whether the session is inside a queue. The SDK keeps track of it: `access` with a PNR, or
+   * with a message in queue `S`, sets it to `'inside'`, and the end of the queue or `exit()`, to
+   * `'outside'`.
    */
   get state(): QueueState {
     return this.#state;

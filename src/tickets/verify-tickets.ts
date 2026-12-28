@@ -33,6 +33,20 @@ export interface VerifiedTicket {
   ticketingPcc?: string;
 }
 
+/**
+ * What `tickets.verify` found in the booking. It looks at the `ticketStatusCode` of each ticket: `TE`,
+ * `ME` and `TO` are live; a voided one (`TV`) does not count.
+ *
+ * - `issued`: every one of the `expectedTickets` is live in the PNR or, if none were passed, there are
+ *   new live tickets. `tickets` has only the new ones (outside `knownTickets`).
+ * - `notCommitted`: at least one of the `expectedTickets` is not live in the PNR (a ghost ticket);
+ *   `missing` has their numbers, and `tickets`, the new live ones that are there. **The missing tickets
+ *   are issued: do not issue them again.** An expected ticket that was voided is also in `missing`.
+ * - `notFound`: no new live ticket, and no `expectedTickets` were passed. **It does not prove that
+ *   nothing was issued**: saving to the PNR can take a while. Wait and verify again, and in production
+ *   also check `session.reporting.dailySalesSummary`, by `pnrLocator`, before retrying. In CERT that
+ *   report does not always have data.
+ */
 export type VerifyTicketsResponse =
   | { status: 'issued'; tickets: VerifiedTicket[]; checkedAt: string }
   | { status: 'notCommitted'; tickets: VerifiedTicket[]; missing: string[]; checkedAt: string }

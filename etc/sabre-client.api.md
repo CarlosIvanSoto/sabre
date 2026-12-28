@@ -4106,7 +4106,7 @@ export interface VerifyTicketsRequest {
     targetPcc?: string;
 }
 
-// @public (undocumented)
+// @public
 export type VerifyTicketsResponse = {
     status: 'issued';
     tickets: VerifiedTicket[];

@@ -69,8 +69,22 @@ export interface CancelBookingNotification {
 
 /**
  * `CancelBookingRequest` in the v1.33 spec. Tier 1 uses `cancelAll` or `flights[].itemId` on ATPCO
- * content; the fields for tickets, NDC, printers, notification and retention are sent as is, with
- * no logic of their own.
+ * content; the fields for printers, notification, retention, non-electronic tickets and refund
+ * documents are sent as is.
+ *
+ * `flightTicketOperation` and `offerItemId` (NDC) are also sent as is, but passing both throws
+ * `TypeError` without calling the network. `'REFUND'` has no other logic of its own. `'VOID'` does,
+ * because a void is irreversible (ADR-031):
+ *
+ * - It succeeds only if the response has `voidedTickets` and nothing that counts as an error.
+ * - It throws `SabreBusinessError` if nothing was voided: Sabre says that it did nothing, or rejects
+ *   the request as invalid.
+ * - It throws `SabreUncertainOutcomeError` if it is unknown whether anything was voided, or whether
+ *   everything was: for example, a network failure, a timeout or a 5xx after the request was sent,
+ *   `END_TRANSACTION_PROBLEM` (without `VOID`, only a warning) or an error along with `voidedTickets`.
+ *   Check with `booking.get` before retrying.
+ *
+ * `booking.cancel` has the full list of outcomes.
  */
 export interface CancelBookingRequest {
   /** PNR locator or Order ID (`^[A-Z0-9]{6,}$`). The only required field. */
@@ -92,7 +106,7 @@ export interface CancelBookingRequest {
   receivedFrom?: string;
   /** The context is not reverted at the end. */
   targetPcc?: string;
-  /** It cannot be combined with `offerItemId`. */
+  /** `'VOID'` is irreversible and has its own outcomes: see above. It cannot be combined with `offerItemId`. */
   flightTicketOperation?: FlightTicketOperation;
   /** NDC only. It cannot be combined with `flightTicketOperation`. */
   offerItemId?: string;

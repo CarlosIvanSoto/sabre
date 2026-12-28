@@ -32,3 +32,9 @@ it('ningún archivo cita las decisiones por la ruta vieja del wiki', () => {
   const oldPath = ['wiki', 'sdk'].join('/');
   expect(files.filter(({ text }) => text.includes(oldPath)).map(({ file }) => file)).toEqual([]);
 });
+
+it('ningún archivo cita una página de decisión del wiki: se cita por ID', () => {
+  // Exige un nombre tras la carpeta, con o sin `.md` (wikilinks): nombrar solo la carpeta vale.
+  const page = /sabre-client\/decisiones\/[\w-]+/;
+  expect(files.filter(({ text }) => page.test(text)).map(({ file }) => file)).toEqual([]);
+});

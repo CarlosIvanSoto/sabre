@@ -3,16 +3,13 @@
 // `sabre-legacy-client@1.0.8` y el script de configuración de agencia del 2026-11-03.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreGatewayError, type SabreWarning } from '../errors/index.js';
-import { respondedAtField, type SoapResponse, textOf, untrimmedPayload, xmlEscape } from '../http/soap-transport.js';
+import { respondedAtField, type SoapResponse, textOf, untrimmedPayload } from '../http/soap-transport.js';
+import { xmlEscape } from '../http/xml-escape.js';
+import { MAX_COMMAND_LENGTH, sabreCommandLength } from './command-length.js';
 import type { SessionRequest } from './session.js';
 
 export const SABRE_COMMAND_SERVICE = 'sabreCommand';
 const NAMESPACE = 'http://webservices.sabre.com/sabreXML/2011/10';
-
-/** Largo máximo de `HostCommand`, contado como Sabre (ver `sabreCommandLength`). */
-export const MAX_COMMAND_LENGTH = 1023;
-/** Caracteres que Sabre cuenta doble en el largo del comando. */
-const DOUBLE_WIDTH = new Set(['!', '%', '$', '&', '¥', '§']);
 
 export interface SabreCommandOptions extends RequestOptions {
   /**
@@ -57,16 +54,6 @@ export function sabreCommandPayload(command: string): string {
  */
 export function commandToken(command: string): string {
   return (command.trim().split(/[¥‡\s]/u)[0] ?? '').slice(0, 4);
-}
-
-/**
- * Largo del comando como lo cuenta Sabre: cada carácter vale 1, salvo `!`, `%`, `$`, `&`, `¥` y
- * `§`, que valen 2. Más de `MAX_COMMAND_LENGTH` y Sabre responde `REQUEST EXCEEDED MAXIMUM LENGTH`.
- */
-export function sabreCommandLength(command: string): number {
-  let length = 0;
-  for (const char of command) length += DOUBLE_WIDTH.has(char) ? 2 : 1;
-  return length;
 }
 
 /** Valida el comando y arma la request. Sin reintento salvo `idempotent: true`. */

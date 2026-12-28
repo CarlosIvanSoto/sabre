@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SabreBusinessError, SabreGatewayError, SabreWarning } from '../src/index.js';
-import { isInstructionCode, queuePlacePayload, signatureLocator } from '../src/queue/queue-place.js';
+import { isInstructionCode } from '../src/queue/instruction-code.js';
+import { queuePlacePayload, signatureLocator } from '../src/queue/queue-place.js';
 import { mockFetch } from './helpers.js';
 import { entry, legacyClient, queueRS, rejection, sentBody, sentTag, sessionOpened, soap, success, xml } from './soap-helpers.js';
 

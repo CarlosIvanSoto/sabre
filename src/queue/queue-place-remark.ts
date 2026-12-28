@@ -1,7 +1,7 @@
 // El remark `QUEUE_PLACE` de Get Booking: dónde se colocó el PNR. Ver
 // ADR-027 (A4) y
 // wiki/entities/booking-management-api.md (Q-090).
-import { isInstructionCode } from './queue-place.js';
+import { isInstructionCode } from './instruction-code.js';
 import { MAX_QUEUE_NUMBER } from './queue-ref.js';
 
 /** Un remark `QUEUE_PLACE` ya separado en sus partes. */

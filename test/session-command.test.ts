@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SabreConfig } from '../src/config.js';
 import { SabreBusinessError, SabreGatewayError, SabreLegacy, SabreSessionError } from '../src/index.js';
-import { commandToken, MAX_COMMAND_LENGTH, sabreCommandLength, sabreCommandPayload, sabreCommandRequest } from '../src/session/command.js';
+import { MAX_COMMAND_LENGTH, sabreCommandLength } from '../src/session/command-length.js';
+import { commandToken, sabreCommandPayload, sabreCommandRequest } from '../src/session/command.js';
 import { mockFetch } from './helpers.js';
 import { entry, fault, hostError, memoryLogger, SESSION_TOKEN, soap, tokenHeader, xml } from './soap-helpers.js';
 

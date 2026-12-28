@@ -4,7 +4,8 @@
 // `removeAirSegments` (#269). Ver ADR-034,
 // wiki/entities/update-itinerary.md y wiki/sources/update-itinerary-*.md.
 import { SabreBusinessError, type SabreBusinessErrorOptions, SabreGatewayError } from '../errors/index.js';
-import { asArray, type SoapResponse, textOf, xmlEscape } from '../http/soap-transport.js';
+import { asArray, type SoapResponse, textOf } from '../http/soap-transport.js';
+import { xmlEscape } from '../http/xml-escape.js';
 import type { SessionRequest } from '../session/session.js';
 
 /** El servicio de los errores de las escrituras de ADR-034, también cuando falla la lectura previa. */

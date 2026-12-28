@@ -3,7 +3,8 @@
 // wiki/sources/display-audit-trail-user-guide-v4.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreBusinessError, SabreGatewayError } from '../errors/index.js';
-import { asArray, respondedAtField, type SoapResponse, textOf, xmlEscape } from '../http/soap-transport.js';
+import { asArray, respondedAtField, type SoapResponse, textOf } from '../http/soap-transport.js';
+import { xmlEscape } from '../http/xml-escape.js';
 import type { SessionRequest } from '../session/session.js';
 
 export const DAILY_SALES_SUMMARY_SERVICE = 'dailySalesSummary';

@@ -12,7 +12,7 @@ export type {
   BuiltCredentialsV3,
 } from './auth/credentials.js';
 export type { OpenSessionOptions, SabreSession } from './session/session.js';
-export { MAX_COMMAND_LENGTH, sabreCommandLength } from './session/command.js';
+export { MAX_COMMAND_LENGTH, sabreCommandLength } from './session/command-length.js';
 export type { SabreCommandOptions, SabreCommandResponse } from './session/command.js';
 export type {
   QueueManagement,
@@ -58,7 +58,7 @@ export type {
   DailySalesTotal,
   DailySalesTransaction,
 } from './reporting/daily-sales-summary.js';
-export { HISTORY_ENTRY_WITHOUT_ACTION } from './reservation/reservation-history.js';
+export { DEFAULT_REMOVABLE_STATUSES, HISTORY_ENTRY_WITHOUT_ACTION } from './reservation/constants.js';
 export type {
   ReservationHistoryAccounting,
   ReservationHistoryFlightSegment,
@@ -74,7 +74,6 @@ export type {
   ConfirmAirSegmentsRequest,
   ConfirmAirSegmentsResult,
 } from './reservation/confirm-air-segments.js';
-export { DEFAULT_REMOVABLE_STATUSES } from './reservation/remove-air-segments.js';
 export type {
   RemoveAirSegmentsOptions,
   RemoveAirSegmentsRequest,

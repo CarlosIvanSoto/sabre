@@ -10,6 +10,7 @@ import type { SabreRawResponseCallback } from './raw-response.js';
 import { type RetryOptions, retryDelay, runWithRetries, sleep, validateRetryOptions } from './retry.js';
 import { AttemptTimeoutError, validateTimeout, withTimeout } from './timeout.js';
 import { utcTimestamp } from './utc-timestamp.js';
+import { xmlEscape } from './xml-escape.js';
 
 /**
  * Status HTTP transitorios cuando la respuesta no trae un sobre SOAP (proxy, balanceador).
@@ -464,10 +465,6 @@ export function respondedAtOf(raw: unknown): string | undefined {
 export function respondedAtField(raw: unknown): { respondedAt?: string } {
   const respondedAt = respondedAtOf(raw);
   return respondedAt === undefined ? {} : { respondedAt };
-}
-
-export function xmlEscape(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 
 function securityHeader(security: SoapSecurity): string {

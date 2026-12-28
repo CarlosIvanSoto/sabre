@@ -3,7 +3,8 @@
 // wiki/sources/place-queue-message-v2-0-4-design.md y wiki/sources/sabre-legacy-client-1-0-8.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreGatewayError, type SabreWarning } from '../errors/index.js';
-import { asArray, respondedAtField, type SoapResponse, xmlEscape } from '../http/soap-transport.js';
+import { asArray, respondedAtField, type SoapResponse } from '../http/soap-transport.js';
+import { xmlEscape } from '../http/xml-escape.js';
 import type { SessionRequest } from '../session/session.js';
 import { attribute, endStep, isEndOfDisplay, isEndOfDisplayResult, node, type QueueStep, textLines } from './queue-access.js';
 import { type QueueRef, queueRefAttribute, toQueueRef } from './queue-ref.js';
@@ -14,12 +15,6 @@ const NAMESPACE = 'http://webservices.sabre.com/sabreXML/2011/10';
 /** Límites del design 2.0.4: hasta 10 colas y hasta 6 localizadores. */
 export const MAX_PLACE_TO = 10;
 export const MAX_PLACE_LOCATORS = 6;
-
-/** Rangos de PIC válidos (`PrefatoryInstructionCode`), según el artículo de selección de colas. */
-const INSTRUCTION_CODE_RANGES: ReadonlyArray<readonly [number, number]> = [
-  [0, 191],
-  [200, 254],
-];
 
 /** Una cola de destino. */
 export interface QueuePlaceTarget {
@@ -80,11 +75,6 @@ export interface ResolvedPlaceTarget {
   queue: QueueRef;
   pcc: string;
   instructionCode?: number;
-}
-
-/** Si un PIC está en los rangos válidos. */
-export function isInstructionCode(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && INSTRUCTION_CODE_RANGES.some(([min, max]) => value >= min && value <= max);
 }
 
 export function queuePlacePayload(to: readonly ResolvedPlaceTarget[], locators: readonly string[] = []): string {

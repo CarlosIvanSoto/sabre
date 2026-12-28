@@ -3,7 +3,8 @@
 // decisiones de la revisión), wiki/entities/create-session.md y gestion-de-sesion-soap.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreError, SabreGatewayError, SabreSessionError, type SabreSessionErrorKind } from '../errors/index.js';
-import { asArray, type SoapRequest, type SoapResponse, type SoapSecurity, type SoapTransport, textOf, xmlEscape } from '../http/soap-transport.js';
+import { asArray, type SoapRequest, type SoapResponse, type SoapSecurity, type SoapTransport, textOf } from '../http/soap-transport.js';
+import { xmlEscape } from '../http/xml-escape.js';
 import { QueueManagement } from '../queue/queue-management.js';
 import { SessionReporting } from '../reporting/session-reporting.js';
 import { SessionReservation } from '../reservation/session-reservation.js';

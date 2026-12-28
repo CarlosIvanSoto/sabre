@@ -48,7 +48,8 @@ jobs:
 
   # Superficie y empaquetado (#321). Una sola versión de Node: ni el reporte ni el tarball dependen
   # de ella. `api:check` compila y falla si la API pública cambió sin actualizar etc/*.api.md
-  # (se actualiza con `npm run api:update`). `lint:package` corre publint y attw sobre el tarball.
+  # (se actualiza con `npm run api:update`). `size:check` falla si una utilidad chica vuelve a arrastrar el
+  # SDK al bundle del navegador (#324). `lint:package` corre publint y attw sobre el tarball.
   package:
     runs-on: ubuntu-latest
     steps:
@@ -59,4 +60,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run api:check
+      - run: npm run size:check
       - run: npm run lint:package

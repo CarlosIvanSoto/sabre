@@ -53,6 +53,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `BookingManagement`, `TicketsManagement`, `QueueManagement`, `SessionReservation`,
   `SessionReporting` and `SabreSession`. These classes are exported only as types: the SDK creates
   them. (#322)
+- Importing a small utility from `sabre-client` no longer pulls the whole SDK into a browser bundle.
+  With esbuild, minified, `sabreCommandLength` goes from 121 KB to 125 bytes, and `Sabre` from 158 KB
+  to 40 KB, because it no longer brings the SOAP code and the XML parser. The package now has one file
+  per module instead of a single `dist/index.js`. The imports and the public API stay the same. In
+  Node.js, the first `import` of the package takes a few milliseconds more. (#324)
 
 ### Removed
 

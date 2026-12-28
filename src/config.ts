@@ -39,7 +39,8 @@ export interface SabreCredentialsV2 {
   password: string;
 }
 
-interface SabreBaseConfig {
+/** What every variant of `SabreConfig` shares: everything except the credentials. */
+export interface SabreConfigBase {
   environment: SabreEnvironment;
   logger?: SabreLogger;
   /** Reintentos por defecto del cliente; cada request puede pisarlos. */
@@ -64,13 +65,13 @@ interface SabreBaseConfig {
 }
 
 /** OAuth Token Create v3 (por defecto). */
-export interface SabreConfigV3 extends SabreBaseConfig {
+export interface SabreConfigV3 extends SabreConfigBase {
   authVersion?: 'v3';
   credentials: SabreCredentials;
 }
 
 /** OAuth Token Create v2. */
-export interface SabreConfigV2 extends SabreBaseConfig {
+export interface SabreConfigV2 extends SabreConfigBase {
   authVersion: 'v2';
   credentials: SabreCredentialsV2;
 }
@@ -79,7 +80,7 @@ export interface SabreConfigV2 extends SabreBaseConfig {
  * OAuth Token Create v2 sin `authVersion` en la config: la versión sale de las credenciales,
  * como las devuelve `buildCredentials({ authVersion: 'v2', … })`.
  */
-export interface SabreConfigV2FromCredentials extends SabreBaseConfig {
+export interface SabreConfigV2FromCredentials extends SabreConfigBase {
   authVersion?: never;
   credentials: SabreCredentialsV2 & { authVersion: 'v2' };
 }
@@ -103,7 +104,7 @@ export interface SabreCredentialsAnyVersion {
  * Config sin `authVersion`, con credenciales de `buildCredentials` cuya versión no se conoce al
  * compilar. La versión sale de la marca de las credenciales en runtime (Q-084, #159).
  */
-export interface SabreConfigFromCredentials extends SabreBaseConfig {
+export interface SabreConfigFromCredentials extends SabreConfigBase {
   authVersion?: never;
   credentials: SabreCredentialsAnyVersion;
 }

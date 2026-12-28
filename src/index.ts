@@ -5,6 +5,7 @@ export { SabreLegacy } from './sabre-legacy.js';
 export { buildCredentials } from './auth/credentials.js';
 export type {
   BuildCredentialsOptions,
+  BuildCredentialsOptionsBase,
   BuildCredentialsOptionsV2,
   BuildCredentialsOptionsV3,
   BuiltCredentialsV2,
@@ -67,26 +68,26 @@ export type {
   ReservationHistoryText,
   ReservationHistoryTransaction,
 } from './reservation/reservation-history.js';
-export { CONFIRM_AIR_SEGMENTS_OPERATION } from './reservation/confirm-air-segments.js';
+export type { AirSegmentUpdateOptions } from './reservation/air-segment-update.js';
 export type {
   ConfirmAirSegmentsOptions,
   ConfirmAirSegmentsRequest,
   ConfirmAirSegmentsResult,
 } from './reservation/confirm-air-segments.js';
-export { DEFAULT_REMOVABLE_STATUSES, REMOVE_AIR_SEGMENTS_OPERATION } from './reservation/remove-air-segments.js';
+export { DEFAULT_REMOVABLE_STATUSES } from './reservation/remove-air-segments.js';
 export type {
   RemoveAirSegmentsOptions,
   RemoveAirSegmentsRequest,
   RemoveAirSegmentsResult,
 } from './reservation/remove-air-segments.js';
-export { SabreReservationUpdateError, UPDATE_RESERVATION_SERVICE } from './reservation/stl-reservation.js';
+export { SabreReservationUpdateError } from './reservation/stl-reservation.js';
 export type {
   ReservationAirSegment,
   ReservationUpdateErrorReason,
   ReservationUpdateWarning,
   SabreReservationUpdateErrorOptions,
 } from './reservation/stl-reservation.js';
-export { SabreTripSearchError, TRIP_SEARCH_MAX_ITEMS } from './reservation/search-by-update-date.js';
+export { SabreTripSearchError } from './reservation/search-by-update-date.js';
 export type {
   SabreTripSearchErrorOptions,
   SearchByUpdateDateOptions,
@@ -118,6 +119,7 @@ export type {
   QueueParagraphPassenger,
   QueueParagraphReceivedFrom,
   QueueParagraphSegment,
+  QueueParagraphSegmentBase,
   QueueParagraphTicketing,
   QueueParagraphTicketingEntry,
 } from './queue/queue-paragraph.js';
@@ -130,11 +132,9 @@ export type {
 export type {
   GetSeatsRequest,
   GetSeatsResponse,
-  RawSeatAvailabilityRs,
   Seat,
   SeatAvailabilityByPayloadRq,
   SeatAvailabilityByPnrLocatorRq,
-  SeatAvailabilityIssue,
   SeatAvailabilityResponse,
   SeatCabinCompartment,
   SeatCabinFacility,
@@ -201,15 +201,14 @@ export type {
   FulfillTicketsRequest,
   FulfillTicketsResponse,
   PriceQuoteHandlingMethod,
-  RawFulfillTicketsResponse,
 } from './tickets/fulfill-tickets.js';
 export type { VerifiedTicket, VerifyTicketsOptions, VerifyTicketsRequest, VerifyTicketsResponse } from './tickets/verify-tickets.js';
 export type {
-  RawVoidTicketsResponse,
   VoidTicketsByBookingRequest,
   VoidTicketsByNumberRequest,
   VoidTicketsOptions,
   VoidTicketsRequest,
+  VoidTicketsRequestBase,
   VoidTicketsRequestEcho,
   VoidTicketsResponse,
 } from './tickets/void-tickets.js';
@@ -217,7 +216,6 @@ export type {
   Booking,
   CreateBookingOptions,
   CreateBookingResponse,
-  CreateBookingResponseError,
 } from './booking/create-booking.js';
 export type {
   BookContactInformation,
@@ -262,14 +260,14 @@ export type {
   FlightTicketOperation,
   RefundDocumentsType,
 } from './booking/cancel-booking.js';
-export type { BookingResponseError } from './booking/booking-errors.js';
 export { buildBookingFlightDetails } from './booking/flight-details.js';
-export type { BookingFlightDetailsSource, BookingSeatSelection, PricedSeat } from './booking/flight-details.js';
+export type { BookingFlightDetailsSource, BookingSeatSelection } from './booking/flight-details.js';
 export type {
   SabreAuthVersion,
   SabreConfig,
-  SabreConfigV2,
+  SabreConfigBase,
   SabreConfigFromCredentials,
+  SabreConfigV2,
   SabreConfigV2FromCredentials,
   SabreConfigV3,
   SabreCredentials,
@@ -286,6 +284,7 @@ export type {
   BaggageAllowanceDesc,
   BaggageInformation,
   CurrencyConversion,
+  DescriptorRef,
   Fare,
   FareComponent,
   FareComponentDesc,
@@ -306,7 +305,6 @@ export type {
   PassengerInfo,
   PassengerTotalFare,
   PricingInformation,
-  Ref,
   ScheduleCarrier,
   ScheduleDesc,
   ScheduleEndpoint,

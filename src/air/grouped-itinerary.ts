@@ -74,7 +74,7 @@ export interface LegDesc {
  * tramo para la salida de este vuelo (conexión al día siguiente). Visto en sandbox, sin
  * documentar en los ejemplos de Sabre.
  */
-export interface LegScheduleRef extends Ref {
+export interface LegScheduleRef extends DescriptorRef {
   departureDateAdjustment?: number;
 }
 
@@ -160,7 +160,7 @@ export interface BaggageAllowanceDesc {
 // ---------------------------------------------------------------------------
 
 /** Referencia a un descriptor por su `id`. */
-export interface Ref {
+export interface DescriptorRef {
   ref: number;
 }
 
@@ -238,64 +238,35 @@ export interface FareMessage {
 // Respuesta tal cual la manda Sabre (con `ref`). Interna: el SDK expone la desnormalizada.
 // ---------------------------------------------------------------------------
 
-export interface RawFareComponent extends Ref {
+export interface RawFareComponent extends DescriptorRef {
   beginAirport?: string;
   endAirport?: string;
   segments?: Array<{ segment: FareComponentSegmentDetail }>;
 }
 
-export interface RawBaggageInformation {
-  provisionType?: string;
-  airlineCode?: string;
-  /** Índices de segmento, no referencias a descriptores. */
-  segments?: Array<{ id: number }>;
-  allowance?: Ref;
+export interface RawBaggageInformation extends Omit<BaggageInformation, 'allowance'> {
+  allowance?: DescriptorRef;
 }
 
-export interface RawPassengerInfo {
-  passengerType: string;
-  passengerNumber?: number;
-  nonRefundable?: boolean;
+export interface RawPassengerInfo extends Omit<PassengerInfo, 'fareComponents' | 'taxes' | 'taxSummaries' | 'obFees' | 'baggageInformation'> {
   fareComponents?: RawFareComponent[];
-  taxes?: Ref[];
-  taxSummaries?: Ref[];
-  obFees?: Ref[];
-  currencyConversion?: CurrencyConversion;
-  passengerTotalFare?: PassengerTotalFare;
+  taxes?: DescriptorRef[];
+  taxSummaries?: DescriptorRef[];
+  obFees?: DescriptorRef[];
   baggageInformation?: RawBaggageInformation[];
-  // Vistos solo en Revalidate Itinerary.
-  fareMessages?: FareMessage[];
-  fareCalcLine?: { info: string };
 }
 
-export interface RawFare {
-  mandatoryInd?: boolean;
-  validatingCarrierCode?: string;
-  vita?: boolean;
-  eTicketable?: boolean;
-  lastTicketDate?: string;
-  lastTicketTime?: string;
-  governingCarriers?: string;
+export interface RawFare extends Omit<Fare, 'passengerInfoList' | 'validatingCarriers'> {
   passengerInfoList: Array<{ passengerInfo: RawPassengerInfo }>;
-  totalFare?: TotalFare;
-  validatingCarriers?: Ref[];
+  validatingCarriers?: DescriptorRef[];
 }
 
-export interface RawPricingInformation {
-  pricingSubsource?: string;
-  /** P. ej. `ATPCO`. Visto en Revalidate y en sandbox de BFM. */
-  distributionModel?: string;
+export interface RawPricingInformation extends Omit<PricingInformation, 'fare'> {
   fare: RawFare;
 }
 
-export interface RawItinerary {
-  id: number;
-  pricingSource?: string;
-  /** Visto solo en Revalidate Itinerary. */
-  currentItinerary?: boolean;
-  /** Visto en sandbox de BFM; significado sin confirmar. */
-  diversitySwapper?: { weighedPrice?: number };
-  legs: Ref[];
+export interface RawItinerary extends Omit<Itinerary, 'legs' | 'pricingInformation'> {
+  legs: DescriptorRef[];
   pricingInformation: RawPricingInformation[];
 }
 
@@ -344,28 +315,57 @@ export interface FareComponent extends Omit<FareComponentDesc, 'segments'> {
   segments?: FareComponentSegment[];
 }
 
-export interface BaggageInformation extends Omit<RawBaggageInformation, 'allowance'> {
+export interface BaggageInformation {
+  provisionType?: string;
+  airlineCode?: string;
+  /** Índices de segmento, no referencias a descriptores. */
+  segments?: Array<{ id: number }>;
   allowance?: BaggageAllowanceDesc;
 }
 
-export interface PassengerInfo extends Omit<RawPassengerInfo, 'fareComponents' | 'taxes' | 'taxSummaries' | 'obFees' | 'baggageInformation'> {
+export interface PassengerInfo {
+  passengerType: string;
+  passengerNumber?: number;
+  nonRefundable?: boolean;
   fareComponents?: FareComponent[];
   taxes?: TaxDesc[];
   taxSummaries?: TaxSummaryDesc[];
   obFees?: ObFeeDesc[];
+  currencyConversion?: CurrencyConversion;
+  passengerTotalFare?: PassengerTotalFare;
   baggageInformation?: BaggageInformation[];
+  // Vistos solo en Revalidate Itinerary.
+  fareMessages?: FareMessage[];
+  fareCalcLine?: { info: string };
 }
 
-export interface Fare extends Omit<RawFare, 'passengerInfoList' | 'validatingCarriers'> {
+export interface Fare {
+  mandatoryInd?: boolean;
+  validatingCarrierCode?: string;
+  vita?: boolean;
+  eTicketable?: boolean;
+  lastTicketDate?: string;
+  lastTicketTime?: string;
+  governingCarriers?: string;
   passengerInfoList: Array<{ passengerInfo: PassengerInfo }>;
+  totalFare?: TotalFare;
   validatingCarriers?: ValidatingCarrierDesc[];
 }
 
-export interface PricingInformation extends Omit<RawPricingInformation, 'fare'> {
+export interface PricingInformation {
+  pricingSubsource?: string;
+  /** P. ej. `ATPCO`. Visto en Revalidate y en sandbox de BFM. */
+  distributionModel?: string;
   fare: Fare;
 }
 
-export interface Itinerary extends Omit<RawItinerary, 'legs' | 'pricingInformation'> {
+export interface Itinerary {
+  id: number;
+  pricingSource?: string;
+  /** Visto solo en Revalidate Itinerary. */
+  currentItinerary?: boolean;
+  /** Visto en sandbox de BFM; significado sin confirmar. */
+  diversitySwapper?: { weighedPrice?: number };
   legs: Leg[];
   pricingInformation: PricingInformation[];
 }
@@ -447,7 +447,7 @@ class Resolver {
     };
   }
 
-  #leg(ref: Ref): Leg {
+  #leg(ref: DescriptorRef): Leg {
     const leg = this.#merge(this.#legs, 'legDescs', ref);
     return { ...leg, schedules: leg.schedules.map((schedule) => this.#merge(this.#schedules, 'scheduleDescs', schedule)) };
   }
@@ -498,7 +498,7 @@ class Resolver {
   }
 
   /** `{ ref, ...resto }` → `{ ...descriptor, ...resto }`. */
-  #merge<T extends { id: number }>(index: Map<number, T>, kind: string, ref: Ref): T {
+  #merge<T extends { id: number }>(index: Map<number, T>, kind: string, ref: DescriptorRef): T {
     const { ref: id, ...site } = ref;
     return { ...this.#lookup(index, kind, id), ...site };
   }

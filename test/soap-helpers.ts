@@ -7,9 +7,10 @@ import type { SabreLogger } from '../src/logging/index.js';
 import { config, mockFetch } from './helpers.js';
 
 // Valores de ejemplo para los campos de PCC. Si un test o un ejemplo necesita otro, invéntalo y agrégalo aquí.
-export const EXAMPLE_PCCS = (
-  '7TZA 9XXX A1B AB12 ABC ABC1 ABCD BX3 FSG G7HE H7QZ HDQ IH9A IPC1 K2LM MEX P8A P8AB P8QA P8X1 PCC1 Q1W Q1W2 T9PK X9XX XXX XXXX Z9Y8 Z9Z9 ZZ99 ZZ9Z ZZZZ'
-).split(' ');
+export const EXAMPLE_PCCS =
+  '7TZA 9XXX A1B AB12 ABC ABC1 ABCD BX3 FSG G7HE H7QZ HDQ IH9A IPC1 K2LM MEX P8A P8AB P8QA P8X1 PCC1 Q1W Q1W2 T9PK X9XX XXX XXXX Z9Y8 Z9Z9 ZZ99 ZZ9Z ZZZZ'.split(
+    ' ',
+  );
 
 export const SESSION_TOKEN = 'Shared/IDL:IceSess\\/SessMgr:1\\.0.IDL/Common/!ICESMS\\/RESG!ICESMSLB\\/RES.LB!-3142469889442586496!1404637!0';
 export const NEW_TOKEN = 'Shared/IDL:IceSess\\/SessMgr:1\\.0.IDL/Common/!ICESMS\\/CERTG!ICESMSLB\\/CRT.LB!-3206400065398209398!380374!0';

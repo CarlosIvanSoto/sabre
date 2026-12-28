@@ -5,6 +5,8 @@ on:
     branches: [main, rewrite-v0.3]
   pull_request:
     branches: [main, rewrite-v0.3]
+  # publish.yml corre estos mismos jobs antes de publicar (#329).
+  workflow_call:
 
 # Token de solo lectura para todos los jobs (#319). Un job que necesite escribir lo declara él mismo.
 permissions:

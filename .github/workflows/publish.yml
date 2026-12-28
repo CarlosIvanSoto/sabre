@@ -1,0 +1,114 @@
+name: Publish
+
+# Publicación en npm con trusted publishing (OIDC) y provenance (#329, ADR-035). No hay ningún token
+# guardado. El nombre de este archivo y el del environment `npm` están registrados en npmjs.com: si
+# cambian, hay que actualizar allí el trusted publisher. Pasos en CONTRIBUTING.md, «Publishing».
+#
+# Solo arranca a mano. No se dispara al empujar un tag: subir un tag no debe publicar nada.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'publish: publica la versión de package.json. promote: mueve un dist-tag a una versión ya publicada.'
+        type: choice
+        options: [publish, promote]
+        default: publish
+      version:
+        description: 'Versión, sin «v» (p. ej. 1.2.3 o 1.2.3-rc.0).'
+        type: string
+        required: true
+      dist_tag:
+        description: 'Dist-tag de npm. Para pasar a latest una versión ya publicada: promote y latest.'
+        type: choice
+        options: [next, latest]
+        default: next
+
+# Lo ve quien aprueba el despliegue.
+run-name: ${{ inputs.action }} ${{ inputs.version }} en ${{ inputs.dist_tag }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  # Antes que nada, para no pedir una aprobación que va a fallar.
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - run: node scripts/check-release.mjs
+        env:
+          RELEASE_ACTION: ${{ inputs.action }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_DIST_TAG: ${{ inputs.dist_tag }}
+
+  # Los mismos jobs de la CI, sobre el commit que se va a publicar.
+  ci:
+    if: inputs.action == 'publish'
+    needs: preflight
+    uses: ./.github/workflows/ci.yml
+
+  # Arma el tarball en un job sin `id-token`: los scripts de las dependencias no corren nunca con
+  # permiso para publicar. Sin caché de npm, para no construir lo publicado desde una caché ajena.
+  pack:
+    if: inputs.action == 'publish'
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - run: npm ci
+      # `npm pack` no corre `prepublishOnly`: hay que compilar antes.
+      - run: npm run build
+      - run: npm pack
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: sabre-client-*.tgz
+          if-no-files-found: error
+
+  publish:
+    if: inputs.action == 'publish'
+    needs: pack
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      # Node 24.24.0 trae npm 11.21.3. Trusted publishing pide npm >= 11.5.1; `dist-tag`, >= 11.21.0.
+      # Sin `registry-url`: escribiría un .npmrc que espera un token.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.24.0'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+      # `--provenance` explícito: sin él, si npm no puede generarla publica igual, sin avisar.
+      - run: npm publish "./sabre-client-$VERSION.tgz" --tag "$DIST_TAG" --provenance --access public
+        env:
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.dist_tag }}
+
+  promote:
+    if: inputs.action == 'promote'
+    needs: preflight
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.24.0'
+      - run: npm dist-tag add "sabre-client@$VERSION" "$DIST_TAG"
+        env:
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.dist_tag }}

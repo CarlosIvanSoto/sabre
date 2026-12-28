@@ -144,4 +144,41 @@ a branch you plan to squash.
 ## Publishing
 
 Only the maintainer publishes. A pull request may prepare the version number and the CHANGELOG entry;
-the tag, `npm publish` and `npm dist-tag` are run by the maintainer.
+starting a publication, approving it and pushing the tag are up to the maintainer.
+
+Releases go out from the [Publish workflow](.github/workflows/publish.yml) with npm
+[trusted publishing](https://docs.npmjs.com/trusted-publishers) and provenance. There is no npm token
+in the repository or in GitHub.
+
+1. Merge the pull request that sets the version in `package.json` and `src/index.ts` and dates its
+   CHANGELOG section.
+2. In Actions, open **Publish** and choose **Run workflow** on `main`, with `publish`, the version and
+   the dist-tag (`next` by default). If `main` has moved on since the release commit, push the
+   `v<version>` tag on that commit first and run the workflow on the tag.
+3. Approve the deployment to the `npm` environment.
+4. Check the result with `npm view sabre-client dist-tags`, install the published version, and push
+   the `v<version>` tag if it does not exist yet.
+
+To move a published version to `latest`, run the same workflow with `promote`, that version and
+`latest`.
+
+### One-time setup
+
+In this order. npm does not validate a trusted publisher when you save it, and a new one expires if
+nothing is published with it within two days, so do step 2 when a release is ready.
+
+1. GitHub, **Settings → Environments → New environment**, named `npm`. Do it before the first run:
+   a workflow that names a missing environment creates it with no protection.
+   - **Required reviewers**: the maintainer. Leave **Prevent self-review** off, or a single
+     maintainer cannot approve their own run.
+   - **Deployment branches and tags → Selected branches and tags**: branch `main` and tag `v*`.
+   - Turn off **Allow administrators to bypass configured protection rules**.
+2. npmjs.com, **sabre-client → Settings → Trusted Publisher → GitHub Actions**:
+   - Organization or user `CarlosIvanSoto`, repository `sabre`, workflow filename `publish.yml`,
+     environment `npm`. All fields are case-sensitive.
+   - Allowed actions: **`npm publish`** and **`npm dist-tag`**. Both are off by default.
+3. After the first successful publication, npmjs.com, **Settings → Publishing access → Require
+   two-factor authentication and disallow tokens**, and revoke any npm automation token that is left.
+
+Renaming `publish.yml` or the environment breaks publishing until the trusted publisher is created
+again.

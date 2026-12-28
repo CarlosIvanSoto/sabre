@@ -18,6 +18,18 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `bargainFinderMax`, `revalidateItinerary` and `getSeats`. (#326)
 - `fake.ticketing.next({ fulfill, void })` chooses the next ticketing outcome on a fake that is
   already running. It goes before the outcomes still pending. (#326)
+- `isSabreError(error)` tells whether an error is a `SabreError` or one of its subclasses,
+  `SabreWarning` included. The `TypeError` that the SDK throws for invalid input is not one: it gives
+  `false`. Unlike `instanceof SabreError`, it also works with two copies of the package: two versions
+  in `node_modules`, or a client kept across a hot reload. Both copies have to be this version or
+  later. `instanceof` works as before. (#322)
+- The interfaces that the public types extend now have a public name: `SabreConfigBase`,
+  `BuildCredentialsOptionsBase`, `VoidTicketsRequestBase`, `QueueParagraphSegmentBase` and
+  `AirSegmentUpdateOptions`. (#322)
+- `sabre-client/testing` also exports, as types, those of the main entry that its own types mention:
+  `SabreUncertainOutcomeReason`, `TripSearchErrorReason`, `QueueActivityCounters`, `QueueRef`,
+  `DailySalesTransaction`, `DailySalesPayments`, `DailySalesPaymentDetail` and the
+  `ReservationHistory*` ones (`Transaction`, `FlightSegment`, `Seat`, `Text` and `Accounting`). (#322)
 
 ### Changed
 
@@ -37,6 +49,29 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - In the `sabre-client/testing` fake, `booking.get` returns the flights and seats sent to
   `booking.create`, with `startDate` on the first departure, instead of `XX100`, `XX101`… Bookings
   seeded in `bookings` stay the same. (#326)
+- The type declarations no longer show the internal constructors and methods of `Air`,
+  `BookingManagement`, `TicketsManagement`, `QueueManagement`, `SessionReservation`,
+  `SessionReporting` and `SabreSession`. These classes are exported only as types: the SDK creates
+  them. (#322)
+
+### Removed
+
+- **BREAKING**: 11 exports of `sabre-client` that no public function takes or returns, or that are
+  internal values, and one rename. Only the names change: every method behaves as before. (#322)
+
+  | Before | Use instead |
+  | --- | --- |
+  | `Ref` | `DescriptorRef` (renamed) |
+  | `RawFulfillTicketsResponse` | `FulfillTicketsResponse`, what `tickets.fulfill` returns. To parse the `body` of `onRawResponse`, declare your own type |
+  | `RawVoidTicketsResponse` | `VoidTicketsResponse`, what `tickets.void` returns. Same for the raw `body` |
+  | `RawSeatAvailabilityRs` | `GetSeatsResponse`, what `air.getSeats` returns. Same for the raw `body` |
+  | `BookingResponseError`, `CreateBookingResponseError` | `SabreBusinessError` for errors and `SabreWarning` for warnings. For the raw `body`, your own type |
+  | `SeatAvailabilityIssue` | `SabreBusinessError` for errors and `SabreWarning` for warnings. For the raw `body`, your own type |
+  | `PricedSeat` | No replacement: internal data of `buildBookingFlightDetails` |
+  | `UPDATE_RESERVATION_SERVICE` | The literal `'updateReservation'` |
+  | `CONFIRM_AIR_SEGMENTS_OPERATION` | The literal `'reservation.confirmAirSegments'` |
+  | `REMOVE_AIR_SEGMENTS_OPERATION` | The literal `'reservation.removeAirSegments'` |
+  | `TRIP_SEARCH_MAX_ITEMS` | Leave out `maxItems` to ask for the maximum (`800` today) |
 
 ## [0.10.0] - 2026-12-18
 

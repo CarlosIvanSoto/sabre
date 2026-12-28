@@ -28,10 +28,88 @@ export function createAnonymizer(options?: AnonymizerOptions): Anonymizer;
 export function createQueueFake(options?: QueueFakeOptions): QueueFake;
 
 // @public
+export interface DailySalesPaymentDetail {
+    // (undocumented)
+    amount: string;
+    // (undocumented)
+    cardType?: string;
+    category: string;
+    // (undocumented)
+    fop: string;
+}
+
+// @public (undocumented)
+export interface DailySalesPayments {
+    // (undocumented)
+    currencyCode: string;
+    // (undocumented)
+    details: DailySalesPaymentDetail[];
+    // (undocumented)
+    total: string;
+}
+
+// @public
+export interface DailySalesTransaction {
+    // (undocumented)
+    agentPseudoCity?: string;
+    // (undocumented)
+    agentSine: string;
+    // (undocumented)
+    airline: {
+        code: string;
+        number?: string;
+    };
+    // (undocumented)
+    automatedRefund?: boolean;
+    // (undocumented)
+    commission?: {
+        amount?: string;
+        percent?: string;
+    };
+    // (undocumented)
+    documentNumber: string;
+    documentStatusCode?: string;
+    documentType: 'TKT' | 'EMD' | 'RFD' | 'RFND' | 'RFEMD' | 'MCO' | (string & {});
+    // (undocumented)
+    electronicDocument?: boolean;
+    // (undocumented)
+    itineraryType?: 'D' | 'I' | (string & {});
+    // (undocumented)
+    lastConjunctiveDocumentNumber?: string;
+    // (undocumented)
+    nonInteractive?: boolean;
+    // (undocumented)
+    passengerName?: string;
+    // (undocumented)
+    payments?: DailySalesPayments;
+    // (undocumented)
+    pnrLocator?: string;
+    // (undocumented)
+    settlementType: string;
+    // (undocumented)
+    stockType?: string;
+    // (undocumented)
+    transactionCode: 'SALE' | 'RFND' | 'CNCL' | 'VOID' | (string & {});
+    transactionDateTime: string;
+}
+
+// @public
 export function isSafeHostLine(line: string): boolean;
 
 // @public
 export const QUEUE_FAKE_SELECTION_FUNCTIONS: readonly ["QD", "AK", "AL", "PI", "AC"];
+
+// @public
+export interface QueueActivityCounters {
+    ended: number;
+    ignored: number;
+    leftMessageToContact: number;
+    moved: number;
+    numMessages: number;
+    removed: number;
+    transferred: number;
+    unableToReach: number;
+}
 
 // @public (undocumented)
 export interface QueueFake {
@@ -87,7 +165,7 @@ export interface QueueFakeCall {
 }
 
 // @public
-export type QueueFakeCommand = 'open' | 'close' | 'ping' | 'count' | 'access' | 'list' | 'ignore' | 'remove' | 'exit' | 'place' | 'activity' | 'history' | 'dailySalesSummary' | 'tripSearch' | ReservationUpdateFakeCommand | BookingFakeCommand;
+export type QueueFakeCommand = 'open' | 'close' | 'ping' | 'count' | 'access' | 'list' | 'ignore' | 'remove' | 'exit' | 'place' | 'activity' | 'history' | 'dailySalesSummary' | 'tripSearch' | 'getReservation' | 'updateReservation' | 'ignoreTransaction' | 'token' | 'createBooking' | 'getBooking' | 'cancelBooking' | 'fulfill' | 'voidTickets' | 'bargainFinderMax' | 'revalidateItinerary' | 'getSeats';
 
 // @public
 export interface QueueFakeDailySalesDay {
@@ -288,6 +366,11 @@ export const queueFixtures: Readonly<{
 }>;
 
 // @public
+export type QueueRef = number | string | {
+    name: string;
+};
+
+// @public
 export interface RecordedFixture {
     recordedAt: string;
     // (undocumented)
@@ -302,6 +385,91 @@ export interface RecordedResponse {
     // (undocumented)
     status: number;
 }
+
+// @public
+export interface ReservationHistoryAccounting {
+    action?: string;
+    linkCode?: string;
+    type?: string;
+}
+
+// @public
+export interface ReservationHistoryFlightSegment {
+    action: string;
+    arrivalDateTime?: string;
+    bookingClass?: string;
+    departureDateTime?: string;
+    destination?: string;
+    flightNumber?: string;
+    marketingAirline?: string;
+    numberInParty?: number;
+    origin?: string;
+    status?: string;
+    supplierRef?: string;
+}
+
+// @public
+export interface ReservationHistorySeat {
+    action: string;
+    bookingClass?: string;
+    departureDate?: string;
+    destination?: string;
+    flightNumber?: string;
+    marketingAirline?: string;
+    number?: string;
+    origin?: string;
+    status?: string;
+    type?: string;
+}
+
+// @public
+export interface ReservationHistoryText {
+    action: string;
+    text: string;
+}
+
+// @public
+export interface ReservationHistoryTransaction {
+    aaaPcc?: string;
+    accounting: ReservationHistoryAccounting[];
+    agent?: string;
+    agentDutyCode?: string;
+    agentFunctionCode?: string;
+    createdAt?: string;
+    flightSegments: ReservationHistoryFlightSegment[];
+    generalInfo: ReservationHistoryText[];
+    pcc?: string;
+    receivedFrom?: string;
+    remarks: ReservationHistoryText[];
+    rph?: number;
+    seats: ReservationHistorySeat[];
+}
+
+// @public
+export type SabreUncertainOutcomeReason = 'UNABLE_TO_RETRIEVE_TICKETS' | 'FULFILLMENT_NOT_CONFIRMED' | 'INTERNAL_SERVER_TIMEOUT' | 'DOWNLINE_SERVICE_ERROR' | 'PAYMENT_CARD_ISSUE' | 'END_TRANSACTION_PROBLEM' | 'NOT_COMMITTED' | 'TRANSPORT' | 'GATEWAY_5XX' | 'UNPARSEABLE' | 'ABORTED'
+/**
+* `PREVIOUS ENTRY ACTIVE` como `stl:Error` en una escritura con End Transaction
+* (`reservation.confirmAirSegments`, `reservation.removeAirSegments`): Sabre ya agotó sus
+* reintentos internos y una entrada del mismo request puede seguir en curso. Como SOAP fault es
+* `GATEWAY_5XX`.
+*/
+| 'PREVIOUS_ENTRY_ACTIVE'
+/**
+* Un `UpdateReservationRQ` de ADR-034 que Sabre rechazó con `Errors`, pero con evidencia de que
+* una parte se aplicó: un `Results/UpdateResult` `SUCCESS` (`reservation.removeAirSegments` o
+* `reservation.confirmAirSegments`), o, en `removeAirSegments`, un segmento pedido que ya no
+* está en un `Reservation` que trae segmentos aéreos. Sin `IgnoreTransaction`: lo commiteado no
+* se deshace.
+*
+* También un void que anuló solo una parte, con los anulados en `tickets`: en `booking.cancel` con
+* `VOID` y en `tickets.void`, un error junto con `voidedTickets` (va en `cause`); en
+* `tickets.void`, además, menos boletos que los pedidos o un aviso `UNABLE_TO_VOID_TICKET`, sin
+* `ALLOW_PARTIAL_CANCEL`.
+*/
+| 'PARTIALLY_APPLIED';
+
+// @public
+export type TripSearchErrorReason = 'NO_PRIMARY_CRITERIA' | 'CRITERIA_TOO_WEAK' | 'TOO_MANY_RESULTS' | 'SEARCH_TIMEOUT' | 'PCC_NOT_ACCESSIBLE' | 'UNKNOWN';
 
 // (No @packageDocumentation comment for this package)
 

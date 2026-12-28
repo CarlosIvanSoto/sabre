@@ -8,13 +8,7 @@
 // `QUEUE SELECTED WAS EMPTY`, el fin de cola en el `Paragraph`, `place` dentro de una cola que
 // mueve el PNR y devuelve el siguiente, y los errores de host con el código en `ShortText`.
 import { XMLParser } from 'fast-xml-parser';
-import {
-  type BookingFakeCommand,
-  createBookingHandler,
-  type QueueFakeBooking,
-  type QueueFakeTicketing,
-  type QueueFakeTicketingControl,
-} from './booking-fake.js';
+import { createBookingHandler, type QueueFakeBooking, type QueueFakeTicketing, type QueueFakeTicketingControl } from './booking-fake.js';
 import { END_OF_DISPLAY, OFF_QUEUE, QUEUE_EMPTY } from '../queue/queue-access.js';
 import { parseQueueParagraph } from '../queue/queue-paragraph.js';
 import { signatureLocator } from '../queue/queue-place.js';
@@ -26,7 +20,6 @@ import {
   createReservationUpdateHandler,
   type QueueFakeAirSegment,
   type QueueFakeReservationUpdate,
-  type ReservationUpdateFakeCommand,
   type ReservationUpdateReply,
 } from './reservation-update-fake.js';
 import type {
@@ -193,8 +186,18 @@ export type QueueFakeCommand =
   | 'history'
   | 'dailySalesSummary'
   | 'tripSearch'
-  | ReservationUpdateFakeCommand
-  | BookingFakeCommand;
+  | 'getReservation'
+  | 'updateReservation'
+  | 'ignoreTransaction'
+  | 'token'
+  | 'createBooking'
+  | 'getBooking'
+  | 'cancelBooking'
+  | 'fulfill'
+  | 'voidTickets'
+  | 'bargainFinderMax'
+  | 'revalidateItinerary'
+  | 'getSeats';
 
 export interface QueueFakeCall {
   command: QueueFakeCommand;

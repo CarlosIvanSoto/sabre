@@ -1,4 +1,5 @@
 export {
+  isSabreError,
   SabreBusinessError,
   SabreError,
   SabreGatewayError,

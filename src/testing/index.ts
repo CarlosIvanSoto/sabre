@@ -36,3 +36,17 @@ export type { Anonymizer, AnonymizerLeak, AnonymizerOptions } from './anonymize.
 export { queueFakePnrs } from './fixture-pnrs.js';
 export { queueFixtures } from './fixtures.js';
 export type { RecordedFixture, RecordedResponse } from './fixtures.js';
+// Tipos de la entrada principal que aparecen en las firmas del fake: se reexportan para que quien
+// solo importa `sabre-client/testing` pueda nombrarlos (#322).
+export type { SabreUncertainOutcomeReason } from '../errors/index.js';
+export type { QueueActivityCounters } from '../queue/queue-activity.js';
+export type { QueueRef } from '../queue/queue-ref.js';
+export type { DailySalesPaymentDetail, DailySalesPayments, DailySalesTransaction } from '../reporting/daily-sales-summary.js';
+export type {
+  ReservationHistoryAccounting,
+  ReservationHistoryFlightSegment,
+  ReservationHistorySeat,
+  ReservationHistoryText,
+  ReservationHistoryTransaction,
+} from '../reservation/reservation-history.js';
+export type { TripSearchErrorReason } from '../reservation/search-by-update-date.js';

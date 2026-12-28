@@ -1,5 +1,12 @@
 // Jerarquía de errores del SDK. Ver sabre-wiki/wiki/sdk/manejo-y-mapeo-de-errores.md.
 
+/**
+ * Marca de todos los errores del SDK. Está en el registro global de símbolos (`Symbol.for`), así que
+ * dos copias del paquete comparten la misma, y no depende de la clase ni de `name` (ADR-011, Q-083).
+ * No cambiarla: una copia con otra marca dejaría de reconocer los errores de las demás.
+ */
+const SABRE_ERROR_BRAND = Symbol.for('sabre-client.SabreError');
+
 export interface SabreErrorOptions {
   /** Si la política de reintentos puede volver a intentar la operación. */
   retryable: boolean;
@@ -29,12 +36,27 @@ export class SabreError extends Error {
       writable: false,
       configurable: false,
     });
+    // Sin declararla en el tipo: es interna, y no enumerable para no salir en logs ni spreads.
+    Object.defineProperty(this, SABRE_ERROR_BRAND, { value: true, enumerable: false, writable: false, configurable: false });
   }
 
   toJSON(): Record<string, unknown> {
     const fields: Record<string, unknown> = Object.fromEntries(Object.entries(this));
     return { ...fields, name: this.name, message: this.message };
   }
+}
+
+/**
+ * Whether `error` was created by the SDK: a `SabreError` or any of its subclasses, `SabreWarning`
+ * included.
+ *
+ * Unlike `instanceof`, it also works when the error comes from another copy of `sabre-client`: two
+ * versions in `node_modules`, or a client kept across a hot reload. There, tell the classes apart by
+ * `name` (`error.name === 'SabreBusinessError'`), because `instanceof` is `false`. The other copy has
+ * to be 0.11.0 or later: older errors do not carry the mark.
+ */
+export function isSabreError(error: unknown): error is SabreError {
+  return typeof error === 'object' && error !== null && (error as Record<symbol, unknown>)[SABRE_ERROR_BRAND] === true;
 }
 
 export type SabreProtocol = 'rest' | 'soap';

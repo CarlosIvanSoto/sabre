@@ -9,7 +9,9 @@ export default defineConfig({
   format: ['esm'],
   platform: 'neutral',
   target: 'es2022',
-  dts: true,
+  // `stripInternal` saca de los .d.ts lo marcado `@internal` (#322): los constructores y métodos con los
+  // que el SDK arma sus clases, que exponían el transporte. El JavaScript no cambia.
+  dts: { compilerOptions: { stripInternal: true } },
   splitting: false,
   clean: true,
   sourcemap: true,

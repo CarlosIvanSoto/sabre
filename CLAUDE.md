@@ -32,10 +32,9 @@ anterior está en `wiki/comparisons/rewrite-vs-main.md`.
 - `etc/*.api.md` son los reportes de API Extractor de las tres entradas (`sabre-client`,
   `/testing`, `/anonymize`). La CI falla si la API cambia y el reporte no. Si el cambio es
   intencional: `npm run api:update` y subir los reportes en el mismo PR.
-- `ae-forgotten-export` (símbolos de firmas públicas que no se exportan) sale como warning en la
-  consola, pero no entra al reporte: lleva números de línea del `.d.ts` y un cambio solo de JSDoc
-  haría fallar `api:check`. Se vuelve a activar (`addToApiReportFile: true` en
-  `config/api-extractor/base.json`) cuando #322 deje en cero los símbolos olvidados.
+- Todo símbolo que aparezca en una firma pública se exporta o se saca de la firma: si no,
+  `ae-forgotten-export` hace fallar `api:check` y también `api:update`. Lo que arma el SDK por dentro se marca
+  `@internal`, y `stripInternal` (`tsup.config.ts`) lo saca de los `.d.ts` (#322).
 - `npm run lint:package` corre `publint` y `attw` sobre el tarball. Usa el perfil `esm-only`
   porque el paquete es solo ESM por decisión (ADR-010, `configuracion-logging-y-build`: build
   ESM, CJS descartado por ahora).

@@ -5,7 +5,8 @@
 import type { SabreAuthVersion, SabreCredentials, SabreCredentialsV2 } from '../config.js';
 import { isPseudoCityCode } from '../session/credentials.js';
 
-interface BuildCredentialsBase {
+/** What the v2 and v3 options of `buildCredentials` share. */
+export interface BuildCredentialsOptionsBase {
   /** Usuario EPR, sin PCC ni domain. */
   user: string;
   /** PCC del EPR (el *group*): 3 o 4 caracteres alfanuméricos. */
@@ -17,7 +18,7 @@ interface BuildCredentialsBase {
 }
 
 /** Partes para OAuth Token Create v3 (default): `clientId` y `clientSecret` son obligatorios. */
-export interface BuildCredentialsOptionsV3 extends BuildCredentialsBase {
+export interface BuildCredentialsOptionsV3 extends BuildCredentialsOptionsBase {
   authVersion?: 'v3';
   clientId: string;
   clientSecret: string;
@@ -27,7 +28,7 @@ export interface BuildCredentialsOptionsV3 extends BuildCredentialsBase {
  * Partes para OAuth Token Create v2: `clientId`/`clientSecret` son opcionales. REST los ignora,
  * pero si vienen los dos, `SabreLegacy` abre la sesión con `SessionCreateRQ` 2.0.0.
  */
-export interface BuildCredentialsOptionsV2 extends BuildCredentialsBase {
+export interface BuildCredentialsOptionsV2 extends BuildCredentialsOptionsBase {
   authVersion: 'v2';
   clientId?: string;
   clientSecret?: string;

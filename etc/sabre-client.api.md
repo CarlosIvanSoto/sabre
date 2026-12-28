@@ -6,11 +6,18 @@
 
 // @public (undocumented)
 export class Air {
-    // @internal
-    constructor(transport: RestTransport);
     bargainFinderMax(request: BargainFinderMaxRequest, options?: RequestOptions): Promise<BargainFinderMaxResponse>;
     getSeats(request: GetSeatsRequest, options?: RequestOptions): Promise<GetSeatsResponse>;
     revalidateItinerary(request: RevalidateItineraryRequest, options?: RequestOptions): Promise<RevalidateItineraryResponse>;
+}
+
+// @public
+export interface AirSegmentUpdateOptions extends Omit<RequestOptions, 'retry'> {
+    retry?: {
+        maxRetries?: number;
+    };
+    signal?: AbortSignal;
+    timeoutInMs?: number;
 }
 
 // @public
@@ -22,9 +29,16 @@ export interface BaggageAllowanceDesc {
 }
 
 // @public (undocumented)
-export interface BaggageInformation extends Omit<RawBaggageInformation, 'allowance'> {
+export interface BaggageInformation {
+    // (undocumented)
+    airlineCode?: string;
     // (undocumented)
     allowance?: BaggageAllowanceDesc;
+    // (undocumented)
+    provisionType?: string;
+    segments?: Array<{
+        id: number;
+    }>;
 }
 
 // @public
@@ -828,8 +842,6 @@ export interface BookingLoyaltyProgram {
 
 // @public (undocumented)
 export class BookingManagement {
-    // @internal
-    constructor(transport: RestTransport);
     cancel(request: CancelBookingRequest, options?: CancelBookingOptions): Promise<CancelBookingResponse>;
     create(request: CreateBookingRequest, options?: CreateBookingOptions): Promise<CreateBookingResponse>;
     get(request: GetBookingRequest, options?: GetBookingOptions): Promise<GetBookingResponse>;
@@ -937,19 +949,6 @@ export interface BookingRemark {
 
 // @public
 export type BookingRemarkTypeEnum = 'GENERAL' | 'HISTORICAL' | 'CLIENT_ADDRESS' | 'ALPHA_CODED' | 'DELIVERY_ADDRESS' | 'ITINERARY' | 'INVOICE' | 'HIDDEN' | 'CORPORATE' | 'FORM_OF_PAYMENT' | 'PRINT_ON_TICKET' | 'FILLER_STRIP' | 'INTERFACE' | 'QUEUE_PLACE' | (string & {});
-
-// @public
-export interface BookingResponseError {
-    category: string;
-    // (undocumented)
-    description?: string;
-    // (undocumented)
-    fieldName?: string;
-    // (undocumented)
-    fieldPath?: string;
-    fieldValue?: string;
-    type: string;
-}
 
 // @public
 export interface BookingRoom {
@@ -1264,7 +1263,15 @@ export function buildCredentials(options: BuildCredentialsOptions): BuiltCredent
 export type BuildCredentialsOptions = BuildCredentialsOptionsV3 | BuildCredentialsOptionsV2;
 
 // @public
-export interface BuildCredentialsOptionsV2 extends BuildCredentialsBase {
+export interface BuildCredentialsOptionsBase {
+    domain?: string;
+    password: string;
+    pcc: string;
+    user: string;
+}
+
+// @public
+export interface BuildCredentialsOptionsV2 extends BuildCredentialsOptionsBase {
     // (undocumented)
     authVersion: 'v2';
     // (undocumented)
@@ -1274,7 +1281,7 @@ export interface BuildCredentialsOptionsV2 extends BuildCredentialsBase {
 }
 
 // @public
-export interface BuildCredentialsOptionsV3 extends BuildCredentialsBase {
+export interface BuildCredentialsOptionsV3 extends BuildCredentialsOptionsBase {
     // (undocumented)
     authVersion?: 'v3';
     // (undocumented)
@@ -1382,9 +1389,6 @@ export interface CancelSegmentReference {
 }
 
 // @public (undocumented)
-export const CONFIRM_AIR_SEGMENTS_OPERATION = "reservation.confirmAirSegments";
-
-// @public (undocumented)
 export interface ConfirmAirSegmentsOptions extends AirSegmentUpdateOptions {
 }
 
@@ -1452,9 +1456,6 @@ export interface CreateBookingResponse {
     timestamp?: string;
     warnings: SabreWarning[];
 }
-
-// @public
-export type CreateBookingResponseError = BookingResponseError;
 
 // @public (undocumented)
 export interface CurrencyConversion {
@@ -1605,14 +1606,36 @@ export interface DailySalesTransaction {
 // @public
 export const DEFAULT_REMOVABLE_STATUSES: readonly string[];
 
+// @public
+export interface DescriptorRef {
+    // (undocumented)
+    ref: number;
+}
+
 // @public (undocumented)
-export interface Fare extends Omit<RawFare, 'passengerInfoList' | 'validatingCarriers'> {
+export interface Fare {
+    // (undocumented)
+    eTicketable?: boolean;
+    // (undocumented)
+    governingCarriers?: string;
+    // (undocumented)
+    lastTicketDate?: string;
+    // (undocumented)
+    lastTicketTime?: string;
+    // (undocumented)
+    mandatoryInd?: boolean;
     // (undocumented)
     passengerInfoList: Array<{
         passengerInfo: PassengerInfo;
     }>;
     // (undocumented)
+    totalFare?: TotalFare;
+    // (undocumented)
+    validatingCarrierCode?: string;
+    // (undocumented)
     validatingCarriers?: ValidatingCarrierDesc[];
+    // (undocumented)
+    vita?: boolean;
 }
 
 // @public
@@ -2008,12 +2031,23 @@ export type HostDateDirection = 'past' | 'nearest';
 // @public
 export function isMessageQueue(queue: QueueRef): boolean;
 
+// @public
+export function isSabreError(error: unknown): error is SabreError;
+
 // @public (undocumented)
-export interface Itinerary extends Omit<RawItinerary, 'legs' | 'pricingInformation'> {
+export interface Itinerary {
+    currentItinerary?: boolean;
+    diversitySwapper?: {
+        weighedPrice?: number;
+    };
+    // (undocumented)
+    id: number;
     // (undocumented)
     legs: Leg[];
     // (undocumented)
     pricingInformation: PricingInformation[];
+    // (undocumented)
+    pricingSource?: string;
 }
 
 // @public (undocumented)
@@ -2067,7 +2101,7 @@ export interface LegDescription {
 export type LegSchedule = ScheduleDesc & Omit<LegScheduleRef, 'ref'>;
 
 // @public
-export interface LegScheduleRef extends Ref {
+export interface LegScheduleRef extends DescriptorRef {
     // (undocumented)
     departureDateAdjustment?: number;
 }
@@ -2247,13 +2281,29 @@ export function parseQueueParagraph(lines: readonly string[], options: QueuePara
 export function parseQueuePlaceRemark(text: string): QueuePlaceRemark | null;
 
 // @public (undocumented)
-export interface PassengerInfo extends Omit<RawPassengerInfo, 'fareComponents' | 'taxes' | 'taxSummaries' | 'obFees' | 'baggageInformation'> {
+export interface PassengerInfo {
     // (undocumented)
     baggageInformation?: BaggageInformation[];
     // (undocumented)
+    currencyConversion?: CurrencyConversion;
+    // (undocumented)
+    fareCalcLine?: {
+        info: string;
+    };
+    // (undocumented)
     fareComponents?: FareComponent[];
     // (undocumented)
+    fareMessages?: FareMessage[];
+    // (undocumented)
+    nonRefundable?: boolean;
+    // (undocumented)
     obFees?: ObFeeDesc[];
+    // (undocumented)
+    passengerNumber?: number;
+    // (undocumented)
+    passengerTotalFare?: PassengerTotalFare;
+    // (undocumented)
+    passengerType: string;
     // (undocumented)
     taxes?: TaxDesc[];
     // (undocumented)
@@ -2329,18 +2379,6 @@ export interface PriceComparison {
 export type PriceComparisonType = 'INCREASE_BY_AMOUNT' | 'INCREASE_BY_PERCENT' | 'DECREASE_BY_AMOUNT' | 'DECREASE_BY_PERCENT';
 
 // @public
-export interface PricedSeat {
-    // (undocumented)
-    amount: string;
-    // (undocumented)
-    currencyCode: string;
-    flight: string;
-    // (undocumented)
-    seat: string;
-    segmentIndex: number;
-}
-
-// @public
 export type PriceQuoteHandlingMethod = 'Reprice' | 'Override' | 'Quit';
 
 // @public (undocumented)
@@ -2351,9 +2389,12 @@ export interface PricingDetails {
 }
 
 // @public (undocumented)
-export interface PricingInformation extends Omit<RawPricingInformation, 'fare'> {
+export interface PricingInformation {
+    distributionModel?: string;
     // (undocumented)
     fare: Fare;
+    // (undocumented)
+    pricingSubsource?: string;
 }
 
 // @public
@@ -2529,8 +2570,6 @@ export interface QueueListResponse {
 
 // @public (undocumented)
 export class QueueManagement {
-    // @internal
-    constructor(context: QueueContext);
     access(request: QueueAccessRequest, options?: QueueAccessOptions): Promise<QueueStep>;
     activity(request?: QueueActivityRequest, options?: QueueActivityOptions): Promise<QueueActivityResponse>;
     count(request?: QueueCountRequest, options?: QueueCountOptions): Promise<QueueCountResponse>;
@@ -2631,6 +2670,15 @@ export interface QueueParagraphReceivedFrom {
 
 // @public (undocumented)
 export type QueueParagraphSegment = QueueParagraphAirSegment | QueueParagraphOtherSegment;
+
+// @public
+export interface QueueParagraphSegmentBase {
+    date?: string;
+    number: number;
+    quantity: number;
+    status: string;
+    text: string;
+}
 
 // @public (undocumented)
 export interface QueueParagraphTicketing {
@@ -2778,53 +2826,8 @@ export type QueueStep = {
     respondedAt?: string;
 };
 
-// @public
-export interface RawFulfillTicketsResponse {
-    // (undocumented)
-    errors?: BookingResponseError[];
-    // (undocumented)
-    request?: FulfillTicketsRequest;
-    // (undocumented)
-    tickets?: FulfilledTicket[];
-    // (undocumented)
-    timestamp?: string;
-    // (undocumented)
-    warnings?: BookingResponseError[];
-}
-
-// @public
-export interface RawSeatAvailabilityRs {
-    // (undocumented)
-    errors?: SeatAvailabilityIssue[];
-    // (undocumented)
-    response?: SeatAvailabilityResponse;
-    // (undocumented)
-    warnings?: SeatAvailabilityIssue[];
-}
-
-// @public
-export interface RawVoidTicketsResponse {
-    // (undocumented)
-    errors?: BookingResponseError[];
-    // (undocumented)
-    request?: VoidTicketsRequestEcho;
-    // (undocumented)
-    timestamp?: string;
-    // (undocumented)
-    voidedTickets?: string[];
-}
-
-// @public
-export interface Ref {
-    // (undocumented)
-    ref: number;
-}
-
 // @public (undocumented)
 export type RefundDocumentsType = 'Tickets' | 'EMDs' | 'Tickets and EMDs';
-
-// @public (undocumented)
-export const REMOVE_AIR_SEGMENTS_OPERATION = "reservation.removeAirSegments";
 
 // @public (undocumented)
 export interface RemoveAirSegmentsOptions extends AirSegmentUpdateOptions {
@@ -3042,7 +3045,19 @@ export interface SabreCommandResponse {
 export type SabreConfig = SabreConfigV3 | SabreConfigV2 | SabreConfigV2FromCredentials | SabreConfigFromCredentials;
 
 // @public
-export interface SabreConfigFromCredentials extends SabreBaseConfig {
+export interface SabreConfigBase {
+    // (undocumented)
+    environment: SabreEnvironment;
+    fetch?: typeof fetch;
+    // (undocumented)
+    logger?: SabreLogger;
+    retry?: Partial<RetryOptions>;
+    timeoutInMs?: number;
+    tokenStore?: SabreTokenStore;
+}
+
+// @public
+export interface SabreConfigFromCredentials extends SabreConfigBase {
     // (undocumented)
     authVersion?: never;
     // (undocumented)
@@ -3050,7 +3065,7 @@ export interface SabreConfigFromCredentials extends SabreBaseConfig {
 }
 
 // @public
-export interface SabreConfigV2 extends SabreBaseConfig {
+export interface SabreConfigV2 extends SabreConfigBase {
     // (undocumented)
     authVersion: 'v2';
     // (undocumented)
@@ -3058,7 +3073,7 @@ export interface SabreConfigV2 extends SabreBaseConfig {
 }
 
 // @public
-export interface SabreConfigV2FromCredentials extends SabreBaseConfig {
+export interface SabreConfigV2FromCredentials extends SabreConfigBase {
     // (undocumented)
     authVersion?: never;
     // (undocumented)
@@ -3068,7 +3083,7 @@ export interface SabreConfigV2FromCredentials extends SabreBaseConfig {
 }
 
 // @public
-export interface SabreConfigV3 extends SabreBaseConfig {
+export interface SabreConfigV3 extends SabreConfigBase {
     // (undocumented)
     authVersion?: 'v3';
     // (undocumented)
@@ -3263,18 +3278,6 @@ export interface SabreServiceErrorOptions extends Omit<SabreErrorOptions, 'retry
 
 // @public
 export class SabreSession {
-    // @internal
-    [sessionSecurity](change: SessionSecurityChange): void;
-    // @internal
-    [sessionSend](request: SessionRequest): Promise<SoapResponse>;
-    // @internal
-    constructor(internal: {
-        transport: SoapTransport;
-        pcc: string;
-        conversationId: string;
-        token: string;
-        keepAlive: boolean;
-    });
     close(options?: RequestOptions): Promise<void>;
     command(command: string, options?: SabreCommandOptions): Promise<SabreCommandResponse>;
     get idleMs(): number;
@@ -3563,21 +3566,6 @@ export interface SeatAvailabilityByPnrLocatorRq {
     pnrLocator: string;
     returnSeatMapsOnlyForSegmentIds?: string[];
     returnSeatOffersOnlyForPassengerNameReferenceNumbers?: string[];
-}
-
-// @public
-export interface SeatAvailabilityIssue {
-    // (undocumented)
-    category: string;
-    // (undocumented)
-    description?: string;
-    // (undocumented)
-    fieldName?: string;
-    // (undocumented)
-    fieldPath?: string;
-    fieldValue?: string;
-    // (undocumented)
-    type: string;
 }
 
 // @public (undocumented)
@@ -3976,15 +3964,11 @@ export interface SeatTax {
 
 // @public (undocumented)
 export class SessionReporting {
-    // @internal
-    constructor(context: ReportingContext);
     dailySalesSummary(request?: DailySalesSummaryRequest, options?: DailySalesSummaryOptions): Promise<DailySalesSummaryResult>;
 }
 
 // @public (undocumented)
 export class SessionReservation {
-    // @internal
-    constructor(context: ReservationContext);
     confirmAirSegments(request: ConfirmAirSegmentsRequest, options?: ConfirmAirSegmentsOptions): Promise<ConfirmAirSegmentsResult>;
     history(locator: string, options?: ReservationHistoryOptions): Promise<ReservationHistoryResponse>;
     removeAirSegments(request: RemoveAirSegmentsRequest, options?: RemoveAirSegmentsOptions): Promise<RemoveAirSegmentsResult>;
@@ -4040,8 +4024,6 @@ export type TicketingPolicy = 'TODAY' | 'ALREADY_TICKETED' | 'FUTURE_TICKETING' 
 
 // @public (undocumented)
 export class TicketsManagement {
-    // @internal
-    constructor(transport: RestTransport);
     fulfill(request: FulfillTicketsRequest, options?: FulfillTicketsOptions): Promise<FulfillTicketsResponse>;
     verify(request: VerifyTicketsRequest, options?: VerifyTicketsOptions): Promise<VerifyTicketsResponse>;
     void(request: VoidTicketsRequest, options?: VoidTicketsOptions): Promise<VoidTicketsResponse>;
@@ -4079,16 +4061,10 @@ export interface TravelerPhone {
 export type TravelerTitle = 'Mr' | 'Mrs' | 'Ms' | 'Dr' | 'Miss' | 'Mstr' | 'Mlle' | 'Sir' | 'Father' | 'Sister' | 'Brother' | 'Reverend' | 'Lt' | 'Capt' | 'Congressman' | 'Duke' | 'Duchess' | 'Prof';
 
 // @public
-export const TRIP_SEARCH_MAX_ITEMS = 800;
-
-// @public
 export type TripSearchErrorReason = 'NO_PRIMARY_CRITERIA' | 'CRITERIA_TOO_WEAK' | 'TOO_MANY_RESULTS' | 'SEARCH_TIMEOUT' | 'PCC_NOT_ACCESSIBLE' | 'UNKNOWN';
 
 // @public (undocumented)
 export type TripSearchType = 'ACTIVE' | 'INACTIVE' | 'BOTH';
-
-// @public
-export const UPDATE_RESERVATION_SERVICE = "updateReservation";
 
 // @public
 export interface ValidatingCarrierDesc {
@@ -4149,14 +4125,14 @@ export type VerifyTicketsResponse = {
 export const VERSION = "0.10.0";
 
 // @public
-export interface VoidTicketsByBookingRequest extends VoidTicketsCommon {
+export interface VoidTicketsByBookingRequest extends VoidTicketsRequestBase {
     confirmationId: string;
     // (undocumented)
     tickets?: never;
 }
 
 // @public
-export interface VoidTicketsByNumberRequest extends VoidTicketsCommon {
+export interface VoidTicketsByNumberRequest extends VoidTicketsRequestBase {
     // (undocumented)
     confirmationId?: never;
     tickets: readonly string[];
@@ -4177,7 +4153,15 @@ export interface VoidTicketsOptions {
 export type VoidTicketsRequest = VoidTicketsByNumberRequest | VoidTicketsByBookingRequest;
 
 // @public
-export interface VoidTicketsRequestEcho extends VoidTicketsCommon {
+export interface VoidTicketsRequestBase {
+    errorHandlingPolicy?: CancelBookingErrorPolicy;
+    notification?: CancelBookingNotification;
+    receivedFrom?: string;
+    targetPcc?: string;
+}
+
+// @public
+export interface VoidTicketsRequestEcho extends VoidTicketsRequestBase {
     // (undocumented)
     confirmationId?: string;
     // (undocumented)

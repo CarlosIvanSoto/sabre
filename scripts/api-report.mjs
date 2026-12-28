@@ -8,11 +8,8 @@
 // Los reportes de etc/ van en el commit. Un cambio en ellos es un cambio de la superficie
 // pública y se revisa en el PR.
 //
-// Se usa la API de API Extractor, y no su CLI, para que `ae-forgotten-export` salga como warning
-// en la consola sin hacer fallar la verificación (el CLI falla ante cualquier warning fuera de
-// `--local`). Falla ante un error, un warning de otro tipo o un reporte distinto. Cuando #322
-// deje en cero los símbolos olvidados, conviene dejar de ignorarlos (y volver a incluirlos en el
-// reporte, ver config/api-extractor/base.json).
+// Falla ante un error, un warning o un reporte distinto. Un símbolo olvidado (`ae-forgotten-export`)
+// entra al reporte, así que también lo cambia (ver config/api-extractor/base.json).
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Extractor, ExtractorConfig } from '@microsoft/api-extractor';
@@ -20,17 +17,20 @@ import { Extractor, ExtractorConfig } from '@microsoft/api-extractor';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const local = process.argv.includes('--local');
 
+// Con `--local`, API Extractor avisa con un warning que reescribió o creó el reporte: es lo que se le pidió.
+const REPORT_WRITTEN = new Set(['console-api-report-copied', 'console-api-report-created']);
+
 let failed = false;
 for (const entry of ['index', 'testing', 'anonymize']) {
   const config = ExtractorConfig.loadFileAndPrepare(join(root, 'config', 'api-extractor', `${entry}.json`));
-  let otherWarnings = 0;
+  let warnings = 0;
   const result = Extractor.invoke(config, {
     localBuild: local,
     messageCallback: (message) => {
-      if (message.logLevel === 'warning' && message.messageId !== 'ae-forgotten-export') otherWarnings++;
+      if (message.logLevel === 'warning' && !(local && REPORT_WRITTEN.has(message.messageId))) warnings++;
     },
   });
-  if (result.errorCount > 0 || otherWarnings > 0 || (!local && result.apiReportChanged)) {
+  if (result.errorCount > 0 || warnings > 0 || (!local && result.apiReportChanged)) {
     failed = true;
     console.error(`\nAPI Extractor falló en la entrada «${entry}».`);
   }
@@ -38,8 +38,10 @@ for (const entry of ['index', 'testing', 'anonymize']) {
 
 if (failed) {
   console.error(
-    '\nLa API pública cambió y el reporte de etc/ no. Si el cambio es intencional, corre ' +
-      '`npm run api:update` y súbelo en el PR; si no, revierte el cambio.',
+    local
+      ? '\nRevisa los errores y warnings de arriba: `--local` no los corrige.'
+      : '\nLa API pública cambió y el reporte de etc/ no. Si el cambio es intencional, corre ' +
+          '`npm run api:update` y súbelo en el PR; si no, revierte el cambio.',
   );
   process.exit(1);
 }

@@ -145,9 +145,10 @@ a branch you plan to squash.
 
 Only the maintainer publishes. A pull request may prepare the version number and the CHANGELOG entry.
 Starting the workflow, approving its deployment, approving the staged version on npm, moving a
-dist-tag and pushing the tag are up to the maintainer. **An agent does not start the publish workflow
-and does not approve anything**, neither the deployment on GitHub nor the staged version on npm, even
-if it can use the maintainer's credentials.
+dist-tag and pushing the release tag are up to the maintainer. **An agent does not start the publish
+workflow and does not approve anything**, neither the deployment on GitHub nor the staged version on
+npm, even if it can use the maintainer's credentials. **The maintainer pushes the `v<version>` tag,
+never an agent.**
 
 Releases go out from the [Publish workflow](.github/workflows/publish.yml) with npm
 [trusted publishing](https://docs.npmjs.com/trusted-publishers),
@@ -201,8 +202,11 @@ to an earlier version.
 - Check `npm stage list sabre-client` and `npm view sabre-client versions` first, to know whether the
   version was staged or published.
 - If it was not, and the cause is outside the repository (the trusted publisher settings, an outage),
-  use **Re-run failed jobs**: it stages the tarball that was already built. If the fix is a commit,
-  start a new run.
+  use **Re-run failed jobs**, but only if no other version has gone out since that run started: it
+  stages the tarball that was already built and does not repeat the first check, so it could move a
+  dist-tag backwards. If another version has gone out, or the fix is a commit, start a new run.
+- The same applies to a run that has waited days for the deployment approval: if another version has
+  gone out in the meantime, cancel it and start a new run.
 - If it was, do not re-run: approve or reject the staged version.
 - Only one run goes at a time, and a run waiting for the deployment approval holds its turn. Approve
   or cancel it before starting another: a newer pending run cancels the older pending one. Once the
@@ -226,7 +230,8 @@ step 3 when a release is ready, and stage **and approve** that release within th
      **Restrict deletions**. Add **Repository admin** to the bypass list, so that the maintainer can
      still push release tags.
    - **New branch ruleset**, target the default branch: **Require a pull request before merging**
-     (with no required approvals, or a single maintainer cannot merge), **Block force pushes** and
+     (with no required approvals, or a single maintainer cannot merge), **Require status checks to
+     pass** with `test (22)`, `test (24)`, `lint` and `package`, **Block force pushes** and
      **Restrict deletions**. Leave its bypass list empty.
 3. npmjs.com, **sabre-client → Settings → Trusted Publisher → GitHub Actions**:
    - Organization or user `CarlosIvanSoto`, repository `sabre`, workflow filename `publish.yml`,

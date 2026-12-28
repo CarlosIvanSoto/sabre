@@ -45,7 +45,7 @@ describe('queue.activity: request', () => {
     const envelope = sentBody(fetch, 1);
     expect(sentTag(envelope, 'eb:Action')).toBe('QueueAnalysisLLSRQ');
     expect(envelope).toContain(
-      '<soap-env:Body><QueueAnalysisRQ Version="2.0.0" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier PseudoCityCode="H8GI"/></QueueInfo></QueueAnalysisRQ></soap-env:Body>',
+      '<soap-env:Body><QueueAnalysisRQ Version="2.0.0" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier PseudoCityCode="T9PK"/></QueueInfo></QueueAnalysisRQ></soap-env:Body>',
     );
     expect(envelope).toContain(`>${SESSION_TOKEN}</wsse:BinarySecurityToken>`);
   });
@@ -106,7 +106,7 @@ describe('queue.activity: respuestas reales', () => {
     const { fetch, session } = await openWith(recorded(cert), xml(200, soap(analysisRS(complete))));
     const { queues } = await session.queue.activity();
     await rejection(session.queue.access({ queue: queues[0]!.queue }));
-    expect(sentBody(fetch, 2)).toContain('<QueueIdentifier Number="S" PseudoCityCode="H8GI"/>');
+    expect(sentBody(fetch, 2)).toContain('<QueueIdentifier Number="S" PseudoCityCode="T9PK"/>');
   });
 });
 
@@ -176,21 +176,21 @@ describe('queue.activity: cola y rango (#203)', () => {
     const { fetch, session } = await openWith(probe('probe.qaNumber'), probe('probe.qaNumber'));
     await session.queue.activity({ queue: 20 });
     expect(sentBody(fetch, 1)).toContain(
-      '<QueueAnalysisRQ Version="2.0.0" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier Number="20" PseudoCityCode="H8GI"/></QueueInfo></QueueAnalysisRQ>',
+      '<QueueAnalysisRQ Version="2.0.0" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier Number="20" PseudoCityCode="T9PK"/></QueueInfo></QueueAnalysisRQ>',
     );
     await session.queue.activity({ queue: { name: 'HOTELS' } });
-    expect(sentBody(fetch, 2)).toContain('<QueueIdentifier Name="HOTELS" PseudoCityCode="H8GI"/>');
+    expect(sentBody(fetch, 2)).toContain('<QueueIdentifier Name="HOTELS" PseudoCityCode="T9PK"/>');
   });
 
   it('con range manda Range como hijo de QueueIdentifier', async () => {
     const { fetch, session } = await openWith(probe('probe.qaRange'));
     await session.queue.activity({ range: { start: 1, end: 25 } });
-    expect(sentBody(fetch, 1)).toContain('<QueueInfo><QueueIdentifier PseudoCityCode="H8GI"><Range Start="1" End="25"/></QueueIdentifier></QueueInfo>');
+    expect(sentBody(fetch, 1)).toContain('<QueueInfo><QueueIdentifier PseudoCityCode="T9PK"><Range Start="1" End="25"/></QueueIdentifier></QueueInfo>');
   });
 
   it('sin campos nuevos manda lo mismo que en la 0.5.1', () => {
-    expect(queueActivityPayload('H8GI')).toBe(
-      '<QueueAnalysisRQ Version="2.0.0" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier PseudoCityCode="H8GI"/></QueueInfo></QueueAnalysisRQ>',
+    expect(queueActivityPayload('T9PK')).toBe(
+      '<QueueAnalysisRQ Version="2.0.0" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier PseudoCityCode="T9PK"/></QueueInfo></QueueAnalysisRQ>',
     );
   });
 

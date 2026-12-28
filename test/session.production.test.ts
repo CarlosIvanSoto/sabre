@@ -17,8 +17,8 @@ interface Fixture {
 }
 
 const credentials = {
-  v3: { username: '7971-H8GI-AA', password: 'epr-pass', clientId: 'app-client-id', clientSecret: 'app-client-secret' },
-  v2: { username: 'V1:7971:H8GI:AA', password: 'epr-pass' },
+  v3: { username: '7971-T9PK-AA', password: 'epr-pass', clientId: 'app-client-id', clientSecret: 'app-client-secret' },
+  v2: { username: 'V1:7971:T9PK:AA', password: 'epr-pass' },
 } as const;
 
 function replay(fixture: Fixture, authVersion: 'v2' | 'v3') {

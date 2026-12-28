@@ -282,12 +282,12 @@ export function aaaCommand(pcc) {
 /** Palabras con las que el host rechaza un `AAA` (pantallas de error, no de cambio). */
 const AAA_ERROR = /\b(NOT AUTHORIZED|INVALID|UNABLE|RESTRICTED|FORMAT|ERROR|NO ACCESS|NOT ALLOWED|REJECT|DENIED|UNKNOWN|NOT FOUND)\b|\bNO\s+(?:AUTH|ACCESS)/i;
 
-/** La forma de una línea de cambio de AAA: `<PCC>.<home>*<sine>.<duty>` (`8AYC.H8GI*AWS.A`). */
+/** La forma de una línea de cambio de AAA: `<PCC>.<home>*<sine>.<duty>` (`7TZA.T9PK*AWS.A`). */
 const AAA_SHAPE = '(?<![A-Z0-9])([A-Z0-9]{3,4})\\.([A-Z0-9]{3,4})\\*([A-Z0-9]{2,4})\\.([A-Z0-9])';
 
 /**
  * Lee la pantalla de `AAA<PCC>`. El host contesta, en la primera línea, `<PCC nuevo>.<home>*<sine>.<duty>`
- * (`8AYC.H8GI*AWS.A` al pasar a 8AYC, ADR-021 y emision-de-boletos). Solo cuenta como cambio
+ * (`7TZA.T9PK*AWS.A` al pasar a 7TZA, ADR-021 y emision-de-boletos). Solo cuenta como cambio
  * esa línea con el PCC pedido: cualquier otra pantalla (un error, una línea con otro PCC, una
  * pantalla vacía) no lo confirma. Pura: no llama a nada.
  *
@@ -520,7 +520,7 @@ export async function readCandidates({ candidates, requestType, send, step, labe
 // ---------- Errores de GetReservationRS en la consola ----------
 
 /**
- * Cambia cada PCC real por su alias (`[['8AYC', 'P8'], ['XY12', 'home']]`), como palabra completa: un
+ * Cambia cada PCC real por su alias (`[['7TZA', 'P8'], ['XY12', 'home']]`), como palabra completa: un
  * `Message` de Sabre puede traer el PCC («PNR not created by …»). Los valores vacíos o cortos se
  * ignoran. Si un PCC tiene dos alias, gana el último.
  */

@@ -4,7 +4,7 @@ import { describe, expectTypeOf, it } from 'vitest';
 import { Sabre, SabreLegacy, buildCredentials } from '../src/index.js';
 import type { BuildCredentialsOptions, BuiltCredentialsV2, BuiltCredentialsV3, SabreConfig, SabreCredentialsV2 } from '../src/index.js';
 
-const parts = { user: '7971', pcc: 'H8GI', password: 'epr-pass' };
+const parts = { user: '7971', pcc: 'T9PK', password: 'epr-pass' };
 const app = { clientId: 'app-client-id', clientSecret: 'app-client-secret' };
 
 describe('tipos de SabreConfig con buildCredentials', () => {
@@ -39,13 +39,13 @@ describe('tipos de SabreConfig con buildCredentials', () => {
   });
 
   it('credenciales a mano: sin marca, v2 sigue pidiendo authVersion en la config', () => {
-    const v2: SabreCredentialsV2 = { username: 'V1:7971:H8GI:AA', password: 'epr-pass' };
+    const v2: SabreCredentialsV2 = { username: 'V1:7971:T9PK:AA', password: 'epr-pass' };
 
     const _ = () => {
       new Sabre({ environment: 'sandbox', authVersion: 'v2', credentials: v2 });
       // @ts-expect-error sin marca ni authVersion, la config es v3 y pide clientId/clientSecret
       new Sabre({ environment: 'sandbox', credentials: v2 });
-      new Sabre({ environment: 'sandbox', credentials: { ...app, username: '7971-H8GI-AA', password: 'epr-pass' } });
+      new Sabre({ environment: 'sandbox', credentials: { ...app, username: '7971-T9PK-AA', password: 'epr-pass' } });
     };
   });
   it('Q-084: credenciales de buildCredentials con la versión desconocida al compilar', () => {
@@ -67,9 +67,9 @@ describe('tipos de SabreConfig con buildCredentials', () => {
 
     const _ = () => {
       // @ts-expect-error pcc se quitó en la 0.5.0: va en credentials o en cada operación
-      new Sabre({ environment: 'sandbox', credentials, pcc: 'H8GI' });
+      new Sabre({ environment: 'sandbox', credentials, pcc: 'T9PK' });
       // @ts-expect-error pcc se quitó en la 0.5.0: va en credentials o en cada operación
-      new SabreLegacy({ environment: 'sandbox', credentials, pcc: 'H8GI' });
+      new SabreLegacy({ environment: 'sandbox', credentials, pcc: 'T9PK' });
     };
   });
 });

@@ -33,7 +33,7 @@ function legacy(fetch: typeof globalThis.fetch, retry: SabreConfig['retry'] = { 
   const config: SabreConfig = {
     environment: 'production',
     authVersion: 'v2',
-    credentials: { username: 'V1:7971:H8GI:AA', password: 'epr-pass' },
+    credentials: { username: 'V1:7971:T9PK:AA', password: 'epr-pass' },
     fetch,
     logger,
     retry,
@@ -68,7 +68,7 @@ describe('commandToken', () => {
     ['  *S*P ', '*S*P'],
     ['*ABC123', '*ABC'],
     ['N-SMITH/JOHN', 'N-SM'],
-    ['AAAH8GI', 'AAAH'],
+    ['AAAT9PK', 'AAAT'],
   ])('%s → %s', (command, token) => {
     expect(commandToken(command)).toBe(token);
   });

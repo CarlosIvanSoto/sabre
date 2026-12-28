@@ -23,7 +23,7 @@ function legacy(fetch: typeof globalThis.fetch, credentials: Record<string, unkn
   const config: SabreConfig = {
     environment: 'production',
     authVersion: 'v2',
-    credentials: { username: 'V1:7971:H8GI:AA', password, ...credentials } as never,
+    credentials: { username: 'V1:7971:T9PK:AA', password, ...credentials } as never,
     fetch,
     logger,
     retry: { maxRetries: 0 },
@@ -56,12 +56,12 @@ describe('SessionCreateRQ', () => {
     const envelope = body(fetch, 0);
     expect(fetch.mock.calls[0]?.[0]).toBe('https://webservices.platform.sabre.com');
     expect(envelope).toContain(
-      '<soap-env:Body><SessionCreateRQ xmlns="http://webservices.sabre.com" Version="2.0.0"><POS><Source PseudoCityCode="H8GI"/></POS></SessionCreateRQ></soap-env:Body>',
+      '<soap-env:Body><SessionCreateRQ xmlns="http://webservices.sabre.com" Version="2.0.0"><POS><Source PseudoCityCode="T9PK"/></POS></SessionCreateRQ></soap-env:Body>',
     );
     expect(tag(envelope, 'eb:Action')).toBe('SessionCreateRQ');
-    expect(tag(envelope, 'eb:CPAId')).toBe('H8GI');
+    expect(tag(envelope, 'eb:CPAId')).toBe('T9PK');
     expect(envelope).toContain(
-      `<wsse:UsernameToken><wsse:Username>7971</wsse:Username><wsse:Password>${password}</wsse:Password><Organization>H8GI</Organization><Domain>AA</Domain><ClientId>${clientId}</ClientId><ClientSecret>${clientSecret}</ClientSecret></wsse:UsernameToken>`,
+      `<wsse:UsernameToken><wsse:Username>7971</wsse:Username><wsse:Password>${password}</wsse:Password><Organization>T9PK</Organization><Domain>AA</Domain><ClientId>${clientId}</ClientId><ClientSecret>${clientSecret}</ClientSecret></wsse:UsernameToken>`,
     );
   });
 
@@ -71,10 +71,10 @@ describe('SessionCreateRQ', () => {
 
     const envelope = body(fetch, 0);
     expect(envelope).toContain(
-      '<soap-env:Body><SessionCreateRQ xmlns="http://www.opentravel.org/OTA/2002/11" Version="1.0.0" returnContextID="true"><POS><Source PseudoCityCode="H8GI"/></POS></SessionCreateRQ></soap-env:Body>',
+      '<soap-env:Body><SessionCreateRQ xmlns="http://www.opentravel.org/OTA/2002/11" Version="1.0.0" returnContextID="true"><POS><Source PseudoCityCode="T9PK"/></POS></SessionCreateRQ></soap-env:Body>',
     );
     expect(envelope).toContain(
-      `<wsse:UsernameToken><wsse:Username>7971</wsse:Username><wsse:Password>${password}</wsse:Password><Organization>H8GI</Organization><Domain>AA</Domain></wsse:UsernameToken>`,
+      `<wsse:UsernameToken><wsse:Username>7971</wsse:Username><wsse:Password>${password}</wsse:Password><Organization>T9PK</Organization><Domain>AA</Domain></wsse:UsernameToken>`,
     );
     expect(envelope).not.toContain('ClientId');
     expect(envelope).not.toContain('ClientSecret');
@@ -88,7 +88,7 @@ describe('SessionCreateRQ', () => {
     const { client, calls } = legacy(mockFetch(opened()), { clientId, clientSecret });
     await client.openSession();
 
-    expect(calls).toContainEqual(['info', 'sabre.session.open', { version: '2.0.0', pseudoCityCode: 'H8GI' }]);
+    expect(calls).toContainEqual(['info', 'sabre.session.open', { version: '2.0.0', pseudoCityCode: 'T9PK' }]);
     const logged = JSON.stringify(calls);
     for (const secret of [password, clientId, clientSecret, SESSION_TOKEN, '7971']) expect(logged).not.toContain(secret);
   });
@@ -133,7 +133,7 @@ describe('SabreSession', () => {
     const next = body(fetch, 1);
     expect(tag(create, 'eb:ConversationId')).toMatch(/^[0-9a-f-]{36}$/);
     expect(tag(next, 'eb:ConversationId')).toBe(tag(create, 'eb:ConversationId'));
-    expect(tag(next, 'eb:CPAId')).toBe('H8GI');
+    expect(tag(next, 'eb:CPAId')).toBe('T9PK');
     expect(next).toContain(`>${SESSION_TOKEN}</wsse:BinarySecurityToken>`);
     expect(next).not.toContain('UsernameToken');
   });
@@ -154,9 +154,9 @@ describe('SabreSession', () => {
 
     const envelope = body(fetch, 1);
     expect(tag(envelope, 'eb:Action')).toBe('SessionCloseRQ');
-    expect(envelope).toContain('<soap-env:Body><SessionCloseRQ Version="1.0.1"><POS><Source PseudoCityCode="H8GI"/></POS></SessionCloseRQ></soap-env:Body>');
+    expect(envelope).toContain('<soap-env:Body><SessionCloseRQ Version="1.0.1"><POS><Source PseudoCityCode="T9PK"/></POS></SessionCloseRQ></soap-env:Body>');
     expect(envelope).toContain(`>${SESSION_TOKEN}</wsse:BinarySecurityToken>`);
-    expect(calls).toContainEqual(['info', 'sabre.session.close', { pseudoCityCode: 'H8GI' }]);
+    expect(calls).toContainEqual(['info', 'sabre.session.close', { pseudoCityCode: 'T9PK' }]);
   });
 
   it('close es idempotente: la segunda llamada no vuelve a la red', async () => {
@@ -249,7 +249,7 @@ describe('sessionSecurity (interno, Q-143)', () => {
     for (const call of [1, 2]) {
       expect(body(fetch, call)).toContain(`>${NEW_TOKEN}</wsse:BinarySecurityToken>`);
       expect(body(fetch, call)).not.toContain(SESSION_TOKEN);
-      expect(tag(body(fetch, call), 'eb:CPAId')).toBe('H8GI');
+      expect(tag(body(fetch, call), 'eb:CPAId')).toBe('T9PK');
     }
   });
 
@@ -274,7 +274,7 @@ describe('sessionSecurity (interno, Q-143)', () => {
     session[sessionSecurity]({ token: NEW_TOKEN, cpaId: '7TZA' });
     await ping(session);
 
-    expect(tag(body(fetch, 1), 'eb:CPAId')).toBe('H8GI');
+    expect(tag(body(fetch, 1), 'eb:CPAId')).toBe('T9PK');
     expect(body(fetch, 1)).toContain(`>${SESSION_TOKEN}</wsse:BinarySecurityToken>`);
     expect(tag(body(fetch, 2), 'eb:CPAId')).toBe('7TZA');
     expect(body(fetch, 2)).toContain(`>${NEW_TOKEN}</wsse:BinarySecurityToken>`);

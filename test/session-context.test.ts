@@ -7,7 +7,7 @@ import { createScrubber } from '../scripts/lib/update-reservation.mjs';
 
 const PCC = 'P8AB';
 const SEND = Symbol('sessionSend');
-const OK_SCREEN = `${PCC}.H8GI*AWS.A\nNO MESSAGE..12NOV`;
+const OK_SCREEN = `${PCC}.T9PK*AWS.A\nNO MESSAGE..12NOV`;
 
 interface FakeOptions {
   screen?: string;
@@ -124,7 +124,7 @@ describe('createSessionContext: si el AAA no se confirma, no se lee ni se escrib
   const failures: Array<[string, FakeOptions, RegExp]> = [
     ['el comando falla', { commandError: new Error('timeout') }, /el AAA falló/],
     ['la pantalla es un error', { screen: 'NOT AUTHORIZED FOR PCC' }, /error: NOT AUTHORIZED/],
-    ['el host quedó en otro PCC', { screen: 'H8GI.H8GI*AWS.A' }, /quedó en H8GI, no en P8AB/],
+    ['el host quedó en otro PCC', { screen: 'T9PK.T9PK*AWS.A' }, /quedó en T9PK, no en P8AB/],
     ['la pantalla vino vacía', { screen: '' }, /vacía/],
     ['la pantalla no se reconoce', { screen: 'CHANGED TO P8AB' }, /primera línea/],
   ];
@@ -177,8 +177,8 @@ describe('createSessionContext: sin SABRE_SESSION_PCC', () => {
 });
 
 describe('createSessionContext: la pantalla del AAA no filtra el home ni la sine (M-1)', () => {
-  const SCREEN = `${PCC}.H8GI*AWS.A\nNO MESSAGE..12NOV\nANTES H7QZ.K2LM*JDOE.B`;
-  const LOOSE = `${SCREEN}\nCON HOME H8GI Y SINE AWS`;
+  const SCREEN = `${PCC}.T9PK*AWS.A\nNO MESSAGE..12NOV\nANTES H7QZ.K2LM*JDOE.B`;
+  const LOOSE = `${SCREEN}\nCON HOME T9PK Y SINE AWS`;
 
   it('la fixture anonimizada pasa por los dos chequeos de fugas', async () => {
     const anonymizer = createAnonymizer({ secrets: [PCC] });
@@ -194,7 +194,7 @@ describe('createSessionContext: la pantalla del AAA no filtra el home ni la sine
         .leakDetails(SCREEN)
         .map((leak) => leak.value)
         .sort(),
-    ).toEqual(['AWS', 'H8GI', 'H7QZ', 'JDOE', 'K2LM', PCC].sort());
+    ).toEqual(['AWS', 'T9PK', 'H7QZ', 'JDOE', 'K2LM', PCC].sort());
     // ...y lo que se graba no trae ninguno.
     const text = JSON.stringify({ findings: { q143: { screen: context.aaa.screen } } });
     expect(context.aaa.screen).toContain('XXXX.XXXX*AAA.A');
@@ -208,21 +208,21 @@ describe('createSessionContext: la pantalla del AAA no filtra el home ni la sine
     const conn = fakeConn([], { screen: LOOSE });
     const { context } = setup({ sessionPcc: PCC }, { watch: (values) => scrub.addNames(values, 'AAA') });
     await context.runInContext(conn, async () => undefined);
-    // «CON HOME H8GI Y SINE AWS» no tiene la forma: la máscara por forma no la toca, el chequeo de fugas sí.
+    // «CON HOME T9PK Y SINE AWS» no tiene la forma: la máscara por forma no la toca, el chequeo de fugas sí.
     expect(
       scrub
         .leakDetails(JSON.stringify({ screen: context.aaa.screen }))
         .map((leak) => leak.value)
         .sort(),
-    ).toEqual(['AWS', 'H8GI']);
+    ).toEqual(['AWS', 'T9PK']);
   });
 
   it('una sine AAA (ya anonimizada) no se vigila', async () => {
     const seen: string[][] = [];
-    const conn = fakeConn([], { screen: `${PCC}.H8GI*AAA.A` });
+    const conn = fakeConn([], { screen: `${PCC}.T9PK*AAA.A` });
     const { context } = setup({ sessionPcc: PCC }, { watch: (values) => seen.push(values) });
     await context.runInContext(conn, async () => undefined);
-    expect(seen).toEqual([[PCC, 'H8GI']]);
+    expect(seen).toEqual([[PCC, 'T9PK']]);
   });
 });
 
@@ -234,7 +234,7 @@ const TOKEN_2 = 'Shared/IDL:IceSess\\/SessMgr:1\\.0.IDL/Common/!ICESMS\\/STSB!17
 const CHANGED = {
   ApplicationResults: { '@status': 'Complete' },
   SecurityToken: { '@Updated': 'true', '#text': TOKEN_2 },
-  Text: [`${PCC}.H8GI*AWS.A`, 'NO MESSAGE..30JAN'],
+  Text: [`${PCC}.T9PK*AWS.A`, 'NO MESSAGE..30JAN'],
 };
 
 interface ChangeOptions {
@@ -365,7 +365,7 @@ describe('createSessionContext: si el cambio de contexto no se confirma, no se l
   const failures: Array<[string, ChangeOptions, RegExp]> = [
     ['ApplicationResults no Complete', { payload: { ...CHANGED, ApplicationResults: { '@status': 'NotProcessed' } } }, /no está Complete \(NotProcessed\)/],
     ['sin ApplicationResults', { payload: { ...CHANGED, ApplicationResults: undefined } }, /sin status/],
-    ['el Text empieza con otro PCC', { payload: { ...CHANGED, Text: ['H8GI.H8GI*AWS.A'] } }, /el Text no empieza con P8AB/],
+    ['el Text empieza con otro PCC', { payload: { ...CHANGED, Text: ['T9PK.T9PK*AWS.A'] } }, /el Text no empieza con P8AB/],
     ['sin Text', { payload: { ...CHANGED, Text: undefined } }, /no trae Text/],
     ['la llamada falla', { sendError: new Error('timeout') }, /el cambio de contexto falló/],
   ];
@@ -398,7 +398,7 @@ describe('createSessionContext: si el cambio de contexto no se confirma, no se l
 
   it('con token nuevo pero sin confirmar, el close igual usa el token nuevo y el CPAId no cambia', async () => {
     const order: string[] = [];
-    const conn = changeConn(order, { payload: { ...CHANGED, Text: ['H8GI.H8GI*AWS.A'] } });
+    const conn = changeConn(order, { payload: { ...CHANGED, Text: ['T9PK.T9PK*AWS.A'] } });
     const { context } = setup(planOf('context-change-cpaid'));
     await context.runInContext(conn, async () => undefined);
     expect(order).toEqual(['contextChange token=viejo cpa=BX3', 'security token', 'close token=nuevo cpa=BX3']);
@@ -454,10 +454,10 @@ describe('createSessionContext: el token nuevo es un secreto y la evidencia de q
     await context.runInContext(changeConn([]), async () => undefined);
     expect(
       scrub
-        .leakDetails(`${PCC}.H8GI*AWS.A`)
+        .leakDetails(`${PCC}.T9PK*AWS.A`)
         .map((leak) => leak.value)
         .sort(),
-    ).toEqual(['AWS', 'H8GI', PCC].sort());
+    ).toEqual(['AWS', 'T9PK', PCC].sort());
     const text = JSON.stringify({ findings: { q143: context.evidence('ok') } });
     expect(scrub.leakDetails(text)).toEqual([]);
     expect(anonymizer.leaks(text)).toEqual([]);

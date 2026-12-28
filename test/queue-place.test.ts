@@ -13,13 +13,13 @@ const placeRS = (results: string, extra = '') =>
   `<QueuePlaceRS ${NS} ${STL} Version="2.0.4"><stl:ApplicationResults status="Complete">${results}</stl:ApplicationResults>${extra}</QueuePlaceRS>`;
 
 /**
- * La forma de la respuesta real de `1.0.8` a `QP/H8GI100/11` dentro de una cola
+ * La forma de la respuesta real de `1.0.8` a `QP/T9PK100/11` dentro de una cola
  * (wiki/sources/sabre-legacy-client-1-0-8.md): `stl:Success` con `HostCommand`, sin `QueueInfo`, y
  * en `Text` el PNR siguiente en formato de host, con la línea de firma al final. Datos inventados.
  */
 const REAL_INSIDE = (locator = 'ZXCVBN') =>
   placeRS(
-    `<stl:Success timeStamp="2025-02-18T10:11:12-06:00"><stl:SystemSpecificResults><stl:HostCommand LNIATA="1A2B3C">QP/H8GI100/11</stl:HostCommand></stl:SystemSpecificResults></stl:Success>`,
+    `<stl:Success timeStamp="2025-02-18T10:11:12-06:00"><stl:SystemSpecificResults><stl:HostCommand LNIATA="1A2B3C">QP/T9PK100/11</stl:HostCommand></stl:SystemSpecificResults></stl:Success>`,
     [
       '011  SEE REMARKS',
       '',
@@ -33,7 +33,7 @@ const REAL_INSIDE = (locator = 'ZXCVBN') =>
       'REMARKS',
       '  1.H-CLIENTE PRUEBA',
       'RECEIVED FROM - AGENTE',
-      `H8GI.H8GI*AB1 1230/18FEB25 ${locator} H`,
+      `T9PK.T9PK*AB1 1230/18FEB25 ${locator} H`,
     ]
       .map((line) => (line === '' ? '<Text/>' : `<Text>${line}</Text>`))
       .join(''),
@@ -75,7 +75,7 @@ describe('queue.place: request', () => {
     await session.queue.place({ to: [{ queue: 100, instructionCode: 11 }] });
     expect(sentTag(sentBody(fetch, 2), 'eb:Action')).toBe('QueuePlaceLLSRQ');
     expect(body(fetch, 2)).toBe(
-      '<QueuePlaceRQ Version="2.0.4" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier Number="100" PrefatoryInstructionCode="11" PseudoCityCode="H8GI"/></QueueInfo></QueuePlaceRQ>',
+      '<QueuePlaceRQ Version="2.0.4" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueInfo><QueueIdentifier Number="100" PrefatoryInstructionCode="11" PseudoCityCode="T9PK"/></QueueInfo></QueuePlaceRQ>',
     );
   });
 
@@ -98,7 +98,7 @@ describe('queue.place: request', () => {
       locators: ['ABC123', 'DEF456'],
     });
     expect(body(fetch, 1)).toContain(
-      '<QueueInfo><QueueIdentifier Number="400" PrefatoryInstructionCode="11" PseudoCityCode="IPC1"/><QueueIdentifier Name="HOTELS" PrefatoryInstructionCode="7" PseudoCityCode="H8GI"/><UniqueID ID="ABC123"/><UniqueID ID="DEF456"/></QueueInfo>',
+      '<QueueInfo><QueueIdentifier Number="400" PrefatoryInstructionCode="11" PseudoCityCode="IPC1"/><QueueIdentifier Name="HOTELS" PrefatoryInstructionCode="7" PseudoCityCode="T9PK"/><UniqueID ID="ABC123"/><UniqueID ID="DEF456"/></QueueInfo>',
     );
   });
 
@@ -203,7 +203,7 @@ describe('queue.place dentro de una cola', () => {
           'REMARKS',
           '  1.H-CLIENTE PRUEBA',
           'RECEIVED FROM - AGENTE',
-          'H8GI.H8GI*AB1 1230/18FEB25 ZXCVBN H',
+          'T9PK.T9PK*AB1 1230/18FEB25 ZXCVBN H',
         ],
       },
       warnings: [],

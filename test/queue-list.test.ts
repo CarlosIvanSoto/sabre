@@ -19,7 +19,7 @@ const DESIGN_LIST = queueRS(
  */
 const REAL_LIST = queueRS(
   success,
-  '<Line Number="1"><DateTime>2025-02-28T16:48</DateTime><PassengerName>PEREZ/JUAN</PassengerName><POS><Source AgentSine="AB1" PseudoCityCode="H8GI"/></POS><UniqueID ID="QWERTY"/></Line><Paragraph><Text>QUEUE LIST FOR H8GI  QUEUE 12</Text></Paragraph>',
+  '<Line Number="1"><DateTime>2025-02-28T16:48</DateTime><PassengerName>PEREZ/JUAN</PassengerName><POS><Source AgentSine="AB1" PseudoCityCode="T9PK"/></POS><UniqueID ID="QWERTY"/></Line><Paragraph><Text>QUEUE LIST FOR T9PK  QUEUE 12</Text></Paragraph>',
 );
 
 const ok = (payload: string) => xml(200, soap(payload));
@@ -37,7 +37,7 @@ describe('queue.list: request', () => {
     const { fetch, session } = await openWith(ok(DESIGN_LIST));
     await session.queue.list({ queue: 200 });
     expect(body(fetch, 1)).toBe(
-      '<QueueAccessRQ Version="2.1.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueIdentifier Number="200" PseudoCityCode="H8GI"><List Ind="true"/></QueueIdentifier></QueueAccessRQ>',
+      '<QueueAccessRQ Version="2.1.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueIdentifier Number="200" PseudoCityCode="T9PK"><List Ind="true"/></QueueIdentifier></QueueAccessRQ>',
     );
   });
 
@@ -55,7 +55,7 @@ describe('queue.list: request', () => {
     const { fetch, session } = await openWith(ok(REAL_LIST));
     await session.queue.list({ queue: 1, selection: [{ function: 'QD', criteria: '05NOV' }] });
     expect(body(fetch, 1)).toBe(
-      '<QueueAccessRQ Version="2.1.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueIdentifier Number="1" PseudoCityCode="H8GI"><List Ind="true"/></QueueIdentifier><Selection Function="QD" Criteria="05NOV"/></QueueAccessRQ>',
+      '<QueueAccessRQ Version="2.1.1" xmlns="http://webservices.sabre.com/sabreXML/2011/10"><QueueIdentifier Number="1" PseudoCityCode="T9PK"><List Ind="true"/></QueueIdentifier><Selection Function="QD" Criteria="05NOV"/></QueueAccessRQ>',
     );
   });
 
@@ -145,11 +145,11 @@ describe('queue.list: respuesta', () => {
         position: 1,
         locator: 'QWERTY',
         placedAt: '2025-02-28T16:48',
-        placedBy: { agentSine: 'AB1', pseudoCityCode: 'H8GI' },
+        placedBy: { agentSine: 'AB1', pseudoCityCode: 'T9PK' },
         primaryPassenger: 'PEREZ/JUAN',
       },
     ]);
-    expect(result.paragraph).toEqual(['QUEUE LIST FOR H8GI  QUEUE 12']);
+    expect(result.paragraph).toEqual(['QUEUE LIST FOR T9PK  QUEUE 12']);
   });
 
   it.each([
@@ -192,7 +192,7 @@ describe('queue.list de la cola de mensajes (ADR-028)', () => {
   it('otra cola alfabética sí va a Sabre, en Number', async () => {
     const { fetch, session } = await openWith(ok(DESIGN_LIST));
     await session.queue.list({ queue: 'A' });
-    expect(sentBody(fetch, 1)).toContain('<QueueIdentifier Number="A" PseudoCityCode="H8GI"><List Ind="true"/></QueueIdentifier>');
+    expect(sentBody(fetch, 1)).toContain('<QueueIdentifier Number="A" PseudoCityCode="T9PK"><List Ind="true"/></QueueIdentifier>');
   });
 
   it("{ name: 'S' } de la 0.4.x lanza TypeError sin red y pide la cola alfabética", async () => {

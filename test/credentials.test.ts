@@ -8,7 +8,7 @@ import type { BuildCredentialsOptions } from '../src/index.js';
 import { resolveSessionCredentials } from '../src/session/credentials.js';
 import { json, mockFetch } from './helpers.js';
 
-const parts = { user: '7971', pcc: 'H8GI', password: 'epr-pass' };
+const parts = { user: '7971', pcc: 'T9PK', password: 'epr-pass' };
 const app = { clientId: 'app-client-id', clientSecret: 'app-client-secret' };
 
 describe('buildCredentials', () => {
@@ -16,7 +16,7 @@ describe('buildCredentials', () => {
     expect(buildCredentials({ ...parts, ...app })).toEqual({
       authVersion: 'v3',
       ...app,
-      username: '7971-H8GI-AA',
+      username: '7971-T9PK-AA',
       password: 'epr-pass',
     });
   });
@@ -24,7 +24,7 @@ describe('buildCredentials', () => {
   it('arma el username v2 sin clientId/clientSecret', () => {
     expect(buildCredentials({ ...parts, authVersion: 'v2' })).toEqual({
       authVersion: 'v2',
-      username: 'V1:7971:H8GI:AA',
+      username: 'V1:7971:T9PK:AA',
       password: 'epr-pass',
     });
   });
@@ -33,20 +33,20 @@ describe('buildCredentials', () => {
     expect(buildCredentials({ ...parts, ...app, authVersion: 'v2' })).toEqual({
       authVersion: 'v2',
       ...app,
-      username: 'V1:7971:H8GI:AA',
+      username: 'V1:7971:T9PK:AA',
       password: 'epr-pass',
     });
   });
 
   it('usa el domain que se le pasa', () => {
-    expect(buildCredentials({ ...parts, ...app, domain: 'EXT' }).username).toBe('7971-H8GI-EXT');
-    expect(buildCredentials({ ...parts, authVersion: 'v2', domain: 'EXT' }).username).toBe('V1:7971:H8GI:EXT');
+    expect(buildCredentials({ ...parts, ...app, domain: 'EXT' }).username).toBe('7971-T9PK-EXT');
+    expect(buildCredentials({ ...parts, authVersion: 'v2', domain: 'EXT' }).username).toBe('V1:7971:T9PK:EXT');
   });
 
   it.each<[string, Record<string, unknown>, string]>([
     ['user vacío', { ...parts, ...app, user: '' }, 'sabre-client: user es requerido y debe ser un string no vacío'],
     ['password ausente', { ...parts, ...app, password: undefined }, 'sabre-client: password es requerido'],
-    ['PCC de 5 caracteres', { ...parts, ...app, pcc: 'H8GI1' }, 'sabre-client: pcc debe tener 3 o 4 caracteres'],
+    ['PCC de 5 caracteres', { ...parts, ...app, pcc: 'T9PK1' }, 'sabre-client: pcc debe tener 3 o 4 caracteres'],
     ['un group en lugar de PCC', { ...parts, ...app, pcc: 'DEVCENTER' }, 'sabre-client: pcc debe tener 3 o 4'],
     ['domain vacío', { ...parts, ...app, domain: '' }, 'sabre-client: domain es requerido'],
     ['domain con separador', { ...parts, ...app, domain: 'A-A' }, "sabre-client: domain no puede contener '-' ni ':'"],
@@ -78,7 +78,7 @@ describe('buildCredentials', () => {
     expect(resolveSessionCredentials(credentials)).toMatchObject({
       version,
       username: '7971',
-      organization: 'H8GI',
+      organization: 'T9PK',
       domain: 'AA',
       password: 'epr-pass',
     });
@@ -112,7 +112,7 @@ describe('buildCredentials', () => {
     });
 
     it('credenciales a mano, sin marca, se comportan como en 0.4.0', () => {
-      const v2 = { username: 'V1:7971:H8GI:AA', password: 'epr-pass' };
+      const v2 = { username: 'V1:7971:T9PK:AA', password: 'epr-pass' };
       expect(resolveConfig({ environment: 'sandbox', authVersion: 'v2', credentials: v2 }).authVersion).toBe('v2');
       expect(() => resolveConfig({ environment: 'sandbox', credentials: v2 } as never)).toThrow(
         'sabre-client: credentials.clientId (requerido con authVersion v3)',

@@ -96,7 +96,7 @@ describe('queue.process', () => {
     const { fetch, session } = await openWith(ok(item('AAA111')), ok(exited));
     const error = await rejection(session.queue.process({ queue: 12 }, () => 'ignore' as never));
     expect(error).toBeInstanceOf(TypeError);
-    expect((error as Error).message).toMatch(/debe devolver \{ action: 'remove' \}/);
+    expect((error as Error).message).toMatch(/must return \{ action: 'remove' \}/);
     expect(sent(fetch)).toEqual(['Q', 'QXI']);
   });
 
@@ -154,9 +154,9 @@ describe('queue.process', () => {
   });
 
   it.each([
-    ['limit 0', { queue: 12, limit: 0 }, 'sabre-client: limit debe ser un entero mayor o igual a 1'],
-    ['limit no entero', { queue: 12, limit: 1.5 }, 'sabre-client: limit debe ser un entero mayor o igual a 1'],
-    ['una cola inválida', { queue: -1 }, "sabre-client: queue debe ser un número de cola entero de 0 a 511, una cola alfabética ('S') o { name }"],
+    ['limit 0', { queue: 12, limit: 0 }, 'sabre-client: limit must be an integer greater than or equal to 1'],
+    ['limit no entero', { queue: 12, limit: 1.5 }, 'sabre-client: limit must be an integer greater than or equal to 1'],
+    ['una cola inválida', { queue: -1 }, "sabre-client: queue must be an integer queue number from 0 to 511, an alphabetic queue ('S') or { name }"],
   ])('%s lanza TypeError sin red', async (_name, request, message) => {
     const { fetch, session } = await openWith();
     expect(await rejection(session.queue.process(request, () => ({ action: 'ignore' })))).toEqual(new TypeError(message));
@@ -166,7 +166,7 @@ describe('queue.process', () => {
   it('sin callback lanza TypeError sin red', async () => {
     const { session } = await openWith();
     expect(await rejection((session as SabreSession).queue.process({ queue: 12 }, undefined as never))).toEqual(
-      new TypeError('sabre-client: queue.process necesita un callback'),
+      new TypeError('sabre-client: queue.process needs a callback'),
     );
   });
 

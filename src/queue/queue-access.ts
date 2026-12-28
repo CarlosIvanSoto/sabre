@@ -22,7 +22,7 @@ export const QUEUE_EMPTY = 'QUEUE SELECTED WAS EMPTY';
 /** `QXI` con la sesión fuera de una cola, como `stl:Error` (producción, #96). */
 export const OFF_QUEUE = 'CANNOT DO THIS IF OFF QUEUE';
 
-/** Por qué terminó la cola: el fin de cola de siempre o una cola vacía al entrar. */
+/** Why the queue ended: the usual end of the queue, or a queue that was empty on entry. */
 export type QueueEndReason = 'end-of-display' | 'empty';
 
 /** Máximo de filtros de `selection` y de colas de `remove({ from })`, según el design 2.1.1. */
@@ -30,8 +30,8 @@ export const MAX_SELECTIONS = 8;
 export const MAX_REMOVE_FROM = 3;
 
 /**
- * Un filtro al entrar a una cola: un calificador de host, p. ej. `{ function: 'AL', criteria: 'DL' }`
- * (solo los PNR de esa aerolínea). Las reglas de combinación las valida Sabre.
+ * A filter for entering a queue: a host qualifier, e.g. `{ function: 'AL', criteria: 'DL' }` (only
+ * the PNRs of that airline). Sabre validates the rules for combining them.
  */
 export interface QueueSelection {
   function: string;
@@ -40,70 +40,69 @@ export interface QueueSelection {
 
 export interface QueueAccessRequest {
   queue: QueueRef;
-  /** PCC de la cola. Por defecto, el de la sesión. */
+  /** PCC of the queue. Default: the session's. */
   pcc?: string;
-  /** Hasta 8 filtros. Con selección, la cola abre solo los PNR que cumplen el criterio. */
+  /** Up to 8 filters. With a selection, the queue opens only the PNRs that meet the criteria. */
   selection?: readonly QueueSelection[];
 }
 
-/** Una cola de la que `remove` saca el PNR actual. */
+/** A queue that `remove` takes the current PNR off. */
 export interface QueueRemoveTarget {
   queue: QueueRef;
-  /** Por defecto, el PCC de la sesión. */
+  /** Default: the session's PCC. */
   pcc?: string;
 }
 
 export interface QueueRemoveRequest {
-  /** De 1 a 3 colas de las que sacar el PNR actual a la vez. Sin `from`, sale de la cola en curso. */
+  /** 1 to 3 queues to take the current PNR off at once. Without `from`, it comes off the current queue. */
   from?: readonly QueueRemoveTarget[];
 }
 
 export type QueueAccessOptions = RequestOptions;
 export type QueueNavigationOptions = RequestOptions;
 
-/** El PNR en el que quedó parada la cola. */
+/** The PNR that the queue stopped at. */
 export interface QueueItem {
-  /** Localizador: `Line/UniqueID@ID`. */
+  /** Locator: `Line/UniqueID@ID`. */
   locator: string;
   /**
-   * `Line/DateTime`, tal cual llegó: con año en las respuestas reales (`"2024-05-15T13:24"`), sin
-   * año en el design (`"12-21T07:00"`). Qué fecha es depende de la operación:
+   * `Line/DateTime`, exactly as it arrived: with a year in real responses (`"2024-05-15T13:24"`),
+   * without a year in the design (`"12-21T07:00"`). Which date it is depends on the operation:
    *
-   * - en `access`, `ignore` y `remove`, la **creación del PNR** (Q-109, medido en producción, sin
-   *   fuente oficial);
-   * - en `list`, la **colocación en la cola** (producción, #155).
+   * - in `access`, `ignore` and `remove`, the **creation of the PNR** (measured in production, no
+   *   official source);
+   * - in `list`, the **placement on the queue** (production, #155).
    *
-   * `place` dentro de una cola no lo trae. Se devuelve tal cual.
+   * `place` inside a queue does not have it. It is returned as is.
    */
   placedAt?: string;
-  /** `Line/POS/Source`: quién colocó el PNR. `agentSine` puede ser `SABRE`. */
+  /** `Line/POS/Source`: who placed the PNR. `agentSine` can be `SABRE`. */
   placedBy?: { agentSine?: string; pseudoCityCode?: string };
-  /** `Line/PassengerName`. Las respuestas reales de entrar a una cola no lo traen. */
+  /** `Line/PassengerName`. Real responses to entering a queue do not have it. */
   primaryPassenger?: string;
-  /** `Line/Group`. Las respuestas reales de entrar a una cola no lo traen. */
+  /** `Line/Group`. Real responses to entering a queue do not have it. */
   group?: string;
   /**
-   * `Paragraph/Text`: el PNR en formato de host, línea por línea y tal cual, con su sangría. Las
-   * líneas vacías llegan como `""`. Se interpreta con `parseQueueParagraph`.
+   * `Paragraph/Text`: the PNR in host format, line by line and as is, with its indentation. Empty
+   * lines arrive as `""`. Interpret it with `parseQueueParagraph`.
    */
   paragraph: readonly string[];
 }
 
 /**
- * Un mensaje de la cola `S`, la de mensajes del PCC (ADR-028). No es un PNR: no trae localizador
- * ni datos de colocación, solo texto libre.
+ * A message of queue `S`, the PCC's message queue (ADR-028). It is not a PNR: it has no locator or
+ * placement data, only free text.
  */
 export interface QueueMessage {
-  /** `Paragraph/Text`, línea por línea y tal cual, con su sangría. */
+  /** `Paragraph/Text`, line by line and as is, with its indentation. */
   text: string[];
 }
 
 /**
- * Resultado de una operación que avanza en la cola. Lo que queda en pantalla se distingue por
- * `kind`: un PNR (`'pnr'`, en las colas numéricas y con nombre) o un mensaje (`'message'`, en la
- * cola `S`). El fin de cola es un resultado, no un error: `END OF DISPLAY FOR REQUESTED DATA`
- * llega como `{ done: true }`, también al entrar a una cola vacía, y deja la sesión fuera de la
- * cola.
+ * Result of an operation that moves forward in the queue. What is left on screen is told apart by
+ * `kind`: a PNR (`'pnr'`, in numeric and named queues) or a message (`'message'`, in queue `S`).
+ * The end of the queue is a result, not an error: `END OF DISPLAY FOR REQUESTED DATA` comes as
+ * `{ done: true }`, also when entering an empty queue, and leaves the session outside the queue.
  */
 export type QueueStep =
   | { done: false; kind: 'pnr'; item: QueueItem; warnings: SabreWarning[]; respondedAt?: string }
@@ -262,8 +261,8 @@ export function parseQueueStep(response: SoapResponse, { messages = false }: { m
   }
   const fields = messages ? undefined : lineFields(response.payload.Line);
   if (fields === undefined) {
-    const expected = messages ? 'sin Paragraph de mensaje ni fin de cola en la cola S' : 'sin Line/UniqueID ni fin de cola';
-    throw new SabreGatewayError(`${QUEUE_ACCESS_SERVICE}: respuesta no reconocida (${expected})`, {
+    const expected = messages ? 'no message Paragraph or end of queue in queue S' : 'no Line/UniqueID or end of queue';
+    throw new SabreGatewayError(`${QUEUE_ACCESS_SERVICE}: unrecognized response (${expected})`, {
       protocol: 'soap',
       status: response.status,
       retryable: false,

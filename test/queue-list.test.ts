@@ -66,18 +66,22 @@ describe('queue.list: request', () => {
   });
 
   it.each([
-    ['PI', [{ function: 'PI', criteria: '11' }], 'sabre-client: selection[0].function en list solo puede ser QD o AK: Sabre no acepta otro código en la lista'],
+    [
+      'PI',
+      [{ function: 'PI', criteria: '11' }],
+      'sabre-client: selection[0].function in list can only be QD or AK: Sabre does not accept any other code in the list',
+    ],
     [
       'qd en minúsculas',
       [
         { function: 'QD', criteria: '05NOV' },
         { function: 'qd', criteria: '06NOV' },
       ],
-      'sabre-client: selection[1].function en list solo puede ser QD o AK: Sabre no acepta otro código en la lista',
+      'sabre-client: selection[1].function in list can only be QD or AK: Sabre does not accept any other code in the list',
     ],
-    ['un filtro sin criteria', [{ function: 'QD' }], 'sabre-client: selection[0].criteria debe ser un string no vacío'],
-    ['algo que no es lista', { function: 'QD', criteria: '05NOV' }, 'sabre-client: selection debe ser una lista de { function, criteria }'],
-    ['más de 8 filtros', Array.from({ length: 9 }, () => ({ function: 'QD', criteria: '05NOV' })), 'sabre-client: selection admite hasta 8 filtros'],
+    ['un filtro sin criteria', [{ function: 'QD' }], 'sabre-client: selection[0].criteria must be a non-empty string'],
+    ['algo que no es lista', { function: 'QD', criteria: '05NOV' }, 'sabre-client: selection must be a list of { function, criteria }'],
+    ['más de 8 filtros', Array.from({ length: 9 }, () => ({ function: 'QD', criteria: '05NOV' })), 'sabre-client: selection accepts up to 8 filters'],
   ])('selection con %s lanza TypeError sin red', async (_name, selection, message) => {
     const { fetch, session } = await openWith();
     expect(await rejection(session.queue.list({ queue: 1, selection } as never))).toEqual(new TypeError(message));
@@ -85,9 +89,9 @@ describe('queue.list: request', () => {
   });
 
   it.each([
-    ['una cola inválida', { queue: 999 }, "sabre-client: queue debe ser un número de cola entero de 0 a 511, una cola alfabética ('S') o { name }"],
-    ['un pcc inválido', { queue: 1, pcc: '!!' }, 'sabre-client: pcc debe tener 3 o 4 caracteres alfanuméricos'],
-    ['primaryPassenger que no es boolean', { queue: 1, primaryPassenger: 'yes' }, 'sabre-client: primaryPassenger debe ser un boolean'],
+    ['una cola inválida', { queue: 999 }, "sabre-client: queue must be an integer queue number from 0 to 511, an alphabetic queue ('S') or { name }"],
+    ['un pcc inválido', { queue: 1, pcc: '!!' }, 'sabre-client: pcc must have 3 or 4 alphanumeric characters'],
+    ['primaryPassenger que no es boolean', { queue: 1, primaryPassenger: 'yes' }, 'sabre-client: primaryPassenger must be a boolean'],
   ])('%s lanza TypeError sin red', async (_name, request, message) => {
     const { fetch, session } = await openWith();
     expect(await rejection(session.queue.list(request as never))).toEqual(new TypeError(message));
@@ -184,7 +188,7 @@ describe('queue.list de la cola de mensajes (ADR-028)', () => {
   it("list('S') lanza TypeError sin red: Sabre no lista la cola de mensajes", async () => {
     const { fetch, session } = await openWith();
     expect(await rejection(session.queue.list({ queue: 'S' }))).toEqual(
-      new TypeError("sabre-client: la cola 'S' es la de mensajes del PCC: no tiene PNR y Sabre no la lista"),
+      new TypeError("sabre-client: queue 'S' is the PCC's message queue: it has no PNRs and Sabre does not list it"),
     );
     expect(fetch).toHaveBeenCalledTimes(1);
   });
@@ -198,7 +202,7 @@ describe('queue.list de la cola de mensajes (ADR-028)', () => {
   it("{ name: 'S' } de la 0.4.x lanza TypeError sin red y pide la cola alfabética", async () => {
     const { fetch, session } = await openWith();
     expect(await rejection(session.queue.list({ queue: { name: 'S' } }))).toEqual(
-      new TypeError("sabre-client: queue: 'S' es una cola alfabética: pasa 'S', no { name: 'S' }"),
+      new TypeError("sabre-client: queue: 'S' is an alphabetic queue: pass 'S', not { name: 'S' }"),
     );
     expect(fetch).toHaveBeenCalledTimes(1);
   });

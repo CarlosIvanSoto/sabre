@@ -16,57 +16,58 @@ const NAMESPACE = 'http://webservices.sabre.com/sabreXML/2011/10';
 export const MAX_PLACE_TO = 10;
 export const MAX_PLACE_LOCATORS = 6;
 
-/** Una cola de destino. */
+/** A target queue. */
 export interface QueuePlaceTarget {
   queue: QueueRef;
-  /** Por defecto, el PCC de la sesión. */
+  /** Default: the session's PCC. */
   pcc?: string;
   /**
-   * Código PIC (`PrefatoryInstructionCode`): 0–191 o 200–254. **Obligatorio**, aunque el design
-   * 2.0.4 lo da como opcional: sin PIC, producción rechaza el place con `INSTRUCTION NUMBER NOT IN
-   * RANGE` fuera de una cola y con `NEED INSTRUCTION NUMBER` dentro (#97). Sin valor por defecto.
+   * PIC code (`PrefatoryInstructionCode`): 0–191 or 200–254. **Required**, although the 2.0.4
+   * design has it as optional: without a PIC, production rejects the place with
+   * `INSTRUCTION NUMBER NOT IN RANGE` outside a queue and with `NEED INSTRUCTION NUMBER` inside
+   * (#97). No default.
    */
   instructionCode: number;
 }
 
 export interface QueuePlaceRequest {
-  /** De 1 a 10 colas de destino. */
+  /** 1 to 10 target queues. */
   to: readonly QueuePlaceTarget[];
   /**
-   * Hasta 6 localizadores a colocar, sin tenerlos en el AAA. Solo fuera de una cola: dentro,
-   * `place` coloca el PNR actual.
+   * Up to 6 locators to place, without having them in the AAA. Only outside a queue: inside,
+   * `place` places the current PNR.
    */
   locators?: readonly string[];
 }
 
 export type QueuePlaceOptions = RequestOptions;
 
-/** Una colocación que confirma Sabre (`QueueInfo`). */
+/** A placement confirmed by Sabre (`QueueInfo`). */
 export interface QueuePlacement {
   queue?: QueueRef;
   pcc?: string;
   locator?: string;
-  /** `QueueInfo@DateTime` tal cual, sin año (`"12-21T12:00"`). */
+  /** `QueueInfo@DateTime` as is, without a year (`"12-21T12:00"`). */
   placedAt?: string;
 }
 
-/** Lo que devuelve `place` fuera de una cola: no avanza nada. */
+/** What `place` returns outside a queue: it does not move anything forward. */
 export interface QueuePlaceResult {
-  /** Las colocaciones de `QueueInfo`, si Sabre las manda. */
+  /** The placements of `QueueInfo`, if Sabre sends them. */
   placements: QueuePlacement[];
-  /** Las líneas `Text`, tal cual (p. ej. `"OK 1030 NMIUTF"`). */
+  /** The `Text` lines, as is (e.g. `"OK 1030 NMIUTF"`). */
   text: string[];
   warnings: SabreWarning[];
   /**
-   * `eb:Timestamp` de la respuesta de Sabre, en ISO 8601 UTC (`"2026-11-06T17:34:16Z"`). A
-   * diferencia de las fechas del host, trae año y zona. Falta si Sabre no lo manda.
+   * `eb:Timestamp` of Sabre's response, in ISO 8601 UTC (`"2026-11-06T17:34:16Z"`). Unlike the host
+   * dates, it has a year and a zone. Missing if Sabre does not send it.
    */
   respondedAt?: string;
 }
 
 /**
- * Lo que devuelve `place`: un `QueueStep` dentro de una cola, y un `QueuePlaceResult` fuera. Se
- * distinguen con `'done' in result`. Con `locators`, el tipo ya es `QueuePlaceResult`.
+ * What `place` returns: a `QueueStep` inside a queue, and a `QueuePlaceResult` outside. Tell them
+ * apart with `'done' in result`. With `locators`, the type is already `QueuePlaceResult`.
  */
 export type QueuePlaceResponse = QueueStep | QueuePlaceResult;
 
@@ -130,7 +131,7 @@ export function parsePlaceStep(response: SoapResponse): QueueStep {
   if (isEnd(response, text)) return endStep(response.warnings, 'end-of-display', response.raw);
   const locator = signatureLocator(text);
   if (locator === undefined) {
-    throw new SabreGatewayError(`${QUEUE_PLACE_SERVICE}: respuesta no reconocida (sin línea de firma del PNR ni fin de cola)`, {
+    throw new SabreGatewayError(`${QUEUE_PLACE_SERVICE}: unrecognized response (no PNR signature line or end of queue)`, {
       protocol: 'soap',
       status: response.status,
       retryable: false,

@@ -12,13 +12,13 @@ export const QUEUE_ACTIVITY_SERVICE = 'queueAnalysis';
 const NAMESPACE = 'http://webservices.sabre.com/sabreXML/2011/10';
 
 export interface QueueActivityRequest {
-  /** PCC cuyas colas se analizan. Por defecto, el de la sesión. */
+  /** PCC whose queues are analyzed. Default: the session's. */
   pcc?: string;
-  /** Analizar solo esta cola (`QA/<PCC><cola>`). No se combina con `range`. */
+  /** Analyze only this queue (`QA/<PCC><queue>`). It cannot be combined with `range`. */
   queue?: QueueRef;
   /**
-   * Analizar un rango de colas (`QA/<PCC>1-25`). No se combina con `queue`. La respuesta trae cada
-   * cola del rango, también las que tienen todos los contadores en 0.
+   * Analyze a range of queues (`QA/<PCC>1-25`). It cannot be combined with `queue`. The response
+   * has every queue in the range, including those with all their counters at 0.
    */
   range?: QueueRange;
 }
@@ -26,55 +26,56 @@ export interface QueueActivityRequest {
 export type QueueActivityOptions = RequestOptions;
 
 /**
- * Los ocho contadores de Get Queue Activity, con los nombres de Sabre. La pantalla `QA` del host los
- * muestra en columnas (`ON Q`, `REMOVD`, …). Ninguna fuente dice desde cuándo cuentan (Q-097): el
- * SDK los devuelve sin interpretar.
+ * The eight counters of Get Queue Activity, with Sabre's names. The host's `QA` screen shows them
+ * in columns (`ON Q`, `REMOVD`, …). No source says since when they count: the SDK returns them
+ * without interpreting them.
  */
 export interface QueueActivityCounters {
-  /** `NumMessages`: los mensajes o PNR que están hoy en la cola (`ON Q`). */
+  /** `NumMessages`: the messages or PNRs that are on the queue today (`ON Q`). */
   numMessages: number;
-  /** `Ended`: los terminados en la cola. */
+  /** `Ended`: the ones ended on the queue. */
   ended: number;
-  /** `Ignored`: los ignorados (`I`). */
+  /** `Ignored`: the ones ignored (`I`). */
   ignored: number;
-  /** `Moved`: los movidos a otra cola. */
+  /** `Moved`: the ones moved to another queue. */
   moved: number;
-  /** `Removed`: los sacados de la cola (`QR`). */
+  /** `Removed`: the ones removed from the queue (`QR`). */
   removed: number;
-  /** `Transferred`: los transferidos. */
+  /** `Transferred`: the ones transferred. */
   transferred: number;
-  /** `LeftMessageToContact`: con un mensaje dejado al contacto. */
+  /** `LeftMessageToContact`: the ones with a message left for the contact. */
   leftMessageToContact: number;
-  /** `UnableToReach`: los que no se pudo contactar. */
+  /** `UnableToReach`: the ones whose contact could not be reached. */
   unableToReach: number;
 }
 
-/** Los contadores de una cola. Sabre lista también colas vacías con contadores. */
+/** The counters of a queue. Sabre also lists empty queues that have counters. */
 export interface QueueActivity extends QueueActivityCounters {
-  /** La cola, como en `count`: `400`, `'S'` o `{ name }`. Se pasa tal cual a las demás operaciones. */
+  /** The queue, as in `count`: `400`, `'S'` or `{ name }`. It is passed as is to the other operations. */
   queue: QueueRef;
 }
 
 export interface QueueActivityResponse {
   /**
-   * Las colas que trae la respuesta, en el orden de Sabre. Sin filtros, Sabre omite las que tienen
-   * todos los contadores en 0; con `range`, trae todas las del rango, y con `queue`, solo esa
-   * (CERT y producción, #213).
+   * The queues in the response, in Sabre's order. Without filters, Sabre omits those with all their
+   * counters at 0; with `range`, it returns every queue in the range, and with `queue`, only that
+   * one (CERT and production, #213).
    */
   queues: QueueActivity[];
   /**
-   * `Totals`: los ocho contadores sumados para el PCC, o para el rango con `range`. Con `queue`,
-   * Sabre no manda `Totals` y queda en `undefined` (#213).
+   * `Totals`: the eight counters added up for the PCC, or for the range with `range`. With `queue`,
+   * Sabre does not send `Totals` and it is `undefined` (#213).
    */
   totals?: QueueActivityCounters;
   /**
-   * `QueueInfo@DateTime` tal cual llegó, sin año (`"11-06T11:33"`): la hora del host al analizar.
-   * Es un hecho pasado, así que el año se resuelve hacia atrás, como `countedAt`.
+   * `QueueInfo@DateTime` exactly as it arrived, without a year (`"11-06T11:33"`): the host time of
+   * the analysis. It is something that already happened, so the year is resolved backward, like
+   * `countedAt`.
    */
   analyzedAt?: string;
-  /** Los `stl:Warning` de la respuesta. No lanzan. */
+  /** The `stl:Warning` items of the response. They do not throw. */
   warnings: SabreWarning[];
-  /** `eb:Timestamp` de la respuesta de Sabre, en ISO 8601 UTC. Falta si Sabre no lo manda. */
+  /** `eb:Timestamp` of Sabre's response, in ISO 8601 UTC. Missing if Sabre does not send it. */
   respondedAt?: string;
 }
 
@@ -137,8 +138,8 @@ export function parseQueueActivityResponse(response: SoapResponse): QueueActivit
       const number = attribute(identifier, 'Number');
       const name = nonEmpty(attribute(identifier, 'Name'));
       const queue: QueueRef | undefined = number === undefined && name !== undefined ? { name } : toQueueRef(number);
-      if (queue === undefined) throw malformed(`QueueIdentifier con Number="${number ?? ''}"`, response);
-      queues.push({ queue, ...counters(identifier, `la cola ${number ?? name}`, response) });
+      if (queue === undefined) throw malformed(`QueueIdentifier with Number="${number ?? ''}"`, response);
+      queues.push({ queue, ...counters(identifier, `queue ${number ?? name}`, response) });
     }
   }
   const totalsNode = asArray(response.payload.Totals)[0];
@@ -158,14 +159,14 @@ function counters(node: unknown, label: string, response: SoapResponse): QueueAc
   for (const [element, key] of COUNTERS) {
     const raw = attribute((node as XmlNode)[element], 'Count');
     const count = parseHostCount(raw);
-    if (count === undefined) throw malformed(`${label} con ${element} Count="${raw ?? ''}"`, response);
+    if (count === undefined) throw malformed(`${label} with ${element} Count="${raw ?? ''}"`, response);
     result[key] = count;
   }
   return result;
 }
 
 function malformed(detail: string, response: SoapResponse): SabreGatewayError {
-  return new SabreGatewayError(`${QUEUE_ACTIVITY_SERVICE}: respuesta no reconocida (${detail})`, {
+  return new SabreGatewayError(`${QUEUE_ACTIVITY_SERVICE}: unrecognized response (${detail})`, {
     protocol: 'soap',
     status: response.status,
     retryable: false,

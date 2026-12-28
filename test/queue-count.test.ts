@@ -68,7 +68,7 @@ describe('queue.count: request', () => {
     const { fetch, session } = await openWith();
     const error = await rejection(session.queue.count({ pcc: pcc as string }));
     expect(error).toBeInstanceOf(TypeError);
-    expect((error as Error).message).toBe('sabre-client: pcc debe tener 3 o 4 caracteres alfanuméricos');
+    expect((error as Error).message).toBe('sabre-client: pcc must have 3 or 4 alphanumeric characters');
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -181,7 +181,7 @@ describe('queue.count: respuesta', () => {
     const error = await rejection(session.queue.count());
     expect(error).toBeInstanceOf(SabreGatewayError);
     expect(error).toMatchObject({ protocol: 'soap', status: 200, retryable: false });
-    expect((error as Error).message).toMatch(/^queueCount: respuesta no reconocida/);
+    expect((error as Error).message).toMatch(/^queueCount: unrecognized response/);
     expect((error as SabreGatewayError).raw).toContain('<QueueCountRS');
   });
 
@@ -231,33 +231,33 @@ describe('QueueRef', () => {
 
   it.each([[-1], [512], [1.5], [Number.NaN]])('el número %j lanza TypeError', (queue) => {
     expect(() => validateQueueRef(queue, 'queue')).toThrow(
-      new TypeError("sabre-client: queue debe ser un número de cola entero de 0 a 511, una cola alfabética ('S') o { name }"),
+      new TypeError("sabre-client: queue must be an integer queue number from 0 to 511, an alphabetic queue ('S') or { name }"),
     );
   });
 
   it.each([[{ name: '' }], [{ name: '  ' }], [{ name: 5 }], [{}]])('el nombre de %j lanza TypeError', (queue) => {
-    expect(() => validateQueueRef(queue, 'to[0].queue')).toThrow(new TypeError('sabre-client: to[0].queue.name debe ser un string no vacío'));
+    expect(() => validateQueueRef(queue, 'to[0].queue')).toThrow(new TypeError('sabre-client: to[0].queue.name must be a non-empty string'));
   });
 
   it.each([['s'], ['ABC'], ['S1'], [''], [' ']])('el string %j lanza TypeError: no es una cola alfabética', (queue) => {
     expect(() => validateQueueRef(queue, 'queue')).toThrow(
-      new TypeError("sabre-client: queue debe ser una cola alfabética de una o dos letras mayúsculas (p. ej. 'S')"),
+      new TypeError("sabre-client: queue must be an alphabetic queue of one or two uppercase letters (e.g. 'S')"),
     );
   });
 
   it('un string numérico lanza TypeError: cada cola tiene una sola forma', () => {
-    expect(() => validateQueueRef('12', 'queue')).toThrow(new TypeError('sabre-client: queue: una cola numérica va como número (12), no como string'));
+    expect(() => validateQueueRef('12', 'queue')).toThrow(new TypeError('sabre-client: queue: a numeric queue goes as a number (12), not as a string'));
   });
 
   it.each([['S'], ['AB']])('{ name: %j } lanza TypeError y pide la cola alfabética (sub-decisión ii)', (name) => {
     expect(() => validateQueueRef({ name }, 'queue')).toThrow(
-      new TypeError(`sabre-client: queue: '${name}' es una cola alfabética: pasa '${name}', no { name: '${name}' }`),
+      new TypeError(`sabre-client: queue: '${name}' is an alphabetic queue: pass '${name}', not { name: '${name}' }`),
     );
   });
 
   it.each([[null], [undefined], [[12]], [true]])('%j lanza TypeError', (queue) => {
     expect(() => validateQueueRef(queue, 'queue')).toThrow(
-      new TypeError("sabre-client: queue debe ser un número de cola (0–511), una cola alfabética ('S') o { name }"),
+      new TypeError("sabre-client: queue must be a queue number (0–511), an alphabetic queue ('S') or { name }"),
     );
   });
 
@@ -308,29 +308,29 @@ describe('queue.count: cola, rango y selection (#212)', () => {
   });
 
   it.each<[string, unknown, string]>([
-    ['queue y range juntos', { queue: 20, range: { start: 1, end: 25 } }, 'queue.count recibe queue o range, no los dos: Sabre no los combina'],
+    ['queue y range juntos', { queue: 20, range: { start: 1, end: 25 } }, 'queue.count takes queue or range, not both: Sabre does not combine them'],
     [
       'selection sin queue',
       { selection: [{ function: 'QD', criteria: '08NOV' }] },
-      'selection en count necesita queue: sin cola, Sabre responde QUEUE SELECTED NOT VALID OR CLOSED',
+      'selection in count needs queue: without a queue, Sabre answers QUEUE SELECTED NOT VALID OR CLOSED',
     ],
     [
       'selection con range',
       { range: { start: 1, end: 25 }, selection: [{ function: 'QD', criteria: '08NOV' }] },
-      'selection en count necesita queue, no range: con un rango, Sabre responde KEYS NOT ALLOWED',
+      'selection in count needs queue, not range: with a range, Sabre answers KEYS NOT ALLOWED',
     ],
-    ['un range que no es objeto', { range: '1-25' }, 'range debe ser { start, end }'],
-    ['un range con start fuera de 0–511', { range: { start: -1, end: 25 } }, 'range.start debe ser un número de cola entero de 0 a 511'],
-    ['un range con end no entero', { range: { start: 1, end: 2.5 } }, 'range.end debe ser un número de cola entero de 0 a 511'],
-    ['un range con start ≥ end', { range: { start: 25, end: 25 } }, 'range.start debe ser menor que range.end (para una sola cola, usa queue)'],
-    ['una queue inválida', { queue: '20' }, 'queue: una cola numérica va como número (20), no como string'],
+    ['un range que no es objeto', { range: '1-25' }, 'range must be { start, end }'],
+    ['un range con start fuera de 0–511', { range: { start: -1, end: 25 } }, 'range.start must be an integer queue number from 0 to 511'],
+    ['un range con end no entero', { range: { start: 1, end: 2.5 } }, 'range.end must be an integer queue number from 0 to 511'],
+    ['un range con start ≥ end', { range: { start: 25, end: 25 } }, 'range.start must be less than range.end (for a single queue, use queue)'],
+    ['una queue inválida', { queue: '20' }, 'queue: a numeric queue goes as a number (20), not as a string'],
     [
       'más de 8 filtros',
       { queue: 20, selection: Array.from({ length: 9 }, () => ({ function: 'QD', criteria: '08NOV' })) },
-      'selection admite hasta 8 filtros',
+      'selection accepts up to 8 filters',
     ],
-    ['un filtro vacío', { queue: 20, selection: [{ function: 'QD', criteria: ' ' }] }, 'selection[0].criteria debe ser un string no vacío'],
-    ['un request que no es objeto', null, 'queue.count recibe { pcc?, queue?, range?, selection? }'],
+    ['un filtro vacío', { queue: 20, selection: [{ function: 'QD', criteria: ' ' }] }, 'selection[0].criteria must be a non-empty string'],
+    ['un request que no es objeto', null, 'queue.count takes { pcc?, queue?, range?, selection? }'],
   ])('%s lanza TypeError sin red', async (_name, request, message) => {
     const { fetch, session } = await openWith();
     const error = await rejection(session.queue.count(request as never));

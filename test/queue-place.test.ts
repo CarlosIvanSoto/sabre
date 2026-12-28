@@ -82,7 +82,7 @@ describe('queue.place: request', () => {
   it('dentro de una cola, sin instructionCode lanza TypeError sin red', async () => {
     const { fetch, session } = await inside();
     expect(await rejection(session.queue.place({ to: [{ queue: 100 }] } as never))).toEqual(
-      new TypeError('sabre-client: queue.place necesita instructionCode en cada destino: Sabre lo exige, dentro y fuera de una cola'),
+      new TypeError('sabre-client: queue.place needs instructionCode in each target: Sabre requires it, inside and outside a queue'),
     );
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(session.queue.state).toBe('inside');
@@ -109,7 +109,7 @@ describe('queue.place: request', () => {
   ])('fuera de una cola, sin instructionCode lanza TypeError sin red (%s)', async (_name, request) => {
     const { fetch, session } = await openWith();
     expect(await rejection(session.queue.place(request as never))).toEqual(
-      new TypeError('sabre-client: queue.place necesita instructionCode en cada destino: Sabre lo exige, dentro y fuera de una cola'),
+      new TypeError('sabre-client: queue.place needs instructionCode in each target: Sabre requires it, inside and outside a queue'),
     );
     expect(fetch).toHaveBeenCalledTimes(1);
   });
@@ -119,27 +119,31 @@ describe('queue.place: request', () => {
   });
 
   it.each([
-    ['sin to', {}, 'sabre-client: to debe ser una lista de 1 a 10 colas'],
-    ['to vacío', { to: [] }, 'sabre-client: to debe ser una lista de 1 a 10 colas'],
-    ['11 destinos', { to: Array.from({ length: 11 }, () => ({ queue: 1 })) }, 'sabre-client: to debe ser una lista de 1 a 10 colas'],
-    ['un destino que no es objeto', { to: [5] }, 'sabre-client: to[0] debe ser { queue, pcc?, instructionCode }'],
+    ['sin to', {}, 'sabre-client: to must be a list of 1 to 10 queues'],
+    ['to vacío', { to: [] }, 'sabre-client: to must be a list of 1 to 10 queues'],
+    ['11 destinos', { to: Array.from({ length: 11 }, () => ({ queue: 1 })) }, 'sabre-client: to must be a list of 1 to 10 queues'],
+    ['un destino que no es objeto', { to: [5] }, 'sabre-client: to[0] must be { queue, pcc?, instructionCode }'],
     [
       'una cola inválida',
       { to: [{ queue: 600 }] },
-      "sabre-client: to[0].queue debe ser un número de cola entero de 0 a 511, una cola alfabética ('S') o { name }",
+      "sabre-client: to[0].queue must be an integer queue number from 0 to 511, an alphabetic queue ('S') or { name }",
     ],
-    ['un pcc inválido', { to: [{ queue: 1, pcc: 'A' }] }, 'sabre-client: to[0].pcc debe tener 3 o 4 caracteres alfanuméricos'],
-    ['un PIC de 192', { to: [{ queue: 1, instructionCode: 192 }] }, 'sabre-client: to[0].instructionCode debe ser un entero de 0 a 191 o de 200 a 254'],
-    ['un PIC de 255', { to: [{ queue: 1, instructionCode: 255 }] }, 'sabre-client: to[0].instructionCode debe ser un entero de 0 a 191 o de 200 a 254'],
-    ['un PIC no entero', { to: [{ queue: 1, instructionCode: 11.5 }] }, 'sabre-client: to[0].instructionCode debe ser un entero de 0 a 191 o de 200 a 254'],
-    ['un PIC como string', { to: [{ queue: 1, instructionCode: '11' }] }, 'sabre-client: to[0].instructionCode debe ser un entero de 0 a 191 o de 200 a 254'],
-    ['locators vacío', { to: [{ queue: 1 }], locators: [] }, 'sabre-client: locators debe ser una lista de 1 a 6 localizadores'],
+    ['un pcc inválido', { to: [{ queue: 1, pcc: 'A' }] }, 'sabre-client: to[0].pcc must have 3 or 4 alphanumeric characters'],
+    ['un PIC de 192', { to: [{ queue: 1, instructionCode: 192 }] }, 'sabre-client: to[0].instructionCode must be an integer from 0 to 191 or from 200 to 254'],
+    ['un PIC de 255', { to: [{ queue: 1, instructionCode: 255 }] }, 'sabre-client: to[0].instructionCode must be an integer from 0 to 191 or from 200 to 254'],
     [
-      '7 localizadores',
-      { to: [{ queue: 1 }], locators: Array.from({ length: 7 }, () => 'ABC123') },
-      'sabre-client: locators debe ser una lista de 1 a 6 localizadores',
+      'un PIC no entero',
+      { to: [{ queue: 1, instructionCode: 11.5 }] },
+      'sabre-client: to[0].instructionCode must be an integer from 0 to 191 or from 200 to 254',
     ],
-    ['un localizador vacío', { to: [{ queue: 1 }], locators: [' '] }, 'sabre-client: locators[0] debe ser un string no vacío'],
+    [
+      'un PIC como string',
+      { to: [{ queue: 1, instructionCode: '11' }] },
+      'sabre-client: to[0].instructionCode must be an integer from 0 to 191 or from 200 to 254',
+    ],
+    ['locators vacío', { to: [{ queue: 1 }], locators: [] }, 'sabre-client: locators must be a list of 1 to 6 locators'],
+    ['7 locators', { to: [{ queue: 1 }], locators: Array.from({ length: 7 }, () => 'ABC123') }, 'sabre-client: locators must be a list of 1 to 6 locators'],
+    ['un localizador vacío', { to: [{ queue: 1 }], locators: [' '] }, 'sabre-client: locators[0] must be a non-empty string'],
   ])('%s lanza TypeError sin red', async (_name, request, message) => {
     const { fetch, session } = await openWith();
     expect(await rejection(session.queue.place(request as never))).toEqual(new TypeError(message));
@@ -160,7 +164,7 @@ describe('queue.place: request', () => {
   it('con locators dentro de una cola lanza TypeError sin red', async () => {
     const { fetch, session } = await inside();
     expect(await rejection(session.queue.place({ to: [{ queue: 1, instructionCode: 11 }], locators: ['ABC123'] }))).toEqual(
-      new TypeError('sabre-client: queue.place con locators no se puede dentro de una cola, donde coloca el PNR actual: sal con queue.exit() antes'),
+      new TypeError('sabre-client: queue.place with locators is not allowed inside a queue, where it places the current PNR: leave with queue.exit() first'),
     );
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(session.queue.state).toBe('inside');
@@ -238,7 +242,7 @@ describe('queue.place dentro de una cola', () => {
     const { session } = await inside(ok(DOC_SAMPLE));
     const error = await rejection(session.queue.place({ to: [{ queue: 100, instructionCode: 11 }] }));
     expect(error).toBeInstanceOf(SabreGatewayError);
-    expect((error as Error).message).toMatch(/^queuePlace: respuesta no reconocida/);
+    expect((error as Error).message).toMatch(/^queuePlace: unrecognized response/);
     expect(session.queue.state).toBe('unknown');
   });
 

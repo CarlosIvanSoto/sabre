@@ -91,17 +91,17 @@ describe('queue.access: request', () => {
   });
 
   it.each([
-    ['una cola fuera de rango', { queue: 512 }, "sabre-client: queue debe ser un número de cola entero de 0 a 511, una cola alfabética ('S') o { name }"],
-    ['una cola sin nombre', { queue: { name: '' } }, 'sabre-client: queue.name debe ser un string no vacío'],
-    ['un pcc inválido', { queue: 1, pcc: 'X' }, 'sabre-client: pcc debe tener 3 o 4 caracteres alfanuméricos'],
+    ['una cola fuera de rango', { queue: 512 }, "sabre-client: queue must be an integer queue number from 0 to 511, an alphabetic queue ('S') or { name }"],
+    ['una cola sin nombre', { queue: { name: '' } }, 'sabre-client: queue.name must be a non-empty string'],
+    ['un pcc inválido', { queue: 1, pcc: 'X' }, 'sabre-client: pcc must have 3 or 4 alphanumeric characters'],
     [
       'más de 8 filtros',
       { queue: 1, selection: Array.from({ length: 9 }, () => ({ function: 'AL', criteria: 'DL' })) },
-      'sabre-client: selection admite hasta 8 filtros',
+      'sabre-client: selection accepts up to 8 filters',
     ],
-    ['selection que no es una lista', { queue: 1, selection: { function: 'AL' } }, 'sabre-client: selection debe ser una lista de { function, criteria }'],
-    ['un filtro sin function', { queue: 1, selection: [{ criteria: 'DL' }] }, 'sabre-client: selection[0].function debe ser un string no vacío'],
-    ['un filtro sin criteria', { queue: 1, selection: [{ function: 'AL', criteria: ' ' }] }, 'sabre-client: selection[0].criteria debe ser un string no vacío'],
+    ['selection que no es una lista', { queue: 1, selection: { function: 'AL' } }, 'sabre-client: selection must be a list of { function, criteria }'],
+    ['un filtro sin function', { queue: 1, selection: [{ criteria: 'DL' }] }, 'sabre-client: selection[0].function must be a non-empty string'],
+    ['un filtro sin criteria', { queue: 1, selection: [{ function: 'AL', criteria: ' ' }] }, 'sabre-client: selection[0].criteria must be a non-empty string'],
   ])('%s lanza TypeError sin red', async (_name, request, message) => {
     const { fetch, session } = await openWith();
     const error = await rejection(session.queue.access(request as never));
@@ -207,7 +207,7 @@ describe('queue.access: respuesta', () => {
     const { session } = await openWith(ok(queueRS(success)));
     const error = await rejection(session.queue.access({ queue: 12 }));
     expect(error).toBeInstanceOf(SabreGatewayError);
-    expect((error as Error).message).toMatch(/^queueAccess: respuesta no reconocida/);
+    expect((error as Error).message).toMatch(/^queueAccess: unrecognized response/);
     expect(session.queue.state).toBe('unknown');
   });
 });
@@ -270,11 +270,11 @@ describe('navegación', () => {
   });
 
   it.each([
-    ['una lista vacía', [], 'sabre-client: from debe ser una lista de 1 a 3 colas'],
-    ['4 colas', [{ queue: 1 }, { queue: 2 }, { queue: 3 }, { queue: 4 }], 'sabre-client: from debe ser una lista de 1 a 3 colas'],
-    ['una cola inválida', [{ queue: -1 }], "sabre-client: from[0].queue debe ser un número de cola entero de 0 a 511, una cola alfabética ('S') o { name }"],
-    ['un pcc inválido', [{ queue: 1, pcc: 'TOOLONG' }], 'sabre-client: from[0].pcc debe tener 3 o 4 caracteres alfanuméricos'],
-    ['un destino que no es objeto', [3], 'sabre-client: from[0] debe ser { queue, pcc? }'],
+    ['una lista vacía', [], 'sabre-client: from must be a list of 1 to 3 queues'],
+    ['4 colas', [{ queue: 1 }, { queue: 2 }, { queue: 3 }, { queue: 4 }], 'sabre-client: from must be a list of 1 to 3 queues'],
+    ['una cola inválida', [{ queue: -1 }], "sabre-client: from[0].queue must be an integer queue number from 0 to 511, an alphabetic queue ('S') or { name }"],
+    ['un pcc inválido', [{ queue: 1, pcc: 'TOOLONG' }], 'sabre-client: from[0].pcc must have 3 or 4 alphanumeric characters'],
+    ['un destino que no es objeto', [3], 'sabre-client: from[0] must be { queue, pcc? }'],
   ])('remove({ from }) con %s lanza TypeError sin red', async (_name, from, message) => {
     const { fetch, session } = await inside();
     expect(await rejection(session.queue.remove({ from: from as never }))).toEqual(new TypeError(message));
@@ -302,14 +302,14 @@ describe('navegación', () => {
     ['exit', (s: SabreSession) => s.queue.exit()],
   ])('%s fuera de una cola lanza TypeError sin red', async (name, call) => {
     const { fetch, session } = await openWith();
-    expect(await rejection(call(session))).toEqual(new TypeError(`sabre-client: queue.${name} necesita estar dentro de una cola: entra con queue.access()`));
+    expect(await rejection(call(session))).toEqual(new TypeError(`sabre-client: queue.${name} needs to be inside a queue: enter with queue.access()`));
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it('access dentro de una cola lanza TypeError sin red', async () => {
     const { fetch, session } = await inside();
     expect(await rejection(session.queue.access({ queue: 13 }))).toEqual(
-      new TypeError('sabre-client: la sesión ya está dentro de una cola: sal con queue.exit() antes de entrar a otra'),
+      new TypeError('sabre-client: the session is already inside a queue: leave with queue.exit() before entering another one'),
     );
     expect(fetch).toHaveBeenCalledTimes(2);
   });
@@ -363,7 +363,7 @@ describe('estado unknown', () => {
   it('con unknown, access lanza TypeError sin red hasta que se llame a exit()', async () => {
     const { fetch, session } = await unknown();
     expect(await rejection(session.queue.access({ queue: 12 }))).toEqual(
-      new TypeError('sabre-client: no se sabe si la sesión sigue dentro de una cola: llama a queue.exit() antes de entrar'),
+      new TypeError('sabre-client: it is unknown whether the session is still inside a queue: call queue.exit() before entering one'),
     );
     expect(fetch).toHaveBeenCalledTimes(3);
   });

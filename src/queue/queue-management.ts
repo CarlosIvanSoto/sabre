@@ -63,24 +63,25 @@ import {
 import { isMessageQueue, type QueueRange, type QueueRef, validateQueueRange, validateQueueRef } from './queue-ref.js';
 
 /**
- * Dónde está la sesión respecto de las colas: `'outside'`, `'inside'` (hay un PNR de una cola en
- * el AAA) o `'unknown'` (una operación falló dentro de una cola, o un `access` falló sin respuesta
- * de Sabre, y no se sabe si Sabre dejó la sesión adentro). De `'unknown'` se sale con `exit()`.
+ * Where the session is with respect to the queues: `'outside'`, `'inside'` (a PNR from a queue is
+ * in the AAA) or `'unknown'` (an operation failed inside a queue, or an `access` failed without a
+ * response from Sabre, and it is unknown whether Sabre left the session inside). Leave `'unknown'`
+ * with `exit()`.
  */
 export type QueueState = 'outside' | 'inside' | 'unknown';
 
-/** Qué hacer con un PNR en `queue.process`. */
+/** What to do with a PNR in `queue.process`. */
 export type QueueProcessAction = { action: 'remove' } | { action: 'ignore' } | { action: 'place'; to: readonly QueuePlaceTarget[] };
 
 export interface QueueProcessRequest extends QueueAccessRequest {
-  /** Cuántos PNR visitar como máximo. Al llegar, sale con `QXI`. Sin tope por defecto. */
+  /** Maximum number of PNRs to visit. On reaching it, it exits with `QXI`. No limit by default. */
   limit?: number;
 }
 
 export interface QueueProcessResult {
-  /** Cuántos PNR se pasaron al callback. */
+  /** How many PNRs were passed to the callback. */
   visited: number;
-  /** Por qué terminó: el fin de cola, una cola vacía al entrar, o `limit`. */
+  /** Why it ended: the end of the queue, a queue that was empty on entry, or `limit`. */
   ended: QueueEndReason | 'limit';
 }
 
@@ -118,37 +119,37 @@ export class QueueManagement {
   }
 
   /**
-   * Si la sesión está dentro de una cola. Lo lleva el SDK: `access` con un PNR la deja en
-   * `'inside'`, y el fin de cola o `exit()`, en `'outside'`.
+   * Whether the session is inside a queue. The SDK keeps track of it: `access` with a PNR sets it
+   * to `'inside'`, and the end of the queue or `exit()`, to `'outside'`.
    */
   get state(): QueueState {
     return this.#state;
   }
 
   /**
-   * Get Queue Count (`QueueCountLLSRQ` 2.2.1): cuántos mensajes o PNR hay en cada cola del PCC,
-   * más los totales. Cada `queue` de la respuesta se puede pasar tal cual a las demás operaciones
-   * de cola.
+   * Get Queue Count (`QueueCountLLSRQ` 2.2.1): how many messages or PNRs there are on each queue of
+   * the PCC, plus the totals. Each `queue` in the response can be passed as is to the other queue
+   * operations.
    *
-   * Sin filtros cuenta todo el PCC. Con `queue`, solo esa cola; con `range`, cada cola del rango,
-   * también las vacías. Con `selection` (que necesita `queue`), solo los PNR que cumplen: con el
-   * mismo `QD`, da lo mismo que `list` (CERT y producción, #213).
+   * Without filters it counts the whole PCC. With `queue`, only that queue; with `range`, every
+   * queue in the range, including the empty ones. With `selection` (which needs `queue`), only the
+   * PNRs that meet it: with the same `QD`, it gives the same as `list` (CERT and production, #213).
    *
-   * Se puede llamar dentro o fuera de una cola, y no cambia `state`. Es una lectura: se reintenta
-   * ante fallos transitorios. Lanzan `TypeError` sin red: un PCC que no tiene 3 o 4 caracteres
-   * alfanuméricos, una `queue` o un `range` inválidos, `queue` y `range` juntos, una `selection`
-   * inválida (como en `access`) o una `selection` sin `queue`.
+   * It can be called inside or outside a queue, and it does not change `state`. It is a read: it is
+   * retried on transient failures. These throw `TypeError` without reaching the network: a PCC that
+   * does not have 3 or 4 alphanumeric characters, an invalid `queue` or `range`, `queue` and
+   * `range` together, an invalid `selection` (as in `access`) or a `selection` without `queue`.
    */
   async count(request: QueueCountRequest = {}, options: QueueCountOptions = {}): Promise<QueueCountResponse> {
-    if (typeof request !== 'object' || request === null) fail('queue.count recibe { pcc?, queue?, range?, selection? }');
+    if (typeof request !== 'object' || request === null) fail('queue.count takes { pcc?, queue?, range?, selection? }');
     const pcc = this.#pcc(request.pcc, 'pcc');
     const { queue, range } = validateQueueTarget(request, 'queue.count');
     const selection = validateSelection(request.selection);
     if (selection.length > 0 && queue === undefined) {
       fail(
         range === undefined
-          ? 'selection en count necesita queue: sin cola, Sabre responde QUEUE SELECTED NOT VALID OR CLOSED'
-          : 'selection en count necesita queue, no range: con un rango, Sabre responde KEYS NOT ALLOWED',
+          ? 'selection in count needs queue: without a queue, Sabre answers QUEUE SELECTED NOT VALID OR CLOSED'
+          : 'selection in count needs queue, not range: with a range, Sabre answers KEYS NOT ALLOWED',
       );
     }
     const target = { ...(queue === undefined ? {} : { queue }), ...(range === undefined ? {} : { range }), ...(selection.length === 0 ? {} : { selection }) };
@@ -157,22 +158,22 @@ export class QueueManagement {
   }
 
   /**
-   * Get Queue Activity (`QueueAnalysisLLSRQ` 2.0.0, el `QA` del host): por cada cola del PCC, los
-   * ocho contadores de actividad (`numMessages`, `ended`, `ignored`, `moved`, `removed`,
-   * `transferred`, `leftMessageToContact` y `unableToReach`), más los totales. Cada `queue` se puede
-   * pasar tal cual a las demás operaciones de cola. Ninguna fuente dice desde cuándo cuentan
-   * (Q-097): el SDK los devuelve sin interpretar.
+   * Get Queue Activity (`QueueAnalysisLLSRQ` 2.0.0, the host's `QA`): for each queue of the PCC,
+   * the eight activity counters (`numMessages`, `ended`, `ignored`, `moved`, `removed`,
+   * `transferred`, `leftMessageToContact` and `unableToReach`), plus the totals. Each `queue` can
+   * be passed as is to the other queue operations. No source says since when they count: the SDK
+   * returns them without interpreting them.
    *
-   * Se puede llamar dentro o fuera de una cola, y no cambia `state`. Es una lectura: se reintenta
-   * ante fallos transitorios. No pide duty code 9 (CERT y producción, Q-098).
+   * It can be called inside or outside a queue, and it does not change `state`. It is a read: it is
+   * retried on transient failures. It does not require duty code 9 (CERT and production).
    *
-   * Sin filtros analiza todo el PCC. Con `queue`, solo esa cola; con `range`, cada cola del rango,
-   * también las que tienen todos los contadores en 0. Lanzan `TypeError` sin red: un PCC que no
-   * tiene 3 o 4 caracteres alfanuméricos, una `queue` o un `range` inválidos, y `queue` y `range`
-   * juntos.
+   * Without filters it analyzes the whole PCC. With `queue`, only that queue; with `range`, every
+   * queue in the range, including those with all their counters at 0. These throw `TypeError`
+   * without reaching the network: a PCC that does not have 3 or 4 alphanumeric characters, an
+   * invalid `queue` or `range`, and `queue` and `range` together.
    */
   async activity(request: QueueActivityRequest = {}, options: QueueActivityOptions = {}): Promise<QueueActivityResponse> {
-    if (typeof request !== 'object' || request === null) fail('queue.activity recibe { pcc?, queue?, range? }');
+    if (typeof request !== 'object' || request === null) fail('queue.activity takes { pcc?, queue?, range? }');
     const pcc = this.#pcc(request.pcc, 'pcc');
     const target = validateQueueTarget(request, 'queue.activity');
     const response = await this.#context.send(queueActivityRequest(pcc, options, target));
@@ -180,30 +181,32 @@ export class QueueManagement {
   }
 
   /**
-   * La lista de localizadores de una cola (`QueueAccessLLSRQ` con `List`), sin recorrerla. Con
-   * `primaryPassenger: true`, cada entrada trae también el pasajero principal. Una cola vacía da
-   * una lista vacía.
+   * The list of locators of a queue (`QueueAccessLLSRQ` with `List`), without working through it.
+   * With `primaryPassenger: true`, each entry also has the primary passenger. An empty queue gives
+   * an empty list.
    *
-   * No pagina: Sabre devuelve la cola entera en una respuesta, también con más de 1000 PNR. Con
-   * `selection`, solo los PNR que cumplen el filtro; Sabre acepta solo `QD` o `AK` en la lista.
+   * It does not paginate: Sabre returns the whole queue in one response, even with more than 1000
+   * PNRs. With `selection`, only the PNRs that meet the filter; Sabre accepts only `QD` or `AK` in
+   * the list.
    *
-   * No cambia `state`. Es una lectura: se reintenta ante fallos transitorios. Lanza `TypeError`
-   * sin red si `queue` o `pcc` no son válidos, si `primaryPassenger` no es un boolean, o si
-   * `selection` no es válida o trae un código que no es `QD` ni `AK`.
+   * It does not change `state`. It is a read: it is retried on transient failures. It throws
+   * `TypeError` without reaching the network if `queue` or `pcc` are not valid, if
+   * `primaryPassenger` is not a boolean, or if `selection` is not valid or has a code other than
+   * `QD` or `AK`.
    */
   async list(request: QueueListRequest, options: QueueListOptions = {}): Promise<QueueListResponse> {
-    if (typeof request !== 'object' || request === null) fail('queue.list recibe { queue, pcc?, primaryPassenger?, selection? }');
+    if (typeof request !== 'object' || request === null) fail('queue.list takes { queue, pcc?, primaryPassenger?, selection? }');
     validateQueueRef(request.queue, 'queue');
     // Sabre no lista la cola de mensajes de ninguna forma: INVALID ENTRY con Number="S" (ADR-028).
-    if (isMessageQueue(request.queue)) fail("la cola 'S' es la de mensajes del PCC: no tiene PNR y Sabre no la lista");
+    if (isMessageQueue(request.queue)) fail("queue 'S' is the PCC's message queue: it has no PNRs and Sabre does not list it");
     const pcc = this.#pcc(request.pcc, 'pcc');
     const { primaryPassenger = false } = request;
-    if (typeof primaryPassenger !== 'boolean') fail('primaryPassenger debe ser un boolean');
+    if (typeof primaryPassenger !== 'boolean') fail('primaryPassenger must be a boolean');
     const selection = validateSelection(request.selection);
     selection.forEach((filter, index) => {
       // Sabre: VALID SELECTION CODE FOR QUEUE LIST ARE QD OR AK (producción, #155).
       if (!LIST_SELECTION_FUNCTIONS.includes(filter.function)) {
-        fail(`selection[${index}].function en list solo puede ser ${LIST_SELECTION_FUNCTIONS.join(' o ')}: Sabre no acepta otro código en la lista`);
+        fail(`selection[${index}].function in list can only be ${LIST_SELECTION_FUNCTIONS.join(' or ')}: Sabre does not accept any other code in the list`);
       }
     });
     const send = queueListRequest(queueListPayload(request.queue, pcc, primaryPassenger, selection), options);
@@ -217,20 +220,21 @@ export class QueueManagement {
   }
 
   /**
-   * Access Queue (`QueueAccessLLSRQ` 2.1.1): entra a una cola y devuelve su primer PNR
-   * (`kind: 'pnr'`). En la cola `S`, la de mensajes, devuelve el primer mensaje
-   * (`kind: 'message'`), y `ignore` pasa al siguiente sin borrarlo (CERT, 2026-11-06). Una cola
-   * vacía, o sin PNR que cumplan `selection`, devuelve `{ done: true }` y la sesión sigue afuera.
+   * Access Queue (`QueueAccessLLSRQ` 2.1.1): enters a queue and returns its first PNR
+   * (`kind: 'pnr'`). In queue `S`, the message queue, it returns the first message
+   * (`kind: 'message'`), and `ignore` moves to the next one without deleting it (CERT, 2026-11-06).
+   * A queue that is empty, or has no PNRs that meet `selection`, returns `{ done: true }` and the
+   * session stays outside.
    *
-   * Lanza `TypeError` sin red si la sesión ya está dentro de una cola (o en `'unknown'`: hay que
-   * llamar a `exit()` primero), si `queue` no es de 0 a 511 o `{ name }`, o con más de 8 filtros.
-   * Mueve el cursor: nunca se reintenta ante un fallo de red, y ese fallo deja `state` en
-   * `'unknown'`.
+   * It throws `TypeError` without reaching the network if the session is already inside a queue (or
+   * in `'unknown'`: call `exit()` first), if `queue` is not 0 to 511 or `{ name }`, or with more
+   * than 8 filters. It moves the cursor: it is never retried on a network failure, and that failure
+   * leaves `state` in `'unknown'`.
    */
   async access(request: QueueAccessRequest, options: QueueAccessOptions = {}): Promise<QueueStep> {
-    if (this.#state === 'inside') fail('la sesión ya está dentro de una cola: sal con queue.exit() antes de entrar a otra');
-    if (this.#state === 'unknown') fail('no se sabe si la sesión sigue dentro de una cola: llama a queue.exit() antes de entrar');
-    if (typeof request !== 'object' || request === null) fail('queue.access recibe { queue, pcc?, selection? }');
+    if (this.#state === 'inside') fail('the session is already inside a queue: leave with queue.exit() before entering another one');
+    if (this.#state === 'unknown') fail('it is unknown whether the session is still inside a queue: call queue.exit() before entering one');
+    if (typeof request !== 'object' || request === null) fail('queue.access takes { queue, pcc?, selection? }');
     validateQueueRef(request.queue, 'queue');
     const pcc = this.#pcc(request.pcc, 'pcc');
     const selection = validateSelection(request.selection);
@@ -239,8 +243,8 @@ export class QueueManagement {
   }
 
   /**
-   * Deja el PNR actual en la cola y pasa al siguiente (`I`). Fuera de una cola lanza `TypeError`
-   * sin red.
+   * Leaves the current PNR on the queue and moves to the next one (`I`). Outside a queue it throws
+   * `TypeError` without reaching the network.
    */
   async ignore(options: QueueNavigationOptions = {}): Promise<QueueStep> {
     this.#requireQueue('ignore');
@@ -248,9 +252,10 @@ export class QueueManagement {
   }
 
   /**
-   * Saca el PNR actual de la cola y pasa al siguiente (`QR`). Con `from` (de 1 a 3 colas), lo saca
-   * de esas colas a la vez. Fuera de una cola lanza `TypeError` sin red. En la cola `S` manda `QR`
-   * igual, pero no hay evidencia de qué hace Sabre con el mensaje.
+   * Removes the current PNR from the queue and moves to the next one (`QR`). With `from` (1 to 3
+   * queues), it removes it from those queues at once. Outside a queue it throws `TypeError` without
+   * reaching the network. In queue `S` it sends `QR` all the same, but there is no evidence of what
+   * Sabre does with the message.
    */
   async remove(request: QueueRemoveRequest = {}, options: QueueNavigationOptions = {}): Promise<QueueStep> {
     this.#requireQueue('remove');
@@ -259,10 +264,10 @@ export class QueueManagement {
   }
 
   /**
-   * Sale de la cola sin cerrar la transacción (`QXI`) y deja `state` en `'outside'`. Fuera de una
-   * cola lanza `TypeError` sin red. En `'unknown'` manda `QXI` igual y, si Sabre lo rechaza con
-   * `CANNOT DO THIS IF OFF QUEUE` (la sesión ya no estaba en una cola), lo da por bueno. Cualquier
-   * otro error lanza y deja `'unknown'`.
+   * Exits the queue without ending the transaction (`QXI`) and leaves `state` in `'outside'`.
+   * Outside a queue it throws `TypeError` without reaching the network. In `'unknown'` it sends
+   * `QXI` all the same and, if Sabre rejects it with `CANNOT DO THIS IF OFF QUEUE` (the session was
+   * no longer in a queue), it takes that as success. Any other error throws and leaves `'unknown'`.
    */
   async exit(options: QueueNavigationOptions = {}): Promise<void> {
     this.#requireQueue('exit');
@@ -285,34 +290,35 @@ export class QueueManagement {
   }
 
   /**
-   * Recorre una cola: entra con `access`, llama a `callback` con cada PNR, ejecuta la acción que
-   * devuelve (`remove`, `ignore` o `place`) y termina en el fin de cola. No hace nada que no se
-   * pueda hacer con las primitivas.
+   * Works through a queue: enters with `access`, calls `callback` with each PNR, runs the action it
+   * returns (`remove`, `ignore` or `place`) and finishes at the end of the queue. It does nothing
+   * that cannot be done with the primitives.
    *
-   * - Con `limit`, después de visitar esa cantidad de PNR sale con `QXI`. No tiene tope por
-   *   defecto: con una cola anómala que nunca llega al fin, el recorrido no termina. Conviene
-   *   pasarlo.
-   * - Si el callback lanza, o devuelve una acción inválida, sale con `QXI` y propaga el error. No
-   *   lo convierte en `ignore`: para seguir de largo, el callback atrapa su error y devuelve
-   *   `{ action: 'ignore' }`.
-   * - Si una operación falla, sale con `QXI` (tolerando que la sesión ya no esté en la cola) y
-   *   propaga el error. Con un `SabreSessionError` no intenta salir: la sesión ya no sirve.
+   * - With `limit`, after visiting that many PNRs it exits with `QXI`. There is no limit by
+   *   default: with an anomalous queue that never reaches its end, the run does not finish. It is
+   *   best to pass one.
+   * - If the callback throws, or returns an invalid action, it exits with `QXI` and propagates the
+   *   error. It does not turn it into `ignore`: to carry on, the callback catches its own error and
+   *   returns `{ action: 'ignore' }`.
+   * - If an operation fails, it exits with `QXI` (tolerating that the session is no longer in the
+   *   queue) and propagates the error. With a `SabreSessionError` it does not try to exit: the
+   *   session is no longer usable.
    * - After a timeout it also sends `QXI`, in the same session, where Sabre may still be working on
    *   the previous entry. The `QXI` can fail or time out too, and that delays the original error.
    *
-   * `options` se aplica a cada llamada a Sabre del recorrido.
+   * `options` applies to each call to Sabre of the run.
    */
   async process(
     request: QueueProcessRequest,
     callback: (item: QueueItem) => QueueProcessAction | Promise<QueueProcessAction>,
     options: QueueNavigationOptions = {},
   ): Promise<QueueProcessResult> {
-    if (typeof request !== 'object' || request === null) fail('queue.process recibe { queue, pcc?, selection?, limit? }');
-    if (typeof callback !== 'function') fail('queue.process necesita un callback');
+    if (typeof request !== 'object' || request === null) fail('queue.process takes { queue, pcc?, selection?, limit? }');
+    if (typeof callback !== 'function') fail('queue.process needs a callback');
     const { limit, ...access } = request;
     // El callback recibe PNR, y sobre un mensaje no hay `place`: la S se recorre a mano (ADR-028).
-    if (isMessageQueue(access.queue)) fail("queue.process no recorre la cola 'S', la de mensajes: usa queue.access() e queue.ignore()");
-    if (limit !== undefined && !(Number.isInteger(limit) && limit >= 1)) fail('limit debe ser un entero mayor o igual a 1');
+    if (isMessageQueue(access.queue)) fail("queue.process does not work through queue 'S', the message queue: use queue.access() and queue.ignore()");
+    if (limit !== undefined && !(Number.isInteger(limit) && limit >= 1)) fail('limit must be an integer greater than or equal to 1');
 
     // Si la sesión ya estaba en una cola, `access` lanza sin red: esa cola es del consumidor.
     const startedOutside = this.#state === 'outside';
@@ -325,7 +331,7 @@ export class QueueManagement {
           return { visited, ended: 'limit' };
         }
         // Fuera de la S no hay mensajes: parseQueueStep solo los lee dentro de ella.
-        if (step.kind !== 'pnr') throw new TypeError('sabre-client: queue.process recibió un mensaje en vez de un PNR');
+        if (step.kind !== 'pnr') throw new TypeError('sabre-client: queue.process received a message instead of a PNR');
         const action = await callback(step.item);
         visited++;
         step = await this.#processAction(action, options);
@@ -344,10 +350,10 @@ export class QueueManagement {
     if (kind === 'place') {
       const step = await this.place({ to: (action as { to?: QueuePlaceTarget[] }).to as QueuePlaceTarget[] }, options);
       // Dentro de una cola, `place` siempre devuelve un `QueueStep`.
-      if (!('done' in step)) throw new TypeError('sabre-client: queue.place no devolvió un paso de la cola');
+      if (!('done' in step)) throw new TypeError('sabre-client: queue.place did not return a queue step');
       return step;
     }
-    throw new TypeError("sabre-client: el callback de queue.process debe devolver { action: 'remove' }, { action: 'ignore' } o { action: 'place', to }");
+    throw new TypeError("sabre-client: the queue.process callback must return { action: 'remove' }, { action: 'ignore' } or { action: 'place', to }");
   }
 
   /** Sale de la cola después de un error del recorrido, sin pisar ese error. */
@@ -361,19 +367,20 @@ export class QueueManagement {
   }
 
   /**
-   * Place Queue Message (`QueuePlaceLLSRQ` 2.0.4): coloca un PNR en 1 a 10 colas.
+   * Place Queue Message (`QueuePlaceLLSRQ` 2.0.4): places a PNR on 1 to 10 queues.
    *
-   * - **Dentro de una cola**, coloca el PNR actual y devuelve un `QueueStep` con el siguiente,
-   *   como `ignore` y `remove`. El PNR se mueve: sale de la cola en curso (producción, #97). El localizador sale de la línea de firma del PNR; `placedAt` y
-   *   `placedBy` quedan en `undefined`. Con `locators` lanza `TypeError` sin red: para colocar
-   *   otros PNR, primero `exit()`.
-   * - **Fuera de una cola**, coloca los `locators` (hasta 6) o el PNR del AAA, no avanza nada y
-   *   devuelve `{ placements, text, warnings }`.
+   * - **Inside a queue**, it places the current PNR and returns a `QueueStep` with the next one,
+   *   like `ignore` and `remove`. The PNR is moved: it leaves the current queue (production, #97).
+   *   The locator comes from the signature line of the PNR; `placedAt` and `placedBy` are
+   *   `undefined`. With `locators` it throws `TypeError` without reaching the network: to place
+   *   other PNRs, `exit()` first.
+   * - **Outside a queue**, it places the `locators` (up to 6) or the PNR in the AAA, does not move
+   *   anything forward and returns `{ placements, text, warnings }`.
    *
-   * Cada destino necesita `instructionCode` (0–191 o 200–254), sin valor por defecto: sin él
-   * lanza `TypeError` sin red, porque Sabre lo exige dentro y fuera de una cola. Nunca se
-   * reintenta ante un fallo de red. Errores como `BAD PNR LOCATOR` o `NEED RECEIVED FROM FIELD`
-   * salen como `SabreBusinessError` (`service: 'queuePlace'`).
+   * Each target needs `instructionCode` (0–191 or 200–254), with no default: without it, it throws
+   * `TypeError` without reaching the network, because Sabre requires it inside and outside a queue.
+   * It is never retried on a network failure. Errors such as `BAD PNR LOCATOR` or
+   * `NEED RECEIVED FROM FIELD` come as `SabreBusinessError` (`service: 'queuePlace'`).
    *
    * A timeout is never retried either: it throws `SabreGatewayError` with `retryable: false`, and
    * Sabre may have placed the PNR. Check the queue before placing it again.
@@ -381,20 +388,20 @@ export class QueueManagement {
   place(request: QueuePlaceRequest & { locators: readonly string[] }, options?: QueuePlaceOptions): Promise<QueuePlaceResult>;
   place(request: QueuePlaceRequest, options?: QueuePlaceOptions): Promise<QueuePlaceResponse>;
   async place(request: QueuePlaceRequest, options: QueuePlaceOptions = {}): Promise<QueuePlaceResponse> {
-    if (typeof request !== 'object' || request === null) fail('queue.place recibe { to, locators? }');
+    if (typeof request !== 'object' || request === null) fail('queue.place takes { to, locators? }');
     const to = this.#placeTo(request.to);
     const locators = validateLocators(request.locators);
     if (this.#messages && this.#state !== 'outside') {
-      fail("queue.place no se puede dentro de la cola 'S': lo que hay en pantalla es un mensaje, no un PNR");
+      fail("queue.place is not allowed inside queue 'S': what is on screen is a message, not a PNR");
     }
     if (locators.length > 0 && this.#state === 'inside') {
-      fail('queue.place con locators no se puede dentro de una cola, donde coloca el PNR actual: sal con queue.exit() antes');
+      fail('queue.place with locators is not allowed inside a queue, where it places the current PNR: leave with queue.exit() first');
     }
     if (locators.length > 0 && this.#state === 'unknown') {
-      fail('no se sabe si la sesión sigue dentro de una cola: llama a queue.exit() antes de colocar por localizador');
+      fail('it is unknown whether the session is still inside a queue: call queue.exit() before placing by locator');
     }
     if (to.some((target) => target.instructionCode === undefined)) {
-      fail('queue.place necesita instructionCode en cada destino: Sabre lo exige, dentro y fuera de una cola');
+      fail('queue.place needs instructionCode in each target: Sabre requires it, inside and outside a queue');
     }
     const send = queuePlaceRequest(queuePlacePayload(to, locators), options);
     // Fuera de una cola, colocar no toca el cursor: el estado no cambia, ni con un error.
@@ -443,14 +450,14 @@ export class QueueManagement {
 
   #placeTo(to: unknown): ResolvedPlaceTarget[] {
     if (!Array.isArray(to) || to.length === 0 || to.length > MAX_PLACE_TO) {
-      fail(`to debe ser una lista de 1 a ${MAX_PLACE_TO} colas`);
+      fail(`to must be a list of 1 to ${MAX_PLACE_TO} queues`);
     }
     return to.map((target: unknown, index) => {
-      if (typeof target !== 'object' || target === null) fail(`to[${index}] debe ser { queue, pcc?, instructionCode }`);
+      if (typeof target !== 'object' || target === null) fail(`to[${index}] must be { queue, pcc?, instructionCode }`);
       const { queue, pcc, instructionCode } = target as { queue?: unknown; pcc?: unknown; instructionCode?: unknown };
       validateQueueRef(queue, `to[${index}].queue`);
       if (instructionCode !== undefined && !isInstructionCode(instructionCode)) {
-        fail(`to[${index}].instructionCode debe ser un entero de 0 a 191 o de 200 a 254`);
+        fail(`to[${index}].instructionCode must be an integer from 0 to 191 or from 200 to 254`);
       }
       return {
         queue,
@@ -461,22 +468,22 @@ export class QueueManagement {
   }
 
   #requireQueue(operation: string): void {
-    if (this.#state === 'outside') fail(`queue.${operation} necesita estar dentro de una cola: entra con queue.access()`);
+    if (this.#state === 'outside') fail(`queue.${operation} needs to be inside a queue: enter with queue.access()`);
   }
 
   #pcc(value: unknown, label: string): string {
     if (value === undefined) return this.#context.pcc;
-    if (!isPseudoCityCode(value)) fail(`${label} debe tener 3 o 4 caracteres alfanuméricos`);
+    if (!isPseudoCityCode(value)) fail(`${label} must have 3 or 4 alphanumeric characters`);
     return value;
   }
 
   #removeFrom(from: unknown): Array<{ queue: QueueRef; pcc: string }> {
     if (from === undefined) return [];
     if (!Array.isArray(from) || from.length === 0 || from.length > MAX_REMOVE_FROM) {
-      fail(`from debe ser una lista de 1 a ${MAX_REMOVE_FROM} colas`);
+      fail(`from must be a list of 1 to ${MAX_REMOVE_FROM} queues`);
     }
     return from.map((target: unknown, index) => {
-      if (typeof target !== 'object' || target === null) fail(`from[${index}] debe ser { queue, pcc? }`);
+      if (typeof target !== 'object' || target === null) fail(`from[${index}] must be { queue, pcc? }`);
       const { queue, pcc } = target as { queue?: unknown; pcc?: unknown };
       validateQueueRef(queue, `from[${index}].queue`);
       return { queue, pcc: this.#pcc(pcc, `from[${index}].pcc`) };
@@ -487,10 +494,10 @@ export class QueueManagement {
 function validateLocators(locators: unknown): string[] {
   if (locators === undefined) return [];
   if (!Array.isArray(locators) || locators.length === 0 || locators.length > MAX_PLACE_LOCATORS) {
-    fail(`locators debe ser una lista de 1 a ${MAX_PLACE_LOCATORS} localizadores`);
+    fail(`locators must be a list of 1 to ${MAX_PLACE_LOCATORS} locators`);
   }
   return locators.map((locator: unknown, index) => {
-    if (typeof locator !== 'string' || locator.trim() === '') fail(`locators[${index}] debe ser un string no vacío`);
+    if (typeof locator !== 'string' || locator.trim() === '') fail(`locators[${index}] must be a non-empty string`);
     return locator;
   });
 }
@@ -503,22 +510,22 @@ function validateQueueTarget(request: { queue?: unknown; range?: unknown }, oper
   const { queue, range } = request;
   if (queue !== undefined) validateQueueRef(queue, 'queue');
   if (range !== undefined) validateQueueRange(range, 'range');
-  if (queue !== undefined && range !== undefined) fail(`${operation} recibe queue o range, no los dos: Sabre no los combina`);
+  if (queue !== undefined && range !== undefined) fail(`${operation} takes queue or range, not both: Sabre does not combine them`);
   return { ...(queue === undefined ? {} : { queue }), ...(range === undefined ? {} : { range }) };
 }
 
 function validateSelection(selection: unknown): QueueSelection[] {
   if (selection === undefined) return [];
-  if (!Array.isArray(selection)) fail('selection debe ser una lista de { function, criteria }');
-  if (selection.length > MAX_SELECTIONS) fail(`selection admite hasta ${MAX_SELECTIONS} filtros`);
+  if (!Array.isArray(selection)) fail('selection must be a list of { function, criteria }');
+  if (selection.length > MAX_SELECTIONS) fail(`selection accepts up to ${MAX_SELECTIONS} filters`);
   return selection.map((filter: unknown, index) => {
     const { function: fn, criteria } = (typeof filter === 'object' && filter !== null ? filter : {}) as {
       function?: unknown;
       criteria?: unknown;
     };
-    if (typeof fn !== 'string' || fn.trim() === '') fail(`selection[${index}].function debe ser un string no vacío`);
+    if (typeof fn !== 'string' || fn.trim() === '') fail(`selection[${index}].function must be a non-empty string`);
     if (typeof criteria !== 'string' || criteria.trim() === '') {
-      fail(`selection[${index}].criteria debe ser un string no vacío`);
+      fail(`selection[${index}].criteria must be a non-empty string`);
     }
     return { function: fn, criteria };
   });

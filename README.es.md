@@ -1444,6 +1444,20 @@ try {
 }
 ```
 
+Con dos copias del paquete, como dos versiones en `node_modules` o un cliente que sobrevive a una
+recarga en caliente, `instanceof` da `false` con los errores de la otra copia. `isSabreError(error)`
+los reconoce igual, `SabreWarning` incluido. Para distinguir las clases, compara `name`:
+
+```ts
+import { isSabreError } from 'sabre-client';
+
+if (isSabreError(error) && error.name === 'SabreBusinessError') {
+  console.error(error.message, error.retryable);
+}
+```
+
+Las dos copias tienen que ser `0.11.0` o posteriores.
+
 > [!WARNING]
 > `SabreError.raw` guarda el fragmento original de la respuesta, sin tocar, para debugging.
 > **Puede contener credenciales o datos de pasajeros.** No es enumerable, así que no aparece en

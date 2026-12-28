@@ -18,6 +18,9 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `bargainFinderMax`, `revalidateItinerary` and `getSeats`. (#326)
 - `fake.ticketing.next({ fulfill, void })` chooses the next ticketing outcome on a fake that is
   already running. It goes before the outcomes still pending. (#326)
+- `isSabreError(error)` tells whether an error comes from the SDK. Unlike `instanceof SabreError`, it
+  also works with two copies of the package: two versions in `node_modules`, or a client kept across
+  a hot reload. Both copies have to be this version or later. `instanceof` works as before. (#322)
 
 ### Changed
 

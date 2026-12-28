@@ -2008,6 +2008,9 @@ export type HostDateDirection = 'past' | 'nearest';
 // @public
 export function isMessageQueue(queue: QueueRef): boolean;
 
+// @public
+export function isSabreError(error: unknown): error is SabreError;
+
 // @public (undocumented)
 export interface Itinerary extends Omit<RawItinerary, 'legs' | 'pricingInformation'> {
     // (undocumented)

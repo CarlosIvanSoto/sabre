@@ -1445,6 +1445,20 @@ try {
 }
 ```
 
+With two copies of the package, such as two versions in `node_modules` or a client kept across a hot
+reload, `instanceof` is `false` for the errors of the other copy. `isSabreError(error)` still
+recognizes them, `SabreWarning` included. Tell the classes apart by `name`:
+
+```ts
+import { isSabreError } from 'sabre-client';
+
+if (isSabreError(error) && error.name === 'SabreBusinessError') {
+  console.error(error.message, error.retryable);
+}
+```
+
+Both copies have to be `0.11.0` or later.
+
 > [!WARNING]
 > `SabreError.raw` holds the original response fragment, untouched, for debugging. It **can
 > contain credentials or passenger data**. It is not enumerable, so it does not show up in

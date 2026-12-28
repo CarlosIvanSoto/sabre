@@ -1,7 +1,8 @@
 name: Publish
 
 # Publicación en npm con trusted publishing (OIDC) y provenance (#329, ADR-035). No hay ningún token
-# guardado. El nombre de este archivo y el del environment `npm` están registrados en npmjs.com: si
+# guardado. El workflow no publica: deja la versión en espera (`npm stage publish`) y el mantenedor la
+# aprueba en npm con 2FA. Un agente no dispara este workflow ni aprueba. El nombre de este archivo y el del environment `npm` están registrados en npmjs.com: si
 # cambian, hay que actualizar allí el trusted publisher. Pasos en CONTRIBUTING.md, «Publishing».
 #
 # Solo arranca a mano. No se dispara al empujar un tag: subir un tag no debe publicar nada.
@@ -9,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: 'publish: publica la versión de package.json. promote: mueve un dist-tag a una versión ya publicada.'
+        description: 'publish: deja en espera la versión de package.json. promote: mueve un dist-tag a una versión ya publicada.'
         type: choice
         options: [publish, promote]
         default: publish
@@ -85,7 +86,7 @@ jobs:
           path: sabre-client-*.tgz
           if-no-files-found: error
 
-  publish:
+  stage:
     if: inputs.action == 'publish'
     needs: pack
     runs-on: ubuntu-latest
@@ -93,7 +94,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      # Node 24.24.0 trae npm 11.21.3. Trusted publishing pide npm >= 11.5.1; `dist-tag`, >= 11.21.0.
+      # Node 24.24.0 trae npm 11.21.3. Trusted publishing pide npm >= 11.5.1 y `stage`, >= 11.15.0.
       # Sin `registry-url`: escribiría un .npmrc que espera un token.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -101,8 +102,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: package
-      # `--provenance` explícito: sin él, si npm no puede generarla publica igual, sin avisar.
-      - run: npm publish "./sabre-client-$VERSION.tgz" --tag "$DIST_TAG" --provenance --access public
+      # La versión queda en espera: no se puede instalar hasta que el mantenedor la apruebe. El log
+      # termina con su stage id. `--provenance` explícito: sin él, si npm no puede generarla sigue,
+      # sin avisar.
+      - run: npm stage publish "./sabre-client-$VERSION.tgz" --tag "$DIST_TAG" --provenance --access public
         env:
           VERSION: ${{ inputs.version }}
           DIST_TAG: ${{ inputs.dist_tag }}

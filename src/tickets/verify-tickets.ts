@@ -24,7 +24,7 @@ export interface VerifyTicketsRequest {
 /** The raw callbacks receive `operation: 'booking.get'`: it is the Get Booking that runs. */
 export type VerifyTicketsOptions = GetBookingOptions;
 
-/** A valid ticket of the booking, as Get Booking returns it. */
+/** A live ticket of the booking (issued and not voided), as Get Booking returns it. */
 export interface VerifiedTicket {
   number: string;
   ticketStatusCode?: string;

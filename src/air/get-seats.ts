@@ -106,7 +106,7 @@ export interface SeatFareComponent {
   fareDetail?: SeatFareDetail;
 }
 
-/** `SeatAvailabilityByPayloadRq` in the 3.0 spec: the reservation built by hand. */
+/** `SeatAvailabilityByPayloadRq` in the 3.0 spec: the booking built by hand. */
 export interface SeatAvailabilityByPayloadRq {
   /** `id` of the segments to get maps for. */
   returnSeatMapsOnlyForSegmentRefs: string[];
@@ -159,9 +159,9 @@ export interface SeatSegmentRs extends SeatSegment {
   isChangeOfGauge?: boolean;
   flightLegs?: SeatFlightLeg[];
   /**
-   * The segment in the reservation (e.g. `"10"`). It matches `flights[].itemId` and
-   * `allSegments[].id` of Get Booking, so it can be used to match the map with the reservation. It
-   * is not in the 3.0 spec: it comes in `byPnrLocator` (CERT, 2026-11-04, sabre-playground #11).
+   * The segment in the booking (e.g. `"10"`). It matches `flights[].itemId` and
+   * `allSegments[].id` of Get Booking, so it can be used to match the map with the booking. It is
+   * not in the 3.0 spec: it comes in `byPnrLocator` (CERT, 2026-11-04, sabre-playground #11).
    */
   reservationSegmentId?: string;
 }

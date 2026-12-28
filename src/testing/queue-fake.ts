@@ -166,7 +166,7 @@ export interface QueueFakeOptions {
   /**
    * Forced outcomes of `tickets.fulfill` and of the void (`tickets.void` and `booking.cancel` with
    * `VOID` share the list), in order. If not forced, Fulfill issues a `TE` ticket (and
-   * `BOOKING_FULFILLED` if there is already a valid one), and the void leaves it in `TV`; only
+   * `BOOKING_FULFILLED` if there is already a live one), and the void leaves it in `TV`; only
    * `booking.cancel` with `cancelAll` also cancels the booking.
    */
   ticketing?: QueueFakeTicketing;

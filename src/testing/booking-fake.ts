@@ -9,7 +9,7 @@ import { createShoppingHandler, FAKE_AIRLINE, fakeArrival, fakeFare, type FakeFl
 /** A ticket seeded in the fake or issued by it. */
 export interface QueueFakeTicket {
   number: string;
-  /** `TE` valid (default) or `TV` voided. */
+  /** `TE` live (default) or `TV` voided. */
   ticketStatusCode?: 'TE' | 'TV';
   /** `YYYY-MM-DD`. Default: the day of `now()`. */
   date?: string;
@@ -30,7 +30,7 @@ export type QueueFakeDownlineCause = 'INVALID_TICKET_STOCK' | 'COMMISSION_REQUIR
 
 /**
  * The outcome of the next `tickets.fulfill`. If not forced, it issues one `TE` ticket per passenger
- * (one per booking in the fake), or answers `BOOKING_FULFILLED` if the booking already has valid
+ * (one per booking in the fake), or answers `BOOKING_FULFILLED` if the booking already has live
  * tickets.
  */
 export type QueueFakeFulfillOutcome =
@@ -39,7 +39,7 @@ export type QueueFakeFulfillOutcome =
   | 'partial'
   /**
    * Forces an uncertain outcome. `issued` tells whether the booking really ends up issued, to test the
-   * check. Default: yes with `UNABLE_TO_RETRIEVE_TICKETS`, `INTERNAL_SERVER_TIMEOUT`,
+   * verification. Default: yes with `UNABLE_TO_RETRIEVE_TICKETS`, `INTERNAL_SERVER_TIMEOUT`,
    * `NOT_COMMITTED` (the ticket exists but does not appear in the PNR), `TRANSPORT`, `GATEWAY_5XX`,
    * `UNPARSEABLE` and `ABORTED`; no with `FULFILLMENT_NOT_CONFIRMED`, `DOWNLINE_SERVICE_ERROR` and
    * `PAYMENT_CARD_ISSUE`.
@@ -63,7 +63,7 @@ export type QueueFakeVoidOutcome =
       voided?: boolean;
     }
   /**
-   * Voids the first valid ticket (in `tickets.void` by `tickets`, the first one in the request), does
+   * Voids the first live ticket (in `tickets.void` by `tickets`, the first one in the request), does
    * not cancel the booking and answers an error together with `voidedTickets`. It needs two or more
    * tickets to void and does not go with `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, with which that
    * error would be a warning: if this is not met, the fake answers a 400 `NOT_SIMULATED` that explains

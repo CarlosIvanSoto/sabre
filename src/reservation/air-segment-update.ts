@@ -232,7 +232,7 @@ export class AirSegmentUpdate {
       }
       return make('UNPARSEABLE', `HTTP ${error.status} without a recognizable response`);
     }
-    if (sent && !(error instanceof SabreError)) return make('TRANSPORT', 'failed without a readable response, after the Update was sent');
+    if (sent && !(error instanceof SabreError)) return make('TRANSPORT', 'failure without a readable response, after the Update was sent');
     return error;
   }
 

@@ -142,7 +142,11 @@ describe('queue.place: request', () => {
       'sabre-client: to[0].instructionCode must be an integer from 0 to 191 or from 200 to 254',
     ],
     ['locators vacío', { to: [{ queue: 1 }], locators: [] }, 'sabre-client: locators must be a list of 1 to 6 locators'],
-    ['7 locators', { to: [{ queue: 1 }], locators: Array.from({ length: 7 }, () => 'ABC123') }, 'sabre-client: locators must be a list of 1 to 6 locators'],
+    [
+      '7 localizadores',
+      { to: [{ queue: 1 }], locators: Array.from({ length: 7 }, () => 'ABC123') },
+      'sabre-client: locators must be a list of 1 to 6 locators',
+    ],
     ['un localizador vacío', { to: [{ queue: 1 }], locators: [' '] }, 'sabre-client: locators[0] must be a non-empty string'],
   ])('%s lanza TypeError sin red', async (_name, request, message) => {
     const { fetch, session } = await openWith();

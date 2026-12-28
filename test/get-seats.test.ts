@@ -236,7 +236,7 @@ describe('sabre.air.getSeats por localizador', () => {
 });
 
 describe('classifyGetSeats', () => {
-  it('body que no es objeto, o sin response ni errors: SabreError de malformed response', () => {
+  it('body que no es objeto, o sin response ni errors: SabreError de respuesta malformada', () => {
     for (const body of [undefined, 'texto', {}, { errors: [] }]) {
       const error = classifyGetSeats(body, 'getSeatsByPayload');
       expect(error).toBeInstanceOf(SabreError);

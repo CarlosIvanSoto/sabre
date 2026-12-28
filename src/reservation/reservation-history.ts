@@ -67,8 +67,8 @@ export interface ReservationHistoryFlightSegment {
  */
 export interface ReservationHistorySeat {
   /**
-   * `@Action`, as is: `A4G`, `X4G` and `X4G*` have been seen (with an asterisk, meaning not
-   * confirmed). It is `''` when Sabre does not send it; the response then has a
+   * `@Action`, as is: `A4G`, `X4G` and `X4G*` have been seen (what the asterisk indicates is
+   * not confirmed). It is `''` when Sabre does not send it; the response then has a
    * `HISTORY_ENTRY_WITHOUT_ACTION` `SabreWarning`.
    */
   action: string;
@@ -122,7 +122,7 @@ export interface ReservationHistoryTransaction {
   agentDutyCode?: string;
   /** `Source@CreationAgentFunctionCode`. */
   agentFunctionCode?: string;
-  /** `Source@PseudoCityCode`: the PCC of the agent's signature. */
+  /** `Source@PseudoCityCode`: the PCC of the agent sine. */
   pcc?: string;
   /**
    * `Source@AAA_PseudoCityCode`: the PCC of the agent's AAA. The sample writes it

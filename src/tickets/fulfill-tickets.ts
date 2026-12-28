@@ -236,7 +236,7 @@ export function validateFulfillTicketsRequest(request: FulfillTicketsRequest, op
   }
   const printers = request.designatePrinters ?? [];
   if (printers.length > 1 && printers.some((printer) => printer.profileNumber !== undefined)) {
-    fail('needs a printer profile to go on its own, in a single item of designatePrinters');
+    fail('accepts a printer profile only on its own, as the single item of designatePrinters');
   }
   const retries = options.retry?.maxRetries;
   if (retries !== undefined && retries !== 0) fail('is never retried: retry.maxRetries can only be 0');

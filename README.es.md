@@ -78,9 +78,12 @@ El paquete sigue en `0.x`: una versión minor puede traer cambios incompatibles,
 - El `signal` que recibe un `fetch` propio ya no es el que pasaste: es uno del SDK, que se aborta con
   el tuyo (con el mismo `reason`) o con el timeout.
 - **Los mensajes de error del SDK ahora están en inglés**; antes, en español. No compares mensajes,
-  que pueden cambiar en cualquier versión: usa la clase, `code` o `reason`.
-- **`leaks()` devuelve sus valores en inglés** (`'secret'`, `'locator'`, `'name'`, `'pnrLine'`). La
-  tabla está en el [CHANGELOG](CHANGELOG.md).
+  que pueden cambiar en cualquier versión: usa la clase, `code`, `reason` o `status`. Un
+  `SabreGatewayError` por un fallo de red o un timeout no trae `status`, pero eso solo no basta para
+  identificarlo: una respuesta no reconocida en `reporting.dailySalesSummary` o en
+  `reservation.searchByUpdateDate` tampoco lo trae.
+- **`leaks()` devuelve sus valores en inglés** (`'secret'`, `'locator'`, `'name'`, `'pnrLine'`);
+  `'token'` no cambia. La tabla está en el [CHANGELOG](CHANGELOG.md).
 
 ### Actualizar desde la 0.9
 

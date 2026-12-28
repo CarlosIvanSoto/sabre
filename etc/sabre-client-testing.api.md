@@ -193,7 +193,7 @@ export type QueueFakeFulfillOutcome = 'issued'
 | 'partial'
 /**
 * Forces an uncertain outcome. `issued` tells whether the booking really ends up issued, to test the
-* check. Default: yes with `UNABLE_TO_RETRIEVE_TICKETS`, `INTERNAL_SERVER_TIMEOUT`,
+* verification. Default: yes with `UNABLE_TO_RETRIEVE_TICKETS`, `INTERNAL_SERVER_TIMEOUT`,
 * `NOT_COMMITTED` (the ticket exists but does not appear in the PNR), `TRANSPORT`, `GATEWAY_5XX`,
 * `UNPARSEABLE` and `ABORTED`; no with `FULFILLMENT_NOT_CONFIRMED`, `DOWNLINE_SERVICE_ERROR` and
 * `PAYMENT_CARD_ISSUE`.
@@ -346,7 +346,7 @@ export type QueueFakeVoidOutcome = 'voided'
     voided?: boolean;
 }
 /**
-* Voids the first valid ticket (in `tickets.void` by `tickets`, the first one in the request), does
+* Voids the first live ticket (in `tickets.void` by `tickets`, the first one in the request), does
 * not cancel the booking and answers an error together with `voidedTickets`. It needs two or more
 * tickets to void and does not go with `errorHandlingPolicy: 'ALLOW_PARTIAL_CANCEL'`, with which that
 * error would be a warning: if this is not met, the fake answers a 400 `NOT_SIMULATED` that explains

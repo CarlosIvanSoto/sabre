@@ -73,9 +73,11 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Behavior change**: the messages of the errors and warnings that the SDK creates, its log texts and
   the JSDoc are now in English; before, they were in Spanish. For example, `fallo de red` in a
   `SabreGatewayError` is now `network failure`. Messages are not part of the API contract and can
-  change in any version: do not compare them. The classes, `code`, `reason` and the names of the
-  logger events stay the same, and the texts that come from Sabre are still returned as they are.
-  (#335)
+  change in any version: do not compare them. A `SabreGatewayError` from a network failure or a
+  timeout has no `status`, but that alone does not identify it: an unrecognized response in
+  `reporting.dailySalesSummary` or `reservation.searchByUpdateDate` has no `status` either. The
+  classes, `code`, `reason` and the names of the logger events stay the same, and the texts that come
+  from Sabre are still returned as they are. (#335)
 
 ### Removed
 

@@ -40,7 +40,7 @@ const counts = await legacy.withSession((session) => session.queue.count());
 
 ## Estado
 
-Las versiones `0.10.x` están publicadas con el dist-tag `next` mientras se prueban; `latest` sigue en la `0.9.3`.
+Las versiones `0.11.x` están publicadas con el dist-tag `next` mientras se prueban; `latest` sigue en la `0.9.3`.
 Cubre el Tier 1 y el Tier 2 del flujo de Air Booking por REST, el Tier 3 (sesiones SOAP y colas) y
 el Tier 4: actividad de colas, historial del PNR, la cola de mensajes `S`, `selection` en `list` y
 `onRawRequest`, además de los filtros de cola de la `0.6.0`. La `0.7.0` suma la emisión y el void
@@ -55,10 +55,14 @@ también sin cambios incompatibles. La `0.9.1` suma los `seats` de `session.rese
 paquete y este README. La `0.10.0` suma `sabre.tickets.void`
 ([Anular sin cancelar](#anular-sin-cancelar)) y su fake, y varios casos de una emisión, un void o un
 cambio del PNR que pudieron haberse hecho, o no, ahora lanzan `SabreUncertainOutcomeError`: ver
-[Actualizar desde la 0.9](#actualizar-desde-la-09) y el [CHANGELOG](./CHANGELOG.md).
+[Actualizar desde la 0.9](#actualizar-desde-la-09). La `0.11.0` reúne los cambios incompatibles
+conocidos antes de la `1.0.0`: un timeout por defecto de 80 s por intento HTTP, 12 exports quitados o
+renombrados y los mensajes del SDK en inglés. También suma `isSabreError`, y el fake cubre el flujo
+desde la búsqueda hasta el void. Ver [Actualizar desde la 0.10](#actualizar-desde-la-010) y el
+[CHANGELOG](./CHANGELOG.md).
 
 ```sh
-npm install sabre-client@next   # 0.10.x
+npm install sabre-client@next   # 0.11.x
 npm install sabre-client        # 0.9.3
 ```
 
@@ -67,31 +71,142 @@ El paquete sigue en `0.x`: una versión minor puede traer cambios incompatibles,
 
 ### Actualizar desde la 0.10
 
-- **Cada intento HTTP ahora vence a los 80 s**, por REST y por SOAP. Hasta la `0.10`, un request sin
-  `signal` esperaba para siempre. Si algo tuyo tarda más (un comando de host lento, por ejemplo),
-  sube `timeoutInMs` en esa llamada o en el cliente; `timeoutInMs: Infinity` recupera el
-  comportamiento anterior. Ver [Timeouts](#timeouts).
-- **Un timeout no siempre es el mismo error.** Una lectura REST se reintenta y después lanza
-  `SabreGatewayError`; una lectura en una sesión SOAP lo lanza al primer timeout, y la sesión puede no
-  servir para la llamada siguiente; una emisión, un void o un cambio del PNR lanza `SabreUncertainOutcomeError`, y
-  hay que verificar antes de reintentar.
-- El `signal` que recibe un `fetch` propio ya no es el que pasaste: es uno del SDK, que se aborta con
-  el tuyo (con el mismo `reason`) o con el timeout.
-- **Los mensajes de error del SDK ahora están en inglés**; antes, en español. No compares mensajes,
-  que pueden cambiar en cualquier versión: usa la clase, `code`, `reason` o `status`. Un
-  `SabreGatewayError` por un fallo de red o un timeout no trae `status`, pero eso solo no basta para
-  identificarlo: una respuesta no reconocida en `reporting.dailySalesSummary` o en
-  `reservation.searchByUpdateDate` tampoco lo trae.
-- **`leaks()` devuelve sus valores en inglés** (`'secret'`, `'locator'`, `'name'`, `'pnrLine'`);
-  `'token'` no cambia. La tabla está en el [CHANGELOG](CHANGELOG.md).
+Si vienes de la `0.9.3` o de una anterior, lee también [Actualizar desde la 0.9](#actualizar-desde-la-09)
+y las secciones más viejas que te toquen: cada una cubre solo su propio paso.
+
+| Qué cambia | Te afecta si |
+| - | - |
+| [Timeout de 80 s por intento](#timeout-de-80-s-por-intento) | Haces llamadas sin `signal`, o alguna tarda más de 80 s |
+| [Exports quitados y renombrados](#exports-quitados-y-renombrados) | Importas alguno de los 12 nombres de la tabla |
+| [Mensajes en inglés](#mensajes-en-inglés) | Comparas el texto de un error, de un aviso o de un log |
+| [Valores de `leaks()` en inglés](#valores-de-leaks-en-inglés) | Comparas lo que devuelve `leaks()` |
+| [Tu propio `fetch` y el fake](#tu-propio-fetch-y-el-fake) | Pasas un `fetch`, o pruebas con `sabre-client/testing` |
+
+TypeScript detecta los exports quitados y, en código con tipos, los valores de `leaks()`, pero no los
+cambios de comportamiento. En JavaScript, importar una de las cuatro constantes quitadas falla al
+cargar el módulo.
+
+#### Timeout de 80 s por intento
+
+Cada intento HTTP ahora vence a los 80 s, por REST y por SOAP. Hasta la `0.10`, un request sin
+`signal` esperaba para siempre. Si algo tuyo tarda más (un comando de host lento, por ejemplo), sube
+`timeoutInMs` en esa llamada o en el cliente:
+
+```ts
+// 0.10: esperaba lo que hiciera falta
+await session.command(entry);
+
+// 0.11: 80 s por defecto; esta llamada puede tardar hasta 3 minutos
+await session.command(entry, { timeoutInMs: 180_000 });
+
+// El comportamiento anterior, en todo el cliente
+const sabre = new Sabre({ environment, credentials, timeoutInMs: Infinity });
+```
+
+Un timeout no siempre es el mismo error, así que revisa qué hace tu `catch`:
+
+- **Una lectura REST** se reintenta y después lanza `SabreGatewayError`. Con los valores por defecto,
+  una que siempre se cuelga tarda hasta 323.5 s en fallar.
+- **Una lectura en una sesión SOAP** lanza `SabreGatewayError` al primer timeout, y la sesión puede no
+  servir para la llamada siguiente: ciérrala y abre otra.
+- **Una emisión, un void o un cambio del PNR** (`tickets.fulfill`, `tickets.void`, `booking.cancel`
+  con `VOID`, `reservation.confirmAirSegments` y `removeAirSegments`) lanza
+  `SabreUncertainOutcomeError` con `reason: 'TRANSPORT'`. Verifica antes de reintentar.
+- **Cualquier otra escritura**, como `booking.create` o `queue.place`, lanza `SabreGatewayError` con
+  `retryable: false`. Sabre pudo haberla hecho: compruébalo antes de repetirla.
+
+La tabla completa está en [Timeouts](#timeouts).
+
+#### Exports quitados y renombrados
+
+| Antes | Usa en su lugar |
+| - | - |
+| `Ref` | `DescriptorRef`, el mismo tipo |
+| `RawFulfillTicketsResponse` | `FulfillTicketsResponse`; para el `body` crudo, un tipo tuyo |
+| `RawVoidTicketsResponse` | `VoidTicketsResponse`; para el `body` crudo, un tipo tuyo |
+| `RawSeatAvailabilityRs` | `GetSeatsResponse`; para el `body` crudo, un tipo tuyo |
+| `BookingResponseError`, `CreateBookingResponseError`, `SeatAvailabilityIssue` | `SabreBusinessError` y `SabreWarning`; para el `body` crudo, un tipo tuyo |
+| `PricedSeat` | Sin reemplazo: era un dato interno de `buildBookingFlightDetails` |
+| `UPDATE_RESERVATION_SERVICE` | `'updateReservation'` |
+| `CONFIRM_AIR_SEGMENTS_OPERATION` | `'reservation.confirmAirSegments'` |
+| `REMOVE_AIR_SEGMENTS_OPERATION` | `'reservation.removeAirSegments'` |
+| `TRIP_SEARCH_MAX_ITEMS` | Omite `maxItems` para pedir el máximo |
+
+Si lees la respuesta cruda, declara solo los campos que usas:
+
+```ts
+// 0.10
+import type { RawFulfillTicketsResponse } from 'sabre-client';
+await sabre.tickets.fulfill(request, {
+  onRawResponse: ({ body }) => save(body as RawFulfillTicketsResponse),
+});
+```
+
+```ts
+// 0.11
+interface FulfillBody {
+  tickets?: Array<{ number?: string }>;
+  errors?: Array<{ type?: string }>;
+}
+await sabre.tickets.fulfill(request, {
+  onRawResponse: ({ body }) => save(body as FulfillBody),
+});
+```
+
+#### Mensajes en inglés
+
+Los mensajes de los errores y avisos del SDK, y los textos de sus logs, estaban en español y ahora
+están en inglés. Las clases, `code`, `reason`, los nombres de los eventos del logger y los textos que
+vienen de Sabre no cambian. No compares mensajes, que pueden cambiar en cualquier versión:
+
+```ts
+try {
+  await sabre.booking.get({ confirmationId });
+} catch (error) {
+  // 0.10, ya no coincide: error.message.includes('fallo de red')
+  // 0.11, en una lectura REST: un fallo de red, un timeout, un 5xx…
+  if (error instanceof SabreGatewayError && error.retryable) scheduleRetry();
+  else throw error;
+}
+```
+
+Un `SabreGatewayError` por un fallo de red o un timeout no trae `status`, pero eso solo no basta para
+identificarlo: una respuesta no reconocida en `reporting.dailySalesSummary` o en
+`reservation.searchByUpdateDate` tampoco lo trae.
+
+#### Valores de `leaks()` en inglés
+
+`'secreto'` ahora es `'secret'`, `'localizador'` es `'locator'`, `'nombre'` es `'name'` y
+`'línea del PNR'` es `'pnrLine'`. `'token'` no cambia. Si solo compruebas que la lista está vacía, no
+hay nada que cambiar.
+
+```ts
+// 0.10: anonymizer.leaks(text).includes('secreto')
+const hasSecret = anonymizer.leaks(text).includes('secret');
+```
+
+#### Tu propio `fetch` y el fake
+
+- **Un `fetch` propio siempre recibe un `signal`**, también cuando la llamada no lleva uno (salvo con
+  `timeoutInMs: Infinity`), y nunca es el que pasaste: es uno del SDK, que se aborta con el tuyo (con
+  el mismo `reason`) o con el timeout. Un test que compare las opciones exactas de `fetch`, o la
+  identidad del `signal`, tiene que cambiar.
+- **Un abort de tu `signal` rechaza la llamada enseguida**, aunque tu `fetch` lo ignore. Ese `fetch`
+  puede seguir corriendo cuando recibes el error.
+- **En el fake, `booking.get` devuelve los vuelos y asientos que mandaste a `booking.create`**, con
+  `startDate` en la primera salida. Si un test espera `XX100`, `XX101`…, cámbialo a los vuelos que
+  reserva. Las reservas sembradas en `bookings` no cambian.
+- **`QueueFakeCommand` tiene tres valores nuevos**: `bargainFinderMax`, `revalidateItinerary` y
+  `getSeats`. Un `switch` exhaustivo sobre él deja de compilar hasta que los agregues. Un objeto tuyo
+  con el tipo `QueueFake` también necesita el miembro nuevo `ticketing`.
 
 ### Actualizar desde la 0.9
 
 - **Hay más casos inciertos.** `tickets.fulfill`, `tickets.void` y `booking.cancel` con
   `flightTicketOperation: 'VOID'` lanzan `SabreUncertainOutcomeError`, en vez de un error crudo, un
   `SabreBusinessError`, un `SabreGatewayError` o un éxito, cuando Sabre pudo haber emitido o
-  anulado: un timeout o un abort después de enviar el request (`ABORTED`), un corte de la conexión
-  al leer (`TRANSPORT`), cualquier `5xx`, un `4xx` del gateway que no sea `400`, `401`, `403` ni
+  anulado: un abort o un timeout de tu `signal` después de enviar el request (`ABORTED`), un corte
+  de la conexión al leer (`TRANSPORT`), cualquier `5xx`, un `4xx` del gateway que no sea `400`, `401`, `403` ni
   `429`, y un `200` que no lo aclara (`UNPARSEABLE`, `PARTIALLY_APPLIED`).
   `reservation.confirmAirSegments` y `removeAirSegments` hacen lo mismo con cualquier error después
   de enviar el cambio. Si atrapas `TimeoutError`, `SabreBusinessError` o `SabreGatewayError`

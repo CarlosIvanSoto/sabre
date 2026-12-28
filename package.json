@@ -1,6 +1,6 @@
 {
   "name": "sabre-client",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "TypeScript SDK for Sabre GDS REST and SOAP APIs: air shopping, booking, seats, ticketing, sessions and queues.",
   "author": "Carlos Ivan Soto Pérez (https://github.com/CarlosIvanSoto)",
   "keywords": [

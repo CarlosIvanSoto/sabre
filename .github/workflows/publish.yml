@@ -23,8 +23,8 @@ on:
         options: [next, latest]
         default: next
 
-# Lo ve quien aprueba el despliegue.
-run-name: ${{ inputs.action }} ${{ inputs.version }} en ${{ inputs.dist_tag }}
+# Lo ve quien aprueba el despliegue. Termina en el commit que hay que revisar antes.
+run-name: ${{ inputs.action }} ${{ inputs.version }} en ${{ inputs.dist_tag }} (${{ github.sha }})
 
 permissions:
   contents: read
@@ -38,7 +38,10 @@ jobs:
   preflight:
     runs-on: ubuntu-latest
     steps:
+      # Historial completo: hay que saber si el commit está en main.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
@@ -69,6 +72,13 @@ jobs:
       # `npm pack` no corre `prepublishOnly`: hay que compilar antes.
       - run: npm run build
       - run: npm pack
+      # publint y attw sobre el mismo archivo que se publica, no sobre el build del job de CI.
+      - run: npx --no publint "./sabre-client-$VERSION.tgz"
+        env:
+          VERSION: ${{ inputs.version }}
+      - run: npx --no attw "./sabre-client-$VERSION.tgz" --profile esm-only
+        env:
+          VERSION: ${{ inputs.version }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package

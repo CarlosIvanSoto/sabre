@@ -154,18 +154,37 @@ in the repository or in GitHub.
    CHANGELOG section.
 2. In Actions, open **Publish** and choose **Run workflow** on `main`, with `publish`, the version and
    the dist-tag (`next` by default). If `main` has moved on since the release commit, push the
-   `v<version>` tag on that commit first and run the workflow on the tag.
-3. Approve the deployment to the `npm` environment.
-4. Check the result with `npm view sabre-client dist-tags`, install the published version, and push
-   the `v<version>` tag if it does not exist yet.
+   `v<version>` tag on that commit first and run the workflow on the tag. Either way the commit must
+   be on `main`.
+3. Before approving the deployment to the `npm` environment, open the commit whose SHA ends the run
+   title and check that it is the one you mean to release. A run executes the workflow and the scripts
+   of its own commit, so its checks cannot vouch for that commit.
+4. Check the result with `npm view sabre-client dist-tags`, and check the provenance with
+   `npm view sabre-client@<version> dist.attestations` (it prints nothing for a version without it) or
+   on the version's page on npmjs.com. Install the published version, and push the `v<version>` tag if
+   it does not exist yet.
 
 To move a published version to `latest`, run the same workflow with `promote`, that version and
 `latest`.
 
+`publish` never moves a dist-tag backwards. `promote` can, on purpose: it is how `next` or `latest`
+goes back to an earlier version.
+
+### When a run fails or waits
+
+- Check `npm view sabre-client versions` first, to know whether the version went out.
+- If it did not, and the cause is outside the repository (the trusted publisher settings, an outage),
+  use **Re-run failed jobs**: it publishes the tarball that was already built. If the fix is a commit,
+  start a new run.
+- If it did, do not use **Re-run all jobs**: it stops at the first check because the version is
+  already published.
+- Only one run goes at a time, and a run waiting for approval holds its turn. Approve or cancel it
+  before starting another: a newer pending run cancels the older pending one.
+
 ### One-time setup
 
 In this order. npm does not validate a trusted publisher when you save it, and a new one expires if
-nothing is published with it within two days, so do step 2 when a release is ready.
+nothing is published with it within two days, so do step 3 when a release is ready.
 
 1. GitHub, **Settings → Environments → New environment**, named `npm`. Do it before the first run:
    a workflow that names a missing environment creates it with no protection.
@@ -173,11 +192,21 @@ nothing is published with it within two days, so do step 2 when a release is rea
      maintainer cannot approve their own run.
    - **Deployment branches and tags → Selected branches and tags**: branch `main` and tag `v*`.
    - Turn off **Allow administrators to bypass configured protection rules**.
-2. npmjs.com, **sabre-client → Settings → Trusted Publisher → GitHub Actions**:
+2. GitHub, **Settings → Rules → Rulesets**, two rulesets with enforcement status **Active**. Without
+   them, anyone with write access can put a `v*` tag on any commit, or push to `main`.
+   - **New tag ruleset**, target pattern `v*`: **Restrict creations**, **Restrict updates** and
+     **Restrict deletions**. Add **Repository admin** to the bypass list, so that the maintainer can
+     still push release tags.
+   - **New branch ruleset**, target the default branch: **Require a pull request before merging**
+     (with no required approvals, or a single maintainer cannot merge), **Block force pushes** and
+     **Restrict deletions**. Leave its bypass list empty.
+3. npmjs.com, **sabre-client → Settings → Trusted Publisher → GitHub Actions**:
    - Organization or user `CarlosIvanSoto`, repository `sabre`, workflow filename `publish.yml`,
      environment `npm`. All fields are case-sensitive.
    - Allowed actions: **`npm publish`** and **`npm dist-tag`**. Both are off by default.
-3. After the first successful publication, npmjs.com, **Settings → Publishing access → Require
+   - Make the first run a `publish`: npm asks for a successful publication within those two days, and
+     does not say that a `promote` counts.
+4. After the first successful publication, npmjs.com, **Settings → Publishing access → Require
    two-factor authentication and disallow tokens**, and revoke any npm automation token that is left.
 
 Renaming `publish.yml` or the environment breaks publishing until the trusted publisher is created

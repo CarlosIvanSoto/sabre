@@ -78,6 +78,10 @@ The package is still `0.x`: a minor version may include breaking changes, and th
   you have to verify before retrying.
 - The `signal` that a custom `fetch` receives is no longer the one you passed: it is one of the
   SDK's, which aborts with yours (same `reason`) or with the timeout.
+- **The SDK's error messages are now in English**; before, they were in Spanish. Do not compare
+  messages, which can change in any version: use the class, `code` or `reason`.
+- **`leaks()` returns its values in English** (`'secret'`, `'locator'`, `'name'`, `'pnrLine'`). The
+  [CHANGELOG](CHANGELOG.md) has the table.
 
 ### Upgrading from 0.9
 

@@ -70,6 +70,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   | `'línea del PNR'` | `'pnrLine'` |
   | `'token'` | `'token'` (same) |
 
+- **Behavior change**: the messages of the errors and warnings that the SDK creates, its log texts and
+  the JSDoc are now in English; before, they were in Spanish. For example, `fallo de red` in a
+  `SabreGatewayError` is now `network failure`. Messages are not part of the API contract and can
+  change in any version: do not compare them. The classes, `code`, `reason` and the names of the
+  logger events stay the same, and the texts that come from Sabre are still returned as they are.
+  (#335)
+
 ### Removed
 
 - **BREAKING**: 11 exports of `sabre-client` that no public function takes or returns, or that are

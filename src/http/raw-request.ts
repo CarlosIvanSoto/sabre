@@ -1,5 +1,4 @@
-// Request crudo que mandó el SDK, por operación. Ver
-// sabre-wiki/wiki/proyectos/sabre-client/decisiones/request-crudo.md (ADR-029).
+// Request crudo que mandó el SDK, por operación. Ver ADR-029.
 import type { SabreRawResponseCallback } from './raw-response.js';
 
 /**

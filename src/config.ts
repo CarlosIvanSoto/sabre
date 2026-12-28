@@ -1,5 +1,5 @@
 // Config explícita del consumidor; el SDK nunca lee variables de entorno.
-// Ver sabre-wiki/wiki/sdk/configuracion-logging-y-build.md.
+// Ver ADR-010.
 import type { SabreTokenStore } from './auth/token-store.js';
 import { DEFAULT_RETRY, type RetryOptions, validateRetryOptions } from './http/retry.js';
 import { DEFAULT_TIMEOUT_MS, validateTimeout } from './http/timeout.js';

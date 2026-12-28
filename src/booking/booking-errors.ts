@@ -1,5 +1,5 @@
 // `errors[]` de la Booking Management API: mismo `Error` del spec en Create, Get y Cancel.
-// Ver sabre-wiki/wiki/sdk/manejo-y-mapeo-de-errores.md.
+// Ver ADR-011.
 import { SabreBusinessError, SabreWarning } from '../errors/index.js';
 
 const WARNING = 'WARNING';

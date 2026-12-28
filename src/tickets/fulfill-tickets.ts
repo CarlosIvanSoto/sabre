@@ -1,5 +1,5 @@
 // Fulfill Flight Tickets (`POST /v1/trip/orders/fulfillFlightTickets`), con los desenlaces de
-// ADR-031 (sabre-wiki: wiki/proyectos/sabre-client/decisiones/reintentos-y-estados-inciertos-de-la-emision.md).
+// ADR-031.
 import {
   type SabreBusinessError,
   SabreError,

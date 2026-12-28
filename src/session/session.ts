@@ -1,5 +1,5 @@
 // Ciclo de vida de la sesión SOAP: `SessionCreateRQ` (2.0.0 o 1.0.0) y `SessionCloseRQ` 1.0.1,
-// con uso exclusivo. Ver sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md (punto 1 y
+// con uso exclusivo. Ver ADR-018 (punto 1 y
 // decisiones de la revisión), wiki/entities/create-session.md y gestion-de-sesion-soap.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreError, SabreGatewayError, SabreSessionError, type SabreSessionErrorKind } from '../errors/index.js';

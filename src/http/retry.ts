@@ -1,4 +1,4 @@
-// Política de reintentos. Ver sabre-wiki/wiki/sdk/politica-de-reintentos-y-backoff.md.
+// Política de reintentos. Ver ADR-012.
 import { SabreError } from '../errors/index.js';
 import type { EventLogger } from '../logging/logger.js';
 
@@ -75,7 +75,7 @@ export interface RetryLoop<T> {
   signal?: AbortSignal | undefined;
 }
 
-/** Ciclo de reintentos común a REST y SOAP. Ver politica-de-reintentos-y-backoff.md (ADR-012). */
+/** Ciclo de reintentos común a REST y SOAP. Ver ADR-012. */
 export async function runWithRetries<T>(loop: RetryLoop<T>): Promise<T> {
   for (let attempt = 0; ; ) {
     await loop.prepare?.();

@@ -1,4 +1,4 @@
-// Almacén de token inyectable por el consumidor. Ver sabre-wiki/wiki/sdk/renovacion-token-oauth.md,
+// Almacén de token inyectable por el consumidor. Ver ADR-008,
 // sección "Decisiones de la Fase 4" (decisión B).
 import type { SabreAuthVersion, SabreCredentials, SabreCredentialsV2, SabreEnvironment } from '../config.js';
 

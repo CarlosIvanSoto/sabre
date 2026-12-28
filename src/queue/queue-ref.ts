@@ -1,5 +1,5 @@
 // Referencia a una cola de PNR, la misma en la entrada y en la salida. Ver
-// sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md (punto 2 y decisiones de la revisión) y
+// ADR-018 (punto 2 y decisiones de la revisión) y
 // wiki/sources/ingresar-a-una-cola.md.
 import { xmlEscape } from '../http/xml-escape.js';
 

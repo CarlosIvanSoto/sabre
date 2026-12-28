@@ -1,12 +1,12 @@
 // Get Seats v3 (`POST /v3/offers/getseats/...`).
-// Ver sabre-wiki/wiki/entities/get-seats.md y sabre-wiki/wiki/sdk/get-seats-en-el-sdk.md.
+// Ver sabre-wiki/wiki/entities/get-seats.md y ADR-017.
 import { isObject, nonEmpty, toBusinessError, toWarning } from '../booking/booking-errors.js';
 import { type SabreBusinessError, SabreError, type SabreWarning } from '../errors/index.js';
 import type { RestTransport } from '../http/rest-transport.js';
 import type { RequestOptions } from './bargain-finder-max.js';
 import { rawHooks } from '../http/raw-request.js';
 
-/** `service` de errores y logs; distinto por endpoint para que no quede oculto (ADR, opción C). */
+/** `service` de errores y logs; distinto por endpoint para que no quede oculto (ADR-017, opción C). */
 export const GET_SEATS_BY_PAYLOAD_SERVICE = 'getSeatsByPayload';
 const BY_PAYLOAD_PATH = '/v3/offers/getseats/byReservationPayload';
 export const GET_SEATS_BY_PNR_LOCATOR_SERVICE = 'getSeatsByPnrLocator';
@@ -380,14 +380,14 @@ export interface GetSeatsResponse {
 
 /**
  * Get Seats: una sola función que elige el endpoint según si el request trae `pnrLocator`
- * (opción C de sabre-wiki/wiki/sdk/get-seats-en-el-sdk.md). Lectura: se puede reintentar.
+ * (opción C de ADR-017). Lectura: se puede reintentar.
  */
 export async function getSeats(transport: RestTransport, request: GetSeatsRequest, options: RequestOptions = {}): Promise<GetSeatsResponse> {
   if (!isObject(request)) {
     throw new TypeError('sabre-client: air.getSeats espera un objeto');
   }
   if ('pnrLocator' in request) {
-    // Una mezcla nunca cae en silencio en un endpoint (ADR, opción C).
+    // Una mezcla nunca cae en silencio en un endpoint (ADR-017, opción C).
     if (!nonEmpty(request.pnrLocator)) {
       throw new TypeError('sabre-client: air.getSeats con pnrLocator vacío');
     }
@@ -425,7 +425,7 @@ async function send(transport: RestTransport, path: string, service: string, req
 
 /**
  * Paso 3 del orden de detección, con la política para servicios sin catálogo
- * (sabre-wiki/wiki/sdk/manejo-y-mapeo-de-errores.md): lo que decide si se lanza es si hay
+ * (ADR-011): lo que decide si se lanza es si hay
  * `response`.
  *
  * - Hay `response`: no hay error; `errors[]` y `warnings[]` van adjuntos al resultado.

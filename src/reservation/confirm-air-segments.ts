@@ -1,7 +1,6 @@
 // `session.reservation.confirmAirSegments` (ADR-034, #268): pasa a `HK` los segmentos `TK` de un
 // cambio de horario con `UpdateReservationRQ` `CONFIRM-ALL`, después de releer el PNR y comprobar
-// que los `TK` son los que el consumidor espera. Ver sabre-wiki/wiki/proyectos/sabre-client/
-// decisiones/confirmar-cambio-de-horario.md.
+// que los `TK` son los que el consumidor espera. Ver ADR-034.
 import { respondedAtField } from '../http/soap-transport.js';
 import {
   AirSegmentUpdate,

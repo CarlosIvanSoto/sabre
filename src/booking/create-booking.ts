@@ -1,6 +1,6 @@
 // Create Booking (`POST /v1/trip/orders/createBooking`).
 // Ver sabre-wiki/wiki/entities/booking-management-api.md y
-// sabre-wiki/wiki/sdk/manejo-y-mapeo-de-errores.md (éxito parcial de Create Booking).
+// ADR-011 (éxito parcial de Create Booking).
 import { type SabreBusinessError, SabreError, type SabreWarning } from '../errors/index.js';
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';

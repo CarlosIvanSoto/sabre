@@ -91,10 +91,9 @@ Refs #<issue>
 
 ```bash
 git commit -F - <<'EOF'
-feat(auth): cachear el token hasta 60 s antes de su expiración
+feat(auth): renovar el token 1 h antes de su expiración
 
-El ADR de auth fija renovación anticipada para evitar 401 en vuelo
-(wiki/sdk/adr-auth.md).
+ADR-008 fija la renovación anticipada para evitar 401 en vuelo.
 
 Refs #7
 EOF

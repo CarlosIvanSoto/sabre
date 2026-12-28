@@ -11,7 +11,7 @@
 //     node --env-file=.env.production examples/run-air-booking-flow.mjs
 //
 // Create Booking solo corre con SABRE_CREATE_BOOKING=1 y nunca en producción: crearía un PNR
-// real (decisión del 2026-10-11 en sabre-wiki/wiki/sdk/plan-tier-1.md). SABRE_PREVIEW_BOOKING=1
+// real (decisión del 2026-10-11 en sabre-wiki/wiki/proyectos/sabre-client/planes/plan-tier-1.md). SABRE_PREVIEW_BOOKING=1
 // muestra el flightDetails que se mandaría, sin enviarlo, y sí se permite en producción.
 // SABRE_GET_SEATS=1 pide el mapa de asientos por payload (solo lectura, permitido en
 // producción) y, con el preview, agrega al flightDetails un asiento libre y sin cargo por vuelo.

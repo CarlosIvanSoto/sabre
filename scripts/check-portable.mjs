@@ -1,5 +1,5 @@
 // Guard de portabilidad: falla si en el código publicado aparece una API Node-only
-// o un console.*. Ver sabre-wiki/wiki/sdk/configuracion-logging-y-build.md.
+// o un console.*. Ver ADR-010.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { join, relative } from 'node:path';

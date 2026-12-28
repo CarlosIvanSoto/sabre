@@ -1,5 +1,5 @@
 // El remark `QUEUE_PLACE` de Get Booking: dónde se colocó el PNR. Ver
-// sabre-wiki/wiki/proyectos/sabre-client/decisiones/tier-4-colas-avanzadas.md (A4) y
+// ADR-027 (A4) y
 // wiki/entities/booking-management-api.md (Q-090).
 import { isInstructionCode } from './instruction-code.js';
 import { MAX_QUEUE_NUMBER } from './queue-ref.js';

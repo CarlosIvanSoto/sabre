@@ -1,5 +1,5 @@
 // Cancel Booking (`POST /v1/trip/orders/cancelBooking`).
-// Ver sabre-wiki/wiki/sdk/gestion-de-reserva.md y sabre-wiki/wiki/sources/cancel-booking.md.
+// Ver ADR-014 y sabre-wiki/wiki/sources/cancel-booking.md.
 import { SabreError, type SabreGatewayError, SabreUncertainOutcomeError, type SabreUncertainOutcomeReason, type SabreWarning } from '../errors/index.js';
 import type { SabreRawResponseCallback } from '../http/raw-response.js';
 import type { RestTransport } from '../http/rest-transport.js';

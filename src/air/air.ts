@@ -1,4 +1,4 @@
-// Módulo de dominio `sabre.air`. Ver sabre-wiki/wiki/sdk/convenciones-de-nombres-y-versionado.md.
+// Módulo de dominio `sabre.air`. Ver ADR-004.
 import type { RestTransport } from '../http/rest-transport.js';
 import { bargainFinderMax, type BargainFinderMaxRequest, type BargainFinderMaxResponse, type RequestOptions } from './bargain-finder-max.js';
 import { getSeats, type GetSeatsRequest, type GetSeatsResponse } from './get-seats.js';

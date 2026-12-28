@@ -1,5 +1,5 @@
 // Get Itinerary History (`TravelItineraryHistoryLLSRQ` 2.4.0): el historial de un PNR, el `*H` del
-// host. Ver sabre-wiki/wiki/proyectos/sabre-client/decisiones/tier-4-colas-avanzadas.md (B1),
+// host. Ver ADR-027 (B1),
 // wiki/sources/get-itinerary-history-v2-4-0-design.md y wiki/entities/get-itinerary-history.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreWarning } from '../errors/index.js';

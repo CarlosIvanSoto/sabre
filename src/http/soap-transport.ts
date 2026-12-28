@@ -1,6 +1,5 @@
 // Transporte SOAP de `SabreLegacy`: sobre armado a mano, fetch, parseo y mapeo de errores.
-// Ver sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md (puntos 4 y 6),
-// cliente-http-y-libreria-xml.md y respuesta-cruda-soap.md.
+// Ver ADR-018 (puntos 4 y 6), ADR-003 y ADR-016.
 import { XMLParser } from 'fast-xml-parser';
 import { definedOnly, type ResolvedConfig } from '../config.js';
 import { SabreBusinessError, SabreGatewayError, SabreWarning } from '../errors/index.js';
@@ -581,7 +580,7 @@ function resultEntry(node: unknown): { code: string; description: string } {
 
 /**
  * Por qué se puede reintentar un error, según la idempotencia de la operación. Ver
- * tier-3-sesion-y-colas-soap.md (punto 5) y politica-de-reintentos-y-backoff.md.
+ * ADR-018 (punto 5) y ADR-012.
  */
 function retryReason(error: unknown, idempotent: boolean): RetryReason | undefined {
   if ((error instanceof SabreBusinessError || error instanceof SabreGatewayError) && PREVIOUS_ENTRY_ACTIVE.test(error.message)) {

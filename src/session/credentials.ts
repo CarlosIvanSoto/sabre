@@ -1,5 +1,5 @@
 // Credenciales de `SessionCreateRQ`, sacadas del mismo `username` EPR que autentica en REST.
-// Ver sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md (punto 1 y "Decisiones tomadas en la
+// Ver ADR-018 (punto 1 y "Decisiones tomadas en la
 // revisión") y wiki/entities/oauth-token-create.md (formatos del EPR).
 import type { SabreCredentials, SabreCredentialsV2 } from '../config.js';
 

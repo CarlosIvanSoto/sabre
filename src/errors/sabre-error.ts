@@ -1,4 +1,4 @@
-// Jerarquía de errores del SDK. Ver sabre-wiki/wiki/sdk/manejo-y-mapeo-de-errores.md.
+// Jerarquía de errores del SDK. Ver ADR-011.
 
 /**
  * Marca de todos los errores del SDK. Está en el registro global de símbolos (`Symbol.for`), así que

@@ -1,5 +1,4 @@
-// Timeout por intento, común a REST y SOAP. Ver
-// sabre-wiki/wiki/proyectos/sabre-client/decisiones/timeout-por-defecto.md (ADR-036).
+// Timeout por intento, común a REST y SOAP. Ver ADR-036.
 
 /** 80 s por intento, en REST y en SOAP (ADR-036). */
 export const DEFAULT_TIMEOUT_MS = 80_000;

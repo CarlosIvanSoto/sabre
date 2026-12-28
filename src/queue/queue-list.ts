@@ -1,5 +1,5 @@
 // Lista de una cola (`QueueAccessLLSRQ` 2.1.1 con `List@Ind`): sus localizadores, sin recorrerla.
-// Ver sabre-wiki/wiki/sdk/tier-3-sesion-y-colas-soap.md (punto 2) y
+// Ver ADR-018 (punto 2) y
 // wiki/sources/access-queue-v2-1-1-design.md.
 import type { RequestOptions } from '../air/bargain-finder-max.js';
 import { SabreGatewayError, type SabreWarning } from '../errors/index.js';

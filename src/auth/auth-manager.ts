@@ -1,5 +1,5 @@
 // Obtención del token ATK de OAuth Token Create.
-// Ver sabre-wiki/wiki/sdk/renovacion-token-oauth.md y wiki/entities/oauth-token-create.md.
+// Ver ADR-008 y wiki/entities/oauth-token-create.md.
 import type { ResolvedConfig } from '../config.js';
 import { SabreGatewayError } from '../errors/index.js';
 import type { AuthorizationProvider, RestTransport } from '../http/rest-transport.js';

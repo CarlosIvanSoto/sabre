@@ -2044,10 +2044,10 @@ export interface Itinerary {
     id: number;
     // (undocumented)
     legs: Leg[];
-    // (undocumented)
     pricingInformation: PricingInformation[];
     // (undocumented)
     pricingSource?: string;
+    unpricedInformation?: UnpricedInformation[];
 }
 
 // @public (undocumented)
@@ -2395,6 +2395,7 @@ export interface PricingInformation {
     fare: Fare;
     // (undocumented)
     pricingSubsource?: string;
+    soldOut?: SoldOut;
 }
 
 // @public
@@ -3975,6 +3976,46 @@ export class SessionReservation {
     searchByUpdateDate(request: SearchByUpdateDateRequest, options?: SearchByUpdateDateOptions): Promise<SearchByUpdateDateResult>;
 }
 
+// @public
+export interface SoldOut {
+    // (undocumented)
+    soldOutLegs?: SoldOutLeg[];
+    status?: string;
+}
+
+// @public
+export interface SoldOutLeg extends Leg {
+    brandCode?: string;
+    brandDescription?: string;
+    // (undocumented)
+    programCode?: string;
+    // (undocumented)
+    programId?: string;
+    // (undocumented)
+    programName?: string;
+    // (undocumented)
+    programSystemCode?: string;
+    // (undocumented)
+    soldOutSchedules?: SoldOutSchedule[];
+    status?: string;
+}
+
+// @public
+export interface SoldOutSchedule extends ScheduleDesc {
+    // (undocumented)
+    brandName?: string;
+    code?: string;
+    // (undocumented)
+    programCode?: string;
+    // (undocumented)
+    programDescription?: string;
+    // (undocumented)
+    programId?: string;
+    // (undocumented)
+    programSystemCode?: string;
+    status?: string;
+}
+
 // @public (undocumented)
 export interface SpecificFare {
     // (undocumented)
@@ -4065,6 +4106,10 @@ export type TripSearchErrorReason = 'NO_PRIMARY_CRITERIA' | 'CRITERIA_TOO_WEAK' 
 
 // @public (undocumented)
 export type TripSearchType = 'ACTIVE' | 'INACTIVE' | 'BOTH';
+
+// @public
+export interface UnpricedInformation extends Omit<PricingInformation, 'fare'> {
+}
 
 // @public
 export interface ValidatingCarrierDesc {

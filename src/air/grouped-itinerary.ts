@@ -261,11 +261,21 @@ export interface RawFare extends Omit<Fare, 'passengerInfoList' | 'validatingCar
   validatingCarriers?: DescriptorRef[];
 }
 
-export interface RawPricingInformation extends Omit<PricingInformation, 'fare'> {
-  fare: RawFare;
+export interface RawSoldOutLeg extends Omit<SoldOutLeg, keyof Leg | 'soldOutSchedules'>, DescriptorRef {
+  soldOutSchedules?: Array<Omit<SoldOutSchedule, keyof ScheduleDesc> & DescriptorRef>;
 }
 
-export interface RawItinerary extends Omit<Itinerary, 'legs' | 'pricingInformation'> {
+export interface RawSoldOut extends Omit<SoldOut, 'soldOutLegs'> {
+  soldOutLegs?: RawSoldOutLeg[];
+}
+
+/** Sin `fare` cuando Sabre no encontró tarifa: con varias familias, llega una entrada por familia (#350). */
+export interface RawPricingInformation extends Omit<PricingInformation, 'fare' | 'soldOut'> {
+  fare?: RawFare;
+  soldOut?: RawSoldOut;
+}
+
+export interface RawItinerary extends Omit<Itinerary, 'legs' | 'pricingInformation' | 'unpricedInformation'> {
   legs: DescriptorRef[];
   pricingInformation: RawPricingInformation[];
 }
@@ -357,7 +367,57 @@ export interface PricingInformation {
   /** E.g. `ATPCO`. Seen in Revalidate and in the BFM sandbox. */
   distributionModel?: string;
   fare: Fare;
+  /** In the spec, but never seen together with `fare`. See `UnpricedInformation`. */
+  soldOut?: SoldOut;
 }
+
+/**
+ * Schedule without a fare (`soldOutSchedules[]`): the resolved schedule plus the brand and the
+ * reason. From the spec; only seen empty.
+ */
+export interface SoldOutSchedule extends ScheduleDesc {
+  /** Same values as `SoldOut.status`. */
+  status?: string;
+  /** Brand code. */
+  code?: string;
+  brandName?: string;
+  programId?: string;
+  programCode?: string;
+  programDescription?: string;
+  programSystemCode?: string;
+}
+
+/** Leg without a fare (`soldOutLegs[]`): the resolved leg plus the brand and the reason. */
+export interface SoldOutLeg extends Leg {
+  /** Same values as `SoldOut.status`. */
+  status?: string;
+  /** Brand (fare family) that has no fare, e.g. `BL`. */
+  brandCode?: string;
+  /** E.g. `LIGHT`. */
+  brandDescription?: string;
+  programId?: string;
+  programCode?: string;
+  programName?: string;
+  programSystemCode?: string;
+  soldOutSchedules?: SoldOutSchedule[];
+}
+
+/** Why Sabre returned no fare. Despite its name, it does not always mean sold out: see `status`. */
+export interface SoldOut {
+  /**
+   * `A`: the class is not available. `O`: the class is not offered. `F`: no fare found or
+   * applicable. Only `F` has been seen.
+   */
+  status?: string;
+  soldOutLegs?: SoldOutLeg[];
+}
+
+/**
+ * Entry of Sabre's `pricingInformation[]` that came without `fare`. Seen when asking for several
+ * brands (`MultipleBrandedFares`): Sabre sends one entry per brand, also for those with no fare. The
+ * brand is in `soldOut.soldOutLegs[].brandCode`.
+ */
+export interface UnpricedInformation extends Omit<PricingInformation, 'fare'> {}
 
 export interface Itinerary {
   id: number;
@@ -367,7 +427,13 @@ export interface Itinerary {
   /** Seen in the BFM sandbox; meaning not confirmed. */
   diversitySwapper?: { weighedPrice?: number };
   legs: Leg[];
+  /**
+   * Only the entries with `fare`, in Sabre's order. It is empty if none has one. The others are in
+   * `unpricedInformation`.
+   */
   pricingInformation: PricingInformation[];
+  /** Entries that Sabre sent without `fare`, in its order. Absent if there are none. */
+  unpricedInformation?: UnpricedInformation[];
 }
 
 export interface ItineraryGroup {
@@ -396,6 +462,9 @@ export interface GroupedItineraryResponse {
  * descriptor se conserva). En los componentes de tarifa, `segments` se fusiona elemento a
  * elemento: el descriptor aporta `stopover` y el itinerario la disponibilidad; si los dos
  * traen `segments` con distinto largo, la respuesta es malformada.
+ *
+ * Las entradas de `pricingInformation[]` sin `fare` se separan en `unpricedInformation[]`, para que
+ * `fare` siga siendo obligatorio en las demás (#350).
  *
  * Un `ref` sin descriptor con ese `id` es una respuesta malformada: lanza `SabreError`
  * no reintentable en vez de devolver un objeto a medias. No muta la entrada.
@@ -437,12 +506,30 @@ class Resolver {
   }
 
   itinerary(itinerary: RawItinerary): Itinerary {
+    const pricingInformation: PricingInformation[] = [];
+    const unpricedInformation: UnpricedInformation[] = [];
+    for (const { fare, soldOut, ...rest } of itinerary.pricingInformation) {
+      const entry: UnpricedInformation = { ...rest, ...(soldOut === undefined ? {} : { soldOut: this.#soldOut(soldOut) }) };
+      if (fare === undefined) unpricedInformation.push(entry);
+      else pricingInformation.push({ ...entry, fare: this.#fare(fare) });
+    }
     return {
       ...itinerary,
       legs: itinerary.legs.map((ref) => this.#leg(ref)),
-      pricingInformation: itinerary.pricingInformation.map((pricing) => ({
-        ...pricing,
-        fare: this.#fare(pricing.fare),
+      pricingInformation,
+      ...(unpricedInformation.length === 0 ? {} : { unpricedInformation }),
+    };
+  }
+
+  #soldOut({ soldOutLegs, ...rest }: RawSoldOut): SoldOut {
+    if (soldOutLegs === undefined) return rest;
+    return {
+      ...rest,
+      soldOutLegs: soldOutLegs.map(({ soldOutSchedules, ...leg }) => ({
+        ...this.#leg(leg),
+        ...(soldOutSchedules === undefined
+          ? {}
+          : { soldOutSchedules: soldOutSchedules.map((schedule) => this.#merge(this.#schedules, 'scheduleDescs', schedule)) }),
       })),
     };
   }

@@ -308,9 +308,13 @@ export type {
   ScheduleDesc,
   ScheduleEndpoint,
   ScheduleEquipment,
+  SoldOut,
+  SoldOutLeg,
+  SoldOutSchedule,
   TaxDesc,
   TaxSummaryDesc,
   TotalFare,
+  UnpricedInformation,
   ValidatingCarrierDesc,
 } from './air/grouped-itinerary.js';
 // Tipos completos de `Booking` (spec v1.33, #158).

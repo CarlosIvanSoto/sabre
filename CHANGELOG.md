@@ -7,6 +7,23 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `unpricedInformation[]` in each itinerary of `air.bargainFinderMax` and `air.revalidateItinerary`:
+  the entries of Sabre's `pricingInformation[]` that came without `fare`, with the reason in `soldOut`
+  and the brand in `soldOut.soldOutLegs[].brandCode`. It is absent if every entry has a fare. If the
+  response does not describe a leg or schedule of `soldOut`, the entry keeps the brand and the rest of
+  its data without it, instead of failing the call. Its types are `UnpricedInformation`, `SoldOut`,
+  `SoldOutLeg` and `SoldOutSchedule`. (#350)
+
+### Fixed
+
+- `air.bargainFinderMax` no longer fails with `TypeError: Cannot destructure property
+  'validatingCarriers'` when a brand has no fare, which is common when asking for several brands
+  (`MultipleBrandedFares`). Before, that lost every itinerary of the response. Now
+  `pricingInformation[]` has only the entries with `fare`, so its type does not change, and the others
+  are in `unpricedInformation[]`. (#350)
+
 ## [0.11.0] - 2026-12-27
 
 The breaking changes known before `1.0.0` go in this version: a default timeout of 80 s per HTTP

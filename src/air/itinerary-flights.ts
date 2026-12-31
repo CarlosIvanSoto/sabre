@@ -51,7 +51,12 @@ export function itineraryFlights(group: ItineraryGroup, itinerary: Itinerary): I
 }
 
 function bookingCodes(itinerary: Itinerary): string[] {
-  const passenger = itinerary.pricingInformation[0]?.fare.passengerInfoList[0]?.passengerInfo;
+  // Vacío si Sabre no encontró tarifa para ninguna familia: ver `unpricedInformation`.
+  const pricing = itinerary.pricingInformation[0];
+  if (pricing === undefined) {
+    throw new TypeError('sabre-client: the itinerary has no pricingInformation');
+  }
+  const passenger = pricing.fare.passengerInfoList[0]?.passengerInfo;
   return (passenger?.fareComponents ?? []).flatMap((component) =>
     (component.segments ?? []).map(({ segment }) => {
       if (segment.bookingCode === undefined) {

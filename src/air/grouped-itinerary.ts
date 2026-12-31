@@ -373,9 +373,10 @@ export interface PricingInformation {
 
 /**
  * Schedule without a fare (`soldOutSchedules[]`): the resolved schedule plus the brand and the
- * reason. From the spec; only seen empty.
+ * reason. From the spec; only seen empty. If the response does not describe the schedule, only its
+ * `id`, the brand and the reason are present.
  */
-export interface SoldOutSchedule extends ScheduleDesc {
+export interface SoldOutSchedule extends Pick<ScheduleDesc, 'id'>, Partial<Omit<ScheduleDesc, 'id'>> {
   /** Same values as `SoldOut.status`. */
   status?: string;
   /** Brand code. */
@@ -387,8 +388,12 @@ export interface SoldOutSchedule extends ScheduleDesc {
   programSystemCode?: string;
 }
 
-/** Leg without a fare (`soldOutLegs[]`): the resolved leg plus the brand and the reason. */
-export interface SoldOutLeg extends Leg {
+/**
+ * Leg without a fare (`soldOutLegs[]`): the resolved leg plus the brand and the reason. If the
+ * response does not describe the leg, or one of its schedules, `schedules` is absent: the brand is
+ * kept, and the fares of the other entries are not lost.
+ */
+export interface SoldOutLeg extends Pick<Leg, 'id'>, Partial<Omit<Leg, 'id'>> {
   /** Same values as `SoldOut.status`. */
   status?: string;
   /** Brand (fare family) that has no fare, e.g. `BL`. */
@@ -467,7 +472,7 @@ export interface GroupedItineraryResponse {
  * `fare` siga siendo obligatorio en las demás (#350).
  *
  * Un `ref` sin descriptor con ese `id` es una respuesta malformada: lanza `SabreError`
- * no reintentable en vez de devolver un objeto a medias. No muta la entrada.
+ * no reintentable en vez de devolver un objeto a medias, salvo dentro de `soldOut`, que solo informa. No muta la entrada.
  */
 export function denormalizeGroupedItineraryResponse(raw: RawGroupedItineraryResponse, service: string): GroupedItineraryResponse {
   const resolver = new Resolver(raw, service);
@@ -521,16 +526,27 @@ class Resolver {
     };
   }
 
+  /**
+   * `soldOut` solo informa: un `ref` sin descriptor no lanza, como los demás, porque se perderían las
+   * tarifas con precio. Se conserva lo que sí llegó, con el `ref` como `id`.
+   */
   #soldOut({ soldOutLegs, ...rest }: RawSoldOut): SoldOut {
     if (soldOutLegs === undefined) return rest;
+    return { ...rest, soldOutLegs: soldOutLegs.map((leg) => this.#soldOutLeg(leg)) };
+  }
+
+  #soldOutLeg({ ref, soldOutSchedules, ...site }: RawSoldOutLeg): SoldOutLeg {
+    const { schedules, ...leg }: Partial<LegDesc> = this.#legs.get(ref) ?? {};
+    // Todos o ninguno: una lista con huecos parecería un tramo con menos vuelos.
+    const resolved = schedules?.every((schedule) => this.#schedules.has(schedule.ref)) ? schedules : undefined;
     return {
-      ...rest,
-      soldOutLegs: soldOutLegs.map(({ soldOutSchedules, ...leg }) => ({
-        ...this.#leg(leg),
-        ...(soldOutSchedules === undefined
-          ? {}
-          : { soldOutSchedules: soldOutSchedules.map((schedule) => this.#merge(this.#schedules, 'scheduleDescs', schedule)) }),
-      })),
+      ...leg,
+      id: ref,
+      ...(resolved === undefined ? {} : { schedules: resolved.map((schedule) => this.#merge(this.#schedules, 'scheduleDescs', schedule)) }),
+      ...site,
+      ...(soldOutSchedules === undefined
+        ? {}
+        : { soldOutSchedules: soldOutSchedules.map(({ ref: id, ...schedule }) => ({ ...this.#schedules.get(id), id, ...schedule })) }),
     };
   }
 

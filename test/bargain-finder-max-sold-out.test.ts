@@ -7,21 +7,30 @@ import {
   buildSeatAvailabilityRequest,
   buildRevalidateItineraryRequest,
   type PricingInformation,
+  type RevalidateItineraryRequest,
   Sabre,
+  SabreError,
 } from '../src/index.js';
 import ok from './fixtures/bargain-finder-max.sandbox-ok.json';
 import soldOut from './fixtures/bargain-finder-max.synthetic-sold-out.json';
+import bfmExample from './fixtures/bargain-finder-max.wiki-example.json';
+import golden from './fixtures/grouped-itinerary.golden-0.11.0.json';
+import revalidateConnection from './fixtures/revalidate-itinerary.sandbox-connection.json';
+import revalidateDirect from './fixtures/revalidate-itinerary.sandbox-direct.json';
+import revalidateExample from './fixtures/revalidate-itinerary.wiki-example.json';
 import { config, json } from './helpers.js';
 
 const search = soldOut.request as unknown as BargainFinderMaxRequest;
 const raw = soldOut.response.body.groupedItineraryResponse as unknown as RawGroupedItineraryResponse;
 
-function shop(body: unknown) {
+function sabre(body: unknown) {
   const fetch = vi.fn<typeof globalThis.fetch>(async (input) =>
     String(input).includes('/auth/token') ? json(200, { access_token: 'T1', expires_in: 604800, token_type: 'bearer' }) : json(200, body),
   );
-  return new Sabre(config({ fetch })).air.bargainFinderMax(search);
+  return new Sabre(config({ fetch }));
 }
+
+const shop = (body: unknown) => sabre(body).air.bargainFinderMax(search);
 
 /** La respuesta de la fixture con otras cotizaciones en el primer itinerario. */
 function withPricing(pricingInformation: RawPricingInformation[]): RawGroupedItineraryResponse {
@@ -57,13 +66,60 @@ describe('Bargain Finder Max con una familia sin tarifa', () => {
     expect(second).not.toHaveProperty('unpricedInformation');
   });
 
-  it('una respuesta sin soldOut no trae unpricedInformation', async () => {
-    const { itineraries } = (await shop(ok.response.body)).itineraryGroups[0]!;
-    expect(itineraries).toHaveLength(40);
-    for (const itinerary of itineraries) {
-      expect(itinerary).not.toHaveProperty('unpricedInformation');
-      expect(itinerary.pricingInformation).toHaveLength(1);
-    }
+  it('un ref sin descriptor dentro de soldOut no pierde las tarifas: conserva la familia y lo que sí llegó', () => {
+    const { itineraries } = raw.itineraryGroups![0]!;
+    const [priced] = itineraries[0]!.pricingInformation;
+    const [schedule] = raw.scheduleDescs!;
+    const family = { status: 'F', brandCode: 'BL', brandDescription: 'LIGHT' };
+    const response = withPricing([
+      priced!,
+      { soldOut: { status: 'F', soldOutLegs: [{ ref: 999, ...family, soldOutSchedules: [{ ref: 998, status: 'F' }, { ref: schedule!.id }] }] } },
+      { soldOut: { soldOutLegs: [{ ref: 900, ...family }] } },
+    ]);
+    // El tramo 900 sí está descrito, pero uno de sus vuelos no.
+    const legDescs = [...raw.legDescs!, { id: 900, elapsedTime: 60, schedules: [{ ref: schedule!.id }, { ref: 998 }] }];
+    const result = denormalizeGroupedItineraryResponse({ ...response, legDescs }, 'bargainFinderMax').itineraryGroups[0]!.itineraries;
+
+    expect(result).toHaveLength(2);
+    expect(result[0]!.pricingInformation[0]!.fare.totalFare?.totalPrice).toBeGreaterThan(0);
+    expect(result[0]!.unpricedInformation).toEqual([
+      { soldOut: { status: 'F', soldOutLegs: [{ id: 999, ...family, soldOutSchedules: [{ id: 998, status: 'F' }, schedule] }] } },
+      { soldOut: { soldOutLegs: [{ id: 900, elapsedTime: 60, ...family }] } },
+    ]);
+  });
+
+  it('un ref sin descriptor fuera de soldOut sigue lanzando SabreError, aunque haya una familia sin tarifa', () => {
+    const legDescs = raw.legDescs!.filter(({ id }) => id !== raw.itineraryGroups![0]!.itineraries[0]!.legs[0]!.ref);
+    const act = () => denormalizeGroupedItineraryResponse({ ...raw, legDescs }, 'bargainFinderMax');
+    expect(act).toThrow(SabreError);
+    expect(act).toThrow('has no descriptor in legDescs');
+  });
+
+  it('air.revalidateItinerary también separa las entradas sin tarifa', async () => {
+    const request = revalidateDirect.request as unknown as RevalidateItineraryRequest;
+    const body = structuredClone(revalidateDirect.response.body) as unknown as { groupedItineraryResponse: RawGroupedItineraryResponse };
+    const before = await sabre(body).air.revalidateItinerary(request);
+    const itinerary = body.groupedItineraryResponse.itineraryGroups![0]!.itineraries[0]!;
+    const family = { status: 'F', brandCode: 'BL', brandDescription: 'LIGHT' };
+    itinerary.pricingInformation.push({ soldOut: { status: 'F', soldOutLegs: [{ ...itinerary.legs[0]!, ...family }] } });
+    const after = await sabre(body).air.revalidateItinerary(request);
+
+    const [expected] = before.itineraryGroups[0]!.itineraries;
+    expect(after.itineraryGroups[0]!.itineraries).toEqual([
+      { ...expected, unpricedInformation: [{ soldOut: { status: 'F', soldOutLegs: [{ ...expected!.legs[0], ...family }] } }] },
+    ]);
+  });
+
+  // Salidas grabadas con el código de la 0.11.0 (`3204ae3`), anterior a este cambio.
+  it.each([
+    ['bargain-finder-max.wiki-example', bfmExample],
+    ['bargain-finder-max.sandbox-ok', ok.response.body],
+    ['revalidate-itinerary.wiki-example', revalidateExample],
+    ['revalidate-itinerary.sandbox-direct', revalidateDirect.response.body],
+    ['revalidate-itinerary.sandbox-connection', revalidateConnection.response.body],
+  ] as const)('sin soldOut, la salida completa es la misma que en la 0.11.0 (%s)', (name, body) => {
+    const response = (body as unknown as { groupedItineraryResponse: RawGroupedItineraryResponse }).groupedItineraryResponse;
+    expect(denormalizeGroupedItineraryResponse(response, 'bargainFinderMax')).toStrictEqual(golden.outputs[name]);
   });
 
   it('los helpers usan la primera cotización con tarifa, aunque Sabre mande antes una sin ella', () => {

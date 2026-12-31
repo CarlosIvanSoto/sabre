@@ -11,8 +11,10 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `unpricedInformation[]` in each itinerary of `air.bargainFinderMax` and `air.revalidateItinerary`:
   the entries of Sabre's `pricingInformation[]` that came without `fare`, with the reason in `soldOut`
-  and the brand in `soldOut.soldOutLegs[].brandCode`. It is absent if every entry has a fare. Its
-  types are `UnpricedInformation`, `SoldOut`, `SoldOutLeg` and `SoldOutSchedule`. (#350)
+  and the brand in `soldOut.soldOutLegs[].brandCode`. It is absent if every entry has a fare. If the
+  response does not describe a leg or schedule of `soldOut`, the entry keeps the brand and the rest of
+  its data without it, instead of failing the call. Its types are `UnpricedInformation`, `SoldOut`,
+  `SoldOutLeg` and `SoldOutSchedule`. (#350)
 
 ### Fixed
 

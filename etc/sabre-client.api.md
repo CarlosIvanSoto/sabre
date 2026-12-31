@@ -3984,7 +3984,7 @@ export interface SoldOut {
 }
 
 // @public
-export interface SoldOutLeg extends Leg {
+export interface SoldOutLeg extends Pick<Leg, 'id'>, Partial<Omit<Leg, 'id'>> {
     brandCode?: string;
     brandDescription?: string;
     // (undocumented)
@@ -4001,7 +4001,7 @@ export interface SoldOutLeg extends Leg {
 }
 
 // @public
-export interface SoldOutSchedule extends ScheduleDesc {
+export interface SoldOutSchedule extends Pick<ScheduleDesc, 'id'>, Partial<Omit<ScheduleDesc, 'id'>> {
     // (undocumented)
     brandName?: string;
     code?: string;
